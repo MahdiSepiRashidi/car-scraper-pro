@@ -1,0 +1,53 @@
+# ===== HTTP: redirect to HTTPS =====
+server {
+    listen 80;
+    server_name boomdeal.net www.boomdeal.net;
+
+    # Allow PKI validation over HTTP
+    location /.well-known/pki-validation/ {
+        alias /usr/share/nginx/html/.well-known/pki-validation/;
+    }
+
+    # Redirect everything else to HTTPS
+    location / {
+        return 301 https://$host$request_uri;                                                        }
+}
+
+# ===== HTTPS =====
+server {
+    listen 443 ssl http2;                                                                            server_name boomdeal.net www.boomdeal.net;
+
+    # SSL configuration
+    ssl_certificate /etc/ssl/boomdeal/fullchain.pem;
+    ssl_certificate_key /etc/ssl/boomdeal/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;                                                                   ssl_ciphers HIGH:!aNULL:!MD5;
+
+    # PKI validation file
+    location = /.well-known/pki-validation/DCA5D8322F67A0664244FC3645FA722D.txt {
+        alias /usr/share/nginx/html/DCA5D8322F67A0664244FC3645FA722D.txt;
+    }
+    # Serve static icons
+    location /api/static/icons/ {
+        alias /usr/share/nginx/html/icons/;
+        autoindex on;
+    }
+
+    # Proxy API requests to Django backend
+    location /api/ {                                                                                     proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;                                                                     proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Serve frontend SPA
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Optional: improve security headers
+    add_header X-Frame-Options SAMEORIGIN;
+    add_header X-Content-Type-Options nosniff;
+}
+
+

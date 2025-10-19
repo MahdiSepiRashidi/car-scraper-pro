@@ -1,0 +1,351 @@
+<section class="wizard">
+    <div *ngIf="!isEnabled()" class="saved-banner" style="margin-bottom:12px">
+        {{ msgLocked }}
+    </div>
+
+    <div class="info-banner">
+        {{ stepHint() }}
+    </div>
+
+    <div class="summary" *ngIf="hasAnySelection()">
+        <div class="summary-chip" *ngFor="let s of summaryItems()">
+            <span class="k">{{ s.label }}:</span>
+            <span class="v">{{ s.value }}</span>
+        </div>
+    </div>
+
+    <div class="panel" *ngIf="currentStep===1">
+        <div class="step-label">
+            <div class="div-number">1</div>
+            <div class="div-text">Buyer, seller or renter</div>
+        </div>
+
+
+        <div class="role-actions">
+            <button class="step-btn" [class.active]="role==='buyer'" (click)="selectRole('buyer')">Buyer</button>
+            <span class="or">or</span>
+            <button class="step-btn" [class.active]="role==='seller'" (click)="selectRole('seller')">Seller</button>
+            <span class="or">or</span>
+            <button class="step-btn" [class.active]="role==='renter'" (click)="selectRole('renter')">Renter</button>
+        </div>
+
+        <div class="actions">
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">Next</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 2: Country (GCC) -->
+    <div class="panel" *ngIf="currentStep===2">
+        <div class="step-label">
+            <div class="div-number">2</div>
+            <div class="div-text">Choose your country (GCC)</div>
+        </div>
+
+        <div class="country-grid" role="radiogroup" aria-label="Pick your country">
+            <button type="button" class="country-card" *ngFor="let c of gccCountries" (click)="selectCountry(c.code)"
+                [class.selected]="selectedCountryCode===c.code" role="radio"
+                [attr.aria-checked]="selectedCountryCode===c.code">
+                <span class="flag" aria-hidden="true">{{ c.flag }}</span>
+                <span class="name">{{ c.name }}</span>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">N e x t</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 3: City (after country) -->
+    <div class="panel" *ngIf="currentStep===3">
+        <div class="step-label">
+            <div class="div-number">3</div>
+            <div class="div-text">Choose your city</div>
+        </div>
+
+        <div class="country-grid" role="group" aria-label="Pick your city">
+            <button type="button" class="country-card" *ngFor="let city of cityOptions()" (click)="toggleCity(city)"
+                [class.selected]="isCitySelected(city)" [attr.aria-pressed]="isCitySelected(city)">
+                <span class="flag" aria-hidden="true">📍</span>
+                <span class="name">{{ city }}</span>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">N e x t</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="panel make-panel category-panel" *ngIf="currentStep===4">
+        <h3 class="headline">{{ msgStep4 }}</h3>
+
+        <div class="make-grid" role="list">
+            <button type="button" class="make-card" role="listitem" [class.selected]="category==='cars'"
+                (click)="pickCars()" [attr.aria-pressed]="category==='cars'">
+                <div class="logo emoji" aria-hidden="true">🚗</div>
+                <div class="meta"><span class="brand">Cars</span></div>
+            </button>
+
+            <button type="button" class="make-card" role="listitem" disabled>
+                <div class="logo emoji" aria-hidden="true">💻</div>
+                <div class="meta"><span class="brand">Laptops & PC</span></div>
+            </button>
+            <button type="button" class="make-card" role="listitem" disabled>
+                <div class="logo emoji" aria-hidden="true">🏠</div>
+                <div class="meta"><span class="brand">Property</span></div>
+            </button>
+            <button type="button" class="make-card" role="listitem" disabled>
+                <div class="logo emoji" aria-hidden="true">💼</div>
+                <div class="meta"><span class="brand">Jobs</span></div>
+            </button>
+            <button type="button" class="make-card" role="listitem" disabled>
+                <div class="logo emoji" aria-hidden="true">📱</div>
+                <div class="meta"><span class="brand">Tablet & Mobile</span></div>
+            </button>
+            <button type="button" class="make-card" role="listitem" disabled>
+                <div class="logo emoji" aria-hidden="true">🔌</div>
+                <div class="meta"><span class="brand">Electronics</span></div>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">N e x t</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="panel make-panel" *ngIf="currentStep===5" [formGroup]="stepMake">
+        <h3 class="headline">{{ msgStep5 }}</h3>
+
+        <div class="make-head">
+            <label>Car Make</label>
+            <div class="make-search">
+                <span class="ico">🔍</span>
+                <input type="text" placeholder="Select brand" formControlName="q" aria-label="Search brand" />
+                <button type="button" class="clear" *ngIf="stepMake.controls['q'].value"
+                    (click)="stepMake.controls['q'].setValue('')">×</button>
+            </div>
+        </div>
+
+        <div class="make-grid" role="list">
+            <button type="button" class="make-card" *ngFor="let mk of pagedMakes" role="listitem"
+                [class.selected]="isMakeSelectedApi(mk)" (click)="toggleMakeApi(mk)"
+                [attr.aria-pressed]="isMakeSelectedApi(mk)">
+                <img class="logo" [src]="photoUrl + mk.logo_url" [alt]="mk.label + ' logo'" loading="lazy" />
+                <div class="meta">
+                    <span class="brand">{{ mk.label }}</span>
+                    <span class="count">{{ mk.count | number }}</span>
+                </div>
+            </button>
+        </div>
+
+        <div class="make-pager" *ngIf="filteredMakes.length > pageSize">
+            <button mat-icon-button aria-label="Previous page" (click)="prevMakePage()" [disabled]="makePage === 1">
+                <mat-icon>chevron_left</mat-icon>
+            </button>
+
+            <span class="page-info">
+                {{ (makePage - 1) * pageSize + 1 }}–{{ Math.min(makePage * pageSize, filteredMakes.length) }}
+                of {{ filteredMakes.length }}
+            </span>
+
+            <button mat-icon-button aria-label="Next page" (click)="nextMakePage()"
+                [disabled]="makePage === totalMakePages">
+                <mat-icon>chevron_right</mat-icon>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">N e x t</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="panel make-panel" *ngIf="currentStep===6">
+        <h3 class="headline">{{ msgStep6() }}</h3>
+
+        <div class="make-grid" role="group" aria-label="Select body type(s)">
+            <button type="button" class="make-card body" *ngFor="let t of bodyTypesApi" [disabled]="!enabled"
+                [class.selected]="isTypeSelected(t)" (click)="toggleType(t.value)"
+                [attr.aria-pressed]="isTypeSelected(t)" role="listitem">
+                @switch (t.value) {
+                @case ('sedan') {
+                <img class="logo" src="assets/images/car-sedan.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('suv') {
+                <img class="logo" src="assets/images/car-suv.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('pickup') {
+                <img class="logo" src="assets/images/car-pickup.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('hatchback') {
+                <img class="logo" src="assets/images/car-hatchback.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('estate') {
+                <img class="logo" src="assets/images/car-estate.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('other') {
+                <img class="logo" src="assets/images/car-other.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('coupe') {
+                <img class="logo" src="assets/images/car-coupe.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @case ('sports car') {
+                <img class="logo" src="assets/images/car-sport.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                @default {
+                <img class="logo" src="assets/images/car-other.svg" [alt]="t + ' icon'" loading="lazy" />
+                }
+                }
+                <div class="meta">
+                    <span>{{ t.label }}</span>
+                    <p>{{t.count}}</p>
+                    <!-- <span class="count" *ngIf="bodyCounts[t.count] !== undefined">{{ bodyCounts[t.count] | number }}</span> -->
+                </div>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">N e x t</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="panel" *ngIf="currentStep===7">
+        <h3 class="headline">{{ msgStep7() }}</h3>
+
+        <div class="chiplist wrap">
+            <button mat-stroked-button type="button" class="chip" *ngFor="let m of modelsTypeApi" [disabled]="!enabled"
+                [class.selected]="isModelSelected(m)" (click)="toggleModel(m)">
+                <span class="m-label">{{ m.label }}</span>
+                <span>{{ m.count }}</span>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="animated-button" (click)="next()" [disabled]="!canNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-2" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+                <span class="text">N e x t</span>
+                <span class="circle"></span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="arr-1" viewBox="0 0 24 24">
+                    <path
+                        d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z">
+                    </path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 8 -->
+    <div class="panel" *ngIf="currentStep===8" [formGroup]="stepYears">
+        <h3 class="headline">{{ msgStep8() }}</h3>
+
+        <label>Year / Age</label>
+        <div class="chiplist wrap">
+            <button mat-stroked-button type="button" class="chip big" *ngFor="let y of yearOptions"
+                [disabled]="!enabled" [class.selected]="isYearSelected(y)" (click)="toggleYear(y)">
+                <span class="k">{{ y }}</span>
+                <span class="v">{{ getYearCount(y) | number }}</span>
+            </button>
+        </div>
+
+        <div class="actions">
+            <button class="prev" (click)="prev()">Back</button>
+            <button class="button-search" (click)="submit()" [disabled]="!canNext()">Search
+                Analysis</button>
+        </div>
+    </div>
+
+    <ol class="stepper">
+        <li *ngFor="let i of stepNums" [class.active]="i===currentStep" [class.done]="i<currentStep && i<=maxUnlocked"
+            [class.locked]="i>maxUnlocked" (click)="goTo(i)">{{ i }}</li>
+    </ol>
+</section>

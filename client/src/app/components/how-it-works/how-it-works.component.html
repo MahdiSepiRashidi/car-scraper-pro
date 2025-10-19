@@ -1,0 +1,47 @@
+<app-header></app-header>
+
+<section id="background">
+    <section class="hiw">
+        <header class="container hero">
+            <div class="eyebrow">HOW IT WORKS</div>
+
+            <h1 class="title">
+                From <span class="highlight-brand">search</span> to
+                <span class="highlight-accent">deal</span> — all done for you.
+            </h1>
+
+            <div class="background-subtitle">
+                <p class="subtitle">
+                    Not everyone is a dealer — or knows how to assess and negotiate like one. That’s where
+                    <strong>BoomDeal</strong> comes in. Our AI agent isn’t just a search box; it’s a relentless
+                    deal-hunter. It scans platforms across the region, compares prices with precision, filters out
+                    outdated listings, and saves you from chasing ghosts.
+                </p>
+                <p class="subtitle">
+                    More than that, it follows up, opens conversations with advertisers, and takes on the part most
+                    people dread: <strong>negotiation</strong>. Bargaining is its superpower — it negotiates, secures
+                    true value, and locks in the best deal, while you save time, money, and energy.
+                </p>
+                <p class="subtitle">
+                    In the near future, every seller will be required to upload a short video of their product,
+                    enabling our agent to inspect and evaluate them remotely. From there, you won’t need to lift a
+                    finger — just sit back and watch as your agent does the heavy lifting, pushes things forward, and
+                    delivers outstanding results on your behalf.
+                </p>
+                <p class="subtitle">
+                    Once the deal is ready, you’re notified instantly. Simple as that. And with the upcoming launch
+                    of our own agentic C2C platform, we’ll provide a seamless, integrated system that naturally attracts
+                    users looking for a smoother, more reliable experience.
+                </p>
+            </div>
+
+            <ul class="feature-chips" aria-label="Key features">
+                <li *ngFor="let f of featureChips" class="ico-pill" [innerHTML]="icon(f.icon)" #tip="matTooltip"
+                    matTooltip="{{ f.label }}" matTooltipPosition="above" matTooltipClass="boom-tooltip"
+                    [matTooltipShowDelay]="80" [matTooltipHideDelay]="0" matTooltipTouchGestures="off"
+                    (mouseenter)="onFeatureEnter(tip)" (mouseleave)="onFeatureLeave(tip)"></li>
+            </ul>
+
+        </header>
+    </section>
+</section>

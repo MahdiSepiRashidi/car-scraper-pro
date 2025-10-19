@@ -1,0 +1,223 @@
+
+/* ---------- Theme tokens ---------- */
+:host {
+    --radius-2xl: 1.25rem;
+    --radius-xl: 1rem;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.20);
+    --bg: rgba(17, 18, 22, 0.98);
+    --bg-soft: rgba(255, 255, 255, 0.04);
+    --text: rgba(17, 18, 22, 0.98);
+    --muted: #9aa3af;
+    --primary: #5b8cff;
+    --primary-foreground: #0b1020;
+
+    display: block;
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans",
+        "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+/* ---------- Utility gradients ---------- */
+.gradient-soft-mix,
+.gradient-soft-mix::before {
+    background: linear-gradient(135deg, rgba(91, 140, 255, 0.15), rgba(129, 230, 217, 0.15));
+}
+
+.gradient-mint-sky {
+    background: linear-gradient(135deg, #81e6d9, #63b3ed);
+    // color: #0b1020;
+}
+
+.gradient-turquoise-lilac {
+    background: linear-gradient(90deg, #06b6d4, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    border-radius: 1rem;
+    border: 1px solid transparent;
+    padding: .5rem 1rem;
+    font-weight: 600;
+    transition: .25s ease;
+    text-decoration: none;
+
+    &--ghost {
+        // background: transparent;
+        // border-color: var(--border);
+        color: var(--text);
+
+        &:hover {
+            background: linear-gradient(135deg, #81e6d9, #63b3ed);
+            ;
+        }
+    }
+}
+
+.results {
+    margin-top: 0;
+    padding-top: 0;
+
+    &__summary {
+        color: var(--muted);
+        font-weight: 600;
+        margin: 0 0 1rem;
+    }
+}
+
+.car-card {
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    background: #F4FEFE;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+    transition: box-shadow .3s ease, transform .3s ease;
+    margin-bottom: 1.25rem;
+
+    &:hover {
+        box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+        transform: translateY(-2px);
+    }
+
+    &__body {
+        padding: 1.25rem;
+    }
+
+    &__top {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+
+    &__titles {
+        display: grid;
+        gap: .25rem;
+    }
+
+    &__title {
+        font-family: ui-serif, "Times New Roman", serif;
+        font-weight: 800;
+        font-size: 1.25rem;
+        margin: 0;
+        text-transform: capitalize;
+    }
+
+    &__subtitle {
+        margin: 0;
+        color: #666666;
+        font-weight: 600;
+        text-transform: capitalize;
+    }
+
+    &__location {
+        margin: 0;
+        color: var(--muted);
+        font-size: .95rem;
+    }
+
+    &__meta {
+        text-align: right;
+
+        .badge {
+            display: inline-block;
+            padding: .375rem .75rem;
+            border-radius: 999px;
+            font-size: .875rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .car-card__license {
+            margin-top: .35rem;
+            font-size: .8rem;
+            color: var(--muted);
+            text-transform: capitalize;
+        }
+    }
+
+    &__grid {
+        margin-top: 1rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+
+        @media (max-width: 720px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .info-box {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 1rem;
+        border-radius: 1rem;
+
+        .label {
+            font-weight: 600;
+            color: (--text);
+        }
+
+        .value {
+            color: gray;
+            text-transform: capitalize;
+            margin-left: 10px;
+        }
+
+        >div {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-start;
+            margin: 0;
+            word-break: break-word;
+        }
+    }
+
+    &__section {
+        margin-top: .75rem;
+        padding-top: .75rem;
+        border-top: 1px solid var(--border);
+
+        .row {
+            display: flex;
+            gap: .5rem;
+            font-size: .95rem;
+            color: var(--muted);
+            margin: .25rem 0;
+
+            .label {
+                color: var(--text);
+                font-weight: 700;
+            }
+
+            .value {
+                color: gray;
+                text-transform: capitalize;
+                margin-left: 10px;
+            }
+        }
+    }
+
+    &__footer {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        .price {
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+    }
+}

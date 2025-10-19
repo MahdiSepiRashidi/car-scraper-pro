@@ -1,0 +1,57 @@
+
+# ======== FRONTEND BUILD ========
+FROM node:20-alpine AS frontend-build
+WORKDIR /client
+COPY client/package*.json ./
+RUN npm install
+COPY client/ .
+RUN npm run build --prod
+
+# ======== FINAL IMAGE (NGINX + BACKEND + CHROME) ========
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Install system dependencies, Chrome, Nginx, PostgreSQL client
+RUN apt-get update && apt-get install -y \
+    wget gnupg unzip fonts-liberation libasound2 \
+    libatk-bridge2.0-0 libatk1.0-0 libcups2 libdrm2 libgbm1 libgtk-3-0 \
+    libnspr4 libnss3 libx11-6 libxcomposite1 libxdamage1 libxext6 \
+    libxfixes3 libxrandr2 libxrender1 xdg-utils postgresql-client \
+    nginx \
+ && wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor > /etc/apt/keyrings/google.gpg \
+ && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google.gpg] http://dl.google.com/linux/chrome/deb/ stable main" \
+    > /etc/apt/sources.list.d/google-chrome.list \
+ && apt-get update && apt-get install -y google-chrome-stable \
+ && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt gunicorn
+
+# Copy backend code
+COPY . .
+
+# Collect Django static files
+RUN python manage.py collectstatic --noinput
+
+RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
+
+RUN mkdir -p /etc/ssl/boomdeal/
+COPY ./certs/* /etc/ssl/boomdeal/ 
+COPY ./nginx/default /etc/nginx/sites-available/default
+
+# Copy frontend build
+COPY --from=frontend-build ./client/dist/car-scraper/browser /usr/share/nginx/html/
+
+# Copy backend static files (icons)
+COPY ./static /usr/share/nginx/html/icons/
+
+
+# Expose HTTP port
+EXPOSE 80
+
+CMD ["./start.sh"]

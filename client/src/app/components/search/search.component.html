@@ -1,0 +1,297 @@
+<!-- HEADER -->
+<header class="search-head">
+    <div class="container">
+
+        <div class="title-row">
+            <a class="back" routerLink="/">
+                <span class="chev" aria-hidden="true">
+                    <mat-icon>arrow_back</mat-icon>
+                </span>
+                <span>Back to Home</span>
+            </a>
+
+            <div class="divider" aria-hidden="true"></div>
+
+            <div class="icon-pill">
+                <img src="assets/images/logo-header.png" alt="Car" />
+            </div>
+
+            <div class="titles">
+                <h1>Car Search</h1>
+                <p>Find your perfect vehicle</p>
+            </div>
+        </div>
+
+    </div>
+</header>
+
+<!-- BLUE RIBBON + 2-COLUMN LAYOUT -->
+<section class="search-ribbon">
+    <div class="container grid">
+
+        <!-- LEFT: Filters Card -->
+        <article class="card filters-card">
+            <header class="card-head">
+                <div>
+                    <h2>Search Filters</h2>
+                    <p>Fill in the details to find your ideal car. Fields marked with * are required.</p>
+                </div>
+            </header>
+
+            <h3 class="section-title">Basic Information</h3>
+            <span class="underline"></span>
+
+            <div class="form-grid" [formGroup]="filterFg">
+                <!-- Car Make -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Car Make</mat-label>
+                        <mat-select formControlName="carMakeCtrl"
+                            (selectionChange)="onMakeChange($event.value); updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below" required>
+                            @for (make of carDictionary; track make.value) {
+                            <mat-option [value]="make.value">{{ make.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Model -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Model</mat-label>
+                        <mat-select formControlName="modelCtrl" [disabled]="!models.length"
+                            (selectionChange)="onModelChange($event.value); updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below" required>
+                            @for (model of models; track model.value) {
+                            <mat-option [value]="model.value">{{ model.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Year -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Year</mat-label>
+                        <input matInput type="number" placeholder="e.g., 2020" formControlName="yearCtrl"
+                            (input)="updateCarParams()" required>
+                    </mat-form-field>
+                </div>
+
+                <!-- Trim -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Trim</mat-label>
+                        <mat-select formControlName="trimCtrl" [disabled]="!trims.length"
+                            (selectionChange)="updateCarParams()" [disableOptionCentering]="true"
+                            panelClass="select-below" >
+                            @for (trim of trims; track trim.value) {
+                            <mat-option [value]="trim.value === 'No Trim' ? '' : trim.value">{{ trim.label }}</mat-option>
+                            }
+                        </mat-select>
+
+                    </mat-form-field>
+                </div>
+            </div>
+
+            <!-- ===== Vehicle Details ===== -->
+            <h3 class="section-title">Vehicle Details</h3>
+            <span class="underline"></span>
+
+            <div class="form-grid vehicle-grid" [formGroup]="filterFg">
+                <!-- Body Type -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select body type</mat-label>
+                        <mat-select formControlName="bodyTypeCtrl" [disableOptionCentering]="true"
+                            (selectionChange)="updateCarParams()" panelClass="select-below">
+                            @for (o of bodyTypeOptions; track o.value) {
+                            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Body Condition -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select body condition</mat-label>
+                        <mat-select formControlName="bodyConditionCtrl" [disableOptionCentering]="true"
+                            (selectionChange)="updateCarParams()" panelClass="select-below">
+                            <mat-option *ngFor="let o of bodyConditionOptions" [value]="o.value">
+                                {{ o.label }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Paint Condition -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select paint condition</mat-label>
+                        <mat-select formControlName="paintCtrl" (selectionChange)="updateCarParams()">
+                            <mat-option *ngFor="let o of paintConditionOptions" [value]="o.value">
+                                {{ o.label }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Overall Condition -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select general condition</mat-label>
+                        <mat-select formControlName="overallConditionCtrl" (selectionChange)="updateCarParams()">
+                            <mat-option *ngFor="let o of overallConditionOptions" [value]="o.value">
+                                {{ o.label }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+            </div>
+            <!-- ===== /Vehicle Details ===== -->
+
+            <!-- ===== Mileage Range ===== -->
+            <h3 class="section-title">Mileage Range</h3>
+            <span class="underline"></span>
+
+            <div class="range-block" [formGroup]="filterFg">
+                <label class="matlike">Kilometers</label>
+                <app-safe-slider [min]="KilometersMinCtrl.value" [max]="KilometersMaxCtrl.value" [options]="kmOptions"
+                    (minChange)="KilometersMinCtrl.setValue($event); updateCarParams()"
+                    (maxChange)="KilometersMaxCtrl.setValue($event); updateCarParams()">
+                </app-safe-slider>
+            </div>
+
+            <!-- ===== Colors & Features ===== -->
+            <h3 class="section-title">Colors & Features</h3>
+            <span class="underline"></span>
+
+            <div class="form-grid" [formGroup]="filterFg">
+                <!-- Exterior Color -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select exterior color</mat-label>
+                        <mat-select formControlName="exteriorColorCtrl" (selectionChange)="updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below">
+                            @for (o of exteriorColorOptions; track o.value) {
+                            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Interior Color -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select interior color</mat-label>
+                        <mat-select formControlName="interiorColorCtrl" (selectionChange)="updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below">
+                            @for (o of interiorColorOptions; track o.value) {
+                            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Fuel Type -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select fuel type</mat-label>
+                        <mat-select formControlName="fuelCtrl" (selectionChange)="updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below">
+                            @for (o of fuelTypeOptions; track o.value) {
+                            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Transmission -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select transmission</mat-label>
+                        <mat-select formControlName="transmissionCtrl" (selectionChange)="updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below">
+                            @for (o of transmissionOptions; track o.value) {
+                            <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Number of Seats -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select seats</mat-label>
+                        <mat-select formControlName="numberOfSeetsCtrl" (selectionChange)="updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below">
+                            @for (s of seatsOptions; track s.value) {
+                            <mat-option [value]="s.value">{{ s.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+            </div>
+            <!-- ===== /Colors & Features ===== -->
+
+            <!-- ===== Location & Platform ===== -->
+            <h3 class="section-title">Location</h3>
+            <span class="underline"></span>
+
+            <div class="form-grid" [formGroup]="filterFg">
+                <!-- City -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Select city</mat-label>
+                        <mat-select formControlName="cityCtrl" (selectionChange)="updateCarParams()"
+                            [disableOptionCentering]="true" panelClass="select-below">
+                            @for (c of cityOptions; track c.value) {
+                            <mat-option [value]="c.value">{{ c.label }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+
+                <!-- Neighborhood -->
+                <div class="field">
+                    <mat-form-field appearance="outline">
+                        <mat-label>Neighborhood</mat-label>
+                        <input matInput placeholder="e.g., Ruwi" formControlName="neighborhoodCtrl"
+                            (selectionchange)="updateCarParams()">
+                    </mat-form-field>
+                </div>
+            </div>
+            <!-- ===== /Location & Platform ===== -->
+        </article>
+
+        <!-- RIGHT: CTA Card -->
+        <aside class="card cta-card">
+            <h3>Search Cars</h3>
+            <p>Please fill all required fields</p>
+
+            <button class="primary-btn" [disabled]="filterFg.invalid">
+                <mat-icon fontIcon="search"></mat-icon>
+                Search Cars
+            </button>
+
+            @if (cars) {
+            @if (cars.length > 0) {
+            @for (car of cars; track $index) {
+            <app-car-card [carInput]="car" />
+            }
+            } @else {
+            <div class="car-card no-results">
+                <div class="car-card__body">
+                    <h4 class="car-card__title">No Cars Found</h4>
+                    <p class="car-card__subtitle">Try adjusting your filters and search again.</p>
+                </div>
+            </div>
+
+            }
+            }
+        </aside>
+
+    </div>
+</section>

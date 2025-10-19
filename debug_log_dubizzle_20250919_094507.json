@@ -1,0 +1,222 @@
+{
+  "platform": "dubizzle",
+  "timestamp": "20250919_094507",
+  "total_steps": 15,
+  "debug_log": [
+    {
+      "step": 1,
+      "timestamp": "09:44:55.341",
+      "level": "INFO",
+      "message": "🔧 بررسی تنظیمات پلتفرم",
+      "data": null
+    },
+    {
+      "step": 2,
+      "timestamp": "09:44:55.394",
+      "level": "SUCCESS",
+      "message": "پلتفرم در دیتابیس پیدا شد",
+      "data": {
+        "name": "Dubizzle",
+        "base_url": "https://www.dubizzle.com.om/en/vehicles/cars-for-sale/",
+        "scraping_method": "selenium",
+        "is_active": true,
+        "max_pages_per_run": 1,
+        "max_cars_per_page": 3
+      }
+    },
+    {
+      "step": 3,
+      "timestamp": "09:44:55.395",
+      "level": "INFO",
+      "message": "🤖 ساخت و راه‌اندازی اسکرپر",
+      "data": null
+    },
+    {
+      "step": 4,
+      "timestamp": "09:44:55.396",
+      "level": "SUCCESS",
+      "message": "اسکرپر dubizzle ساخته شد",
+      "data": {
+        "class": "DubizzleScraper",
+        "config": {
+          "platform_name": "Dubizzle",
+          "base_url": "https://dubizzle.oman.com/en/motors/cars-for-sale/",
+          "max_pages": 1,
+          "max_cars_per_page": 3,
+          "delay_between_requests": 2.0,
+          "request_timeout": 30,
+          "max_retries": 3,
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "enable_javascript": true,
+          "headless_mode": true,
+          "use_proxy": false,
+          "validate_ssl": true
+        }
+      }
+    },
+    {
+      "step": 5,
+      "timestamp": "09:44:58.060",
+      "level": "SUCCESS",
+      "message": "اسکرپر با موفقیت راه‌اندازی شد",
+      "data": null
+    },
+    {
+      "step": 6,
+      "timestamp": "09:44:58.060",
+      "level": "INFO",
+      "message": "📡 استخراج 2 ماشین از پلتفرم",
+      "data": null
+    },
+    {
+      "step": 7,
+      "timestamp": "09:44:58.060",
+      "level": "INFO",
+      "message": "استخراج لیست URL ها",
+      "data": null
+    },
+    {
+      "step": 8,
+      "timestamp": "09:45:07.813",
+      "level": "SUCCESS",
+      "message": "تعداد URL های پیدا شده: 0",
+      "data": []
+    },
+    {
+      "step": 9,
+      "timestamp": "09:45:07.813",
+      "level": "ERROR",
+      "message": "هیچ URL ای پیدا نشد!",
+      "data": null
+    },
+    {
+      "step": 10,
+      "timestamp": "09:45:07.813",
+      "level": "INFO",
+      "message": "🗺️ تحلیل Mapper پلتفرم",
+      "data": null
+    },
+    {
+      "step": 11,
+      "timestamp": "09:45:07.814",
+      "level": "SUCCESS",
+      "message": "قابلیت‌های Mapper",
+      "data": {
+        "class_name": "DubizzleFieldMapper",
+        "has_field_mappings": true,
+        "has_map_fields": true,
+        "has_brand_patterns": true,
+        "platform": "dubizzle",
+        "supported_data_sources": [
+          "json_ld",
+          "data_layer",
+          "html",
+          "meta_tags"
+        ],
+        "field_mappings_count": 21,
+        "brand_patterns_count": 21,
+        "supports_multi_source": true,
+        "data_quality_scoring": true,
+        "handles_currency_conversion": true,
+        "handles_location_extraction": true
+      }
+    },
+    {
+      "step": 12,
+      "timestamp": "09:45:07.815",
+      "level": "INFO",
+      "message": "نمونه Field Mappings",
+      "data": {
+        "title": [
+          "title",
+          "name",
+          "listing_title",
+          "ad_title"
+        ],
+        "description": [
+          "description",
+          "details",
+          "body",
+          "content"
+        ],
+        "price": [
+          "price",
+          "asking_price",
+          "cost",
+          "amount"
+        ],
+        "currency": [
+          "currency",
+          "price_currency"
+        ],
+        "brand": [
+          "brand",
+          "make",
+          "manufacturer",
+          "car_brand"
+        ],
+        "model": [
+          "model",
+          "car_model",
+          "vehicle_model"
+        ],
+        "year": [
+          "year",
+          "model_year",
+          "manufacture_year"
+        ],
+        "mileage": [
+          "mileage",
+          "kilometers",
+          "km",
+          "odometer"
+        ],
+        "fuel_type": [
+          "fuel_type",
+          "fuel",
+          "engine_type"
+        ],
+        "transmission": [
+          "transmission",
+          "gearbox",
+          "gear_type"
+        ]
+      }
+    },
+    {
+      "step": 13,
+      "timestamp": "09:45:07.818",
+      "level": "INFO",
+      "message": "📋 خلاصه و نتیجه‌گیری",
+      "data": null
+    },
+    {
+      "step": 14,
+      "timestamp": "09:45:07.818",
+      "level": "INFO",
+      "message": "خلاصه نهایی",
+      "data": {
+        "total_analysis_steps": 13,
+        "errors_found": 1,
+        "warnings_issued": 0,
+        "successful_steps": 5,
+        "success_rate_percent": 38.5,
+        "main_issues": [
+          "هیچ URL ای پیدا نشد!"
+        ]
+      }
+    },
+    {
+      "step": 15,
+      "timestamp": "09:45:07.819",
+      "level": "INFO",
+      "message": "پیشنهادات",
+      "data": [
+        "بررسی خطاهای گزارش شده و رفع آنها",
+        "بررسی کامل بودن field mapping ها",
+        "اطمینان از عبور صحیح داده‌ها از raw_data به extracted_fields",
+        "بهینه‌سازی mapperها برای حفظ حداکثر داده‌ها"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<header id="site-header" class="header" [class.open]="menuOpen">
+    <div class="container">
+        <a class="brand" routerLink="/" (click)="closeMenu()">
+            <img class="logo" src="/assets/images/new-logo-header.png" alt="Car logo" />
+            <span class="brand-text">BoomDeal</span>
+        </a>
+
+        <nav id="primary-nav" class="nav" role="navigation" [class.open]="menuOpen" [attr.aria-hidden]="!menuOpen"
+            aria-label="Primary" (click)="onNavClick($event)">
+            <a routerLink="/how-it-works" class="nav-link">How it works</a>
+            <a routerLink="/price" class="nav-link">Price</a>
+            <a routerLink="/about-us" class="nav-link">About us</a>
+            @if (authService.loggedInUserSig(); as user) {
+            <div class="user-menu-wrap" #wrap>
+                <button class="btn-menu" type="button" aria-haspopup="menu" [attr.aria-expanded]="isOpen"
+                    (click)="toggleAppMenu($event)">
+                    <span class="user-info">{{ user.email[0] | uppercase }}</span>
+                </button>
+
+                @if (isOpen) {
+                <div class="menu-panel only-desktop" role="menu" tabindex="-1" (click)="$event.stopPropagation()">
+                    <div class="info">
+                        <div class="profile-info">
+                            <span class="avatar">{{ user.email[0] | uppercase }}</span>
+                            <div class="details">
+                                <p class="email">{{ user.email }}</p>
+                            </div>
+                        </div>
+
+                        <button class="logout-btn" type="button" (click)="logout()">
+                            <mat-icon>logout</mat-icon>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+                }
+            </div>
+
+            <button type="button" class="nav-link logout-link only-mobile" (click)="logout()">Logout</button>
+            }
+            @else {
+            <a routerLink="/account/login" class="nav-link">Login</a>
+            <a routerLink="/account/register" class="nav-link">Register</a>
+            }
+        </nav>
+
+        <button class="backdrop" *ngIf="menuOpen" type="button" aria-label="Close menu backdrop"
+            (click)="closeMenu()"></button>
+
+        <button class="menu-btn" type="button" [class.open]="menuOpen" aria-label="Toggle menu"
+            aria-controls="primary-nav" [attr.aria-expanded]="menuOpen" (click)="toggleMenu()">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+</header>

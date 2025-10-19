@@ -1,0 +1,54 @@
+/* You can add global styles to this file, and also import other style files */
+
+:root {
+    --bg: #f4fbfd;
+    --ink: #0d2433;
+    --muted: #5d6b78;
+    --brand: #0ea5e9;
+    --card: #fff;
+    --ring: rgba(14, 165, 233, .25);
+    --panel: #f5fbfd;
+    --line: rgba(13, 36, 51, .08);
+    --header-h: 64px;
+}
+
+html,
+body {
+    height: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    scrollbar-gutter: stable both-edges;
+}
+
+body.lock {
+    overflow: hidden;
+}
+
+body {
+    margin: 0;
+    font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+img,
+svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: Roboto, "Helvetica Neue", sans-serif;
+}

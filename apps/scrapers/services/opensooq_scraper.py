@@ -1,0 +1,655 @@
+"""
+OpenSooq scraper implementation with complete JSON-LD and HTML extraction.
+Uses Selenium + JSON-LD parsing approach.
+"""
+import json
+import logging
+import re
+import time
+from typing import Any, Dict, List, Optional
+
+from bs4 import BeautifulSoup
+from django.conf import settings
+from django.utils import timezone
+from rest_framework.compat import requests
+from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+from webdriver_manager.chrome import ChromeDriverManager
+
+from apps.common.exceptions import ScrapingError
+from apps.common.utils import clean_text
+
+from ..extractors.base_extractor import JSONLDExtractor
+from ..mappers.opensooq_mapper import OpenSooqFieldMapper
+from .base_scraper import BaseScraper, ScrapingConfig
+
+
+class OpenSooqScraper(BaseScraper):
+    """
+    OpenSooq scraper using Selenium WebDriver and JSON-LD extraction.
+    """
+
+    def __init__(self, config: ScrapingConfig = None):
+        if config is None:
+            config = ScrapingConfig(
+                platform_name='OpenSooq',
+                base_url='https://om.opensooq.com/en/cars/cars-for-sale',
+                max_pages=3,
+                max_cars_per_page=20,
+                delay_between_requests=2.0,
+                request_timeout=30,
+                max_retries=3
+            )
+
+        super().__init__(config)
+
+        # Initialize extractors
+        self.json_ld_extractor = JSONLDExtractor()
+
+        # Initialize field mapper
+        self.field_mapper = OpenSooqFieldMapper()
+
+        # Tracking
+        self.seen_urls = set()
+        self.current_page_cars = []
+
+    def initialize(self) -> None:
+        """Initialize WebDriver and other resources."""
+        try:
+            self.driver = self._setup_chrome_driver()
+            self.logger.info("OpenSooq scraper initialized successfully")
+        except Exception as e:
+            raise ScrapingError(f"Failed to initialize OpenSooq scraper: {e}")
+
+    def _setup_chrome_driver(self) -> webdriver.Chrome:
+        """Setup Chrome WebDriver with minimal options."""
+        options = Options()
+        options.add_argument("--headless")
+        options.add_argument("--no-sandbox")
+        options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--disable-gpu")
+        options.add_argument("--disable-logging")
+        options.add_argument("--log-level=3")
+        options.add_argument("--silent")
+        options.add_experimental_option('excludeSwitches', ['enable-logging'])
+
+        service = Service(ChromeDriverManager().install())
+        driver = webdriver.Chrome(service=service, options=options)
+        driver.implicitly_wait(10)
+        driver.set_page_load_timeout(30)
+        return driver
+
+    def cleanup(self) -> None:
+        """Cleanup WebDriver resources."""
+        if self.driver:
+            try:
+                self.driver.quit()
+                self.logger.info("OpenSooq scraper cleaned up successfully")
+            except Exception as e:
+                self.logger.warning(f"Error during cleanup: {e}")
+            finally:
+                self.driver = None
+
+    def extract_listing_urls(self, page_num: int) -> List[str]:
+        """Extract cars from page using JSON-LD."""
+        try:
+            if page_num == 1:
+                page_url = self.config.base_url
+            else:
+                separator = '&' if '?' in self.config.base_url else '?'
+                page_url = f"{self.config.base_url}{separator}page={page_num}"
+
+            self.logger.info(f"Processing OpenSooq page {page_num}: {page_url}")
+            self.driver.get(page_url)
+
+            WebDriverWait(self.driver, 10).until(
+                EC.presence_of_element_located((By.TAG_NAME, "body"))
+            )
+
+            self.current_page_cars = self._extract_cars_from_current_page()
+            dummy_urls = [f"opensooq_car_{i}" for i in range(len(self.current_page_cars))]
+
+            self.logger.info(f"Found {len(self.current_page_cars)} cars on page {page_num}")
+            return dummy_urls
+
+        except Exception as e:
+            self.logger.error(f"Error processing OpenSooq page {page_num}: {e}")
+            return []
+
+    def extract_car_data(self, listing_url: str) -> Optional[Dict[str, Any]]:
+        """
+        Extract car data from OpenSooq using pre-extracted data from listing page.
+        """
+        try:
+            # Validate URL format
+            if "opensooq_car_" not in listing_url:
+                self.logger.error(f"Invalid OpenSooq URL format: {listing_url}")
+                return None
+
+            # Extract index from dummy URL
+            try:
+                index = int(listing_url.split("_")[-1])
+            except (ValueError, IndexError) as e:
+                self.logger.error(f"Failed to extract index from URL '{listing_url}': {e}")
+                return None
+
+            # Validate index bounds
+            if not (0 <= index < len(self.current_page_cars)):
+                self.logger.error(
+                    f"Index {index} out of range. Available cars: {len(self.current_page_cars)}"
+                )
+                return None
+
+            # Get pre-extracted car data
+            car_data = self.current_page_cars[index]
+
+            # Apply field mapping
+            try:
+                mapped_data = self.field_mapper.map_fields(car_data)
+                print("HELLNAH", mapped_data)
+            except Exception as e:
+                self.logger.error(f"Field mapping failed for car {index}: {e}")
+                return None
+
+            # Validate mapped data
+            is_valid, validation_errors = self.field_mapper.validate_mapped_data(mapped_data)
+            if not is_valid:
+                self.logger.warning(
+                    f"Data validation failed for car {index}: {', '.join(validation_errors)}"
+                )
+                return None
+
+            # Check for minimum required fields
+            required_fields = ['title', 'brand', 'price', "body_type"]
+            missing_fields = [field for field in required_fields if not mapped_data.get(field)]
+
+            if missing_fields:
+                self.logger.warning(
+                    f"Missing required fields for car {index}: {', '.join(missing_fields)}. "
+                    f"Available fields: {list(mapped_data.keys())}"
+                )
+                return None
+
+            # Clean final data
+            final_data = self.clean_car_data(mapped_data)
+
+            self.logger.debug(
+                f"Successfully processed OpenSooq car {index}: "
+                f"{final_data.get('brand', 'Unknown')} {final_data.get('model', 'Unknown')} - "
+                f"{final_data.get('title', 'No title')}"
+            )
+
+            return final_data
+
+        except Exception as e:
+            self.logger.error(f"Unexpected error extracting OpenSooq car data: {e}")
+            import traceback
+            self.logger.debug(traceback.format_exc())
+            return None
+
+    def _extract_cars_from_current_page(self) -> List[Dict[str, Any]]:
+        """
+        Extract all cars from current OpenSooq page using JSON-LD structured data.
+        """
+        try:
+            soup = BeautifulSoup(self.driver.page_source, 'html.parser')
+
+            # Try JSON-LD extraction first (most reliable)
+            cars_from_json_ld = self._parse_json_ld_cars(soup)
+
+            if cars_from_json_ld:
+                self.logger.info(f"Extracted {len(cars_from_json_ld)} cars from JSON-LD")
+                return cars_from_json_ld
+
+            # Fallback to HTML extraction if JSON-LD fails
+            self.logger.warning("JSON-LD extraction failed, trying HTML fallback")
+            cars_from_html = self._extract_cars_from_html(soup)
+
+            if cars_from_html:
+                self.logger.info(f"Extracted {len(cars_from_html)} cars from HTML")
+                return cars_from_html
+
+            self.logger.warning("No cars extracted from page")
+            return []
+
+        except Exception as e:
+            self.logger.error(f"Error extracting cars from page: {e}")
+            return []
+
+    def _parse_json_ld_cars(self, soup: BeautifulSoup) -> List[Dict[str, Any]]:
+        """Parse car listings from JSON-LD structured data on page."""
+        cars = []
+
+        try:
+            # Find all JSON-LD script tags
+            json_ld_scripts = soup.find_all('script', type='application/ld+json')
+
+            for script in json_ld_scripts:
+                try:
+                    data = json.loads(script.string)
+
+                    # Handle different JSON-LD structures
+                    if isinstance(data, dict):
+                        # Check for ItemList (listing page)
+                        if data.get('@type') == 'ItemList':
+                            items = data.get('itemListElement', [])
+                            for item in items:
+                                car = self._parse_json_ld_item(item)
+                                if car and self._is_valid_car_data(car):
+                                    cars.append(car)
+
+                        # Check for single Vehicle/Product
+                        elif self._is_vehicle_item(data):
+                            car = self._parse_json_ld_item(data)
+                            if car and self._is_valid_car_data(car):
+                                cars.append(car)
+
+                    elif isinstance(data, list):
+                        # Handle array of items
+                        for item in data:
+                            if self._is_vehicle_item(item):
+                                car = self._parse_json_ld_item(item)
+                                if car and self._is_valid_car_data(car):
+                                    cars.append(car)
+
+                    for car in cars:
+                        req = requests.get(car["url"])
+                        soup = BeautifulSoup(req.content, "html.parser")
+                        info_li = soup.select("#PostViewInformation > ul > li")
+
+                        print("MOFO",car["url"])
+                        for li in info_li:
+                            key_el = li.find("p")
+                            value_el = li.find("a") or li.find("span")  # fallback if no <a>
+                            if key_el and value_el:
+                                key = key_el.get_text(strip=True)
+                                value = value_el.get_text(strip=True)
+                                key = key.replace(" ", "_").lower()
+                                print("MOFO1", key, value)
+                                if key=="body_type":
+                                    car[key] = value.lower()
+
+
+                except (json.JSONDecodeError, AttributeError, KeyError) as e:
+                    self.logger.debug(f"Failed to parse JSON-LD script: {e}")
+                    continue
+
+            return cars
+
+        except Exception as e:
+            self.logger.error(f"Error in _parse_json_ld_cars: {e}")
+            return []
+
+
+    def _parse_json_ld_item(self, item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """
+        Parse individual JSON-LD item into car data.
+
+        Improvements:
+        - Better mileage extraction from ranges
+        - Fallback mileage extraction from description
+        - Location fallback from title
+        - Fuel type inference from description
+
+        Args:
+            item: JSON-LD item dictionary
+
+        Returns:
+            Dictionary with car data or None if parsing fails
+        """
+        try:
+            car_data = {
+                'scraped_at': timezone.now().isoformat(),
+                'platform': 'opensooq',
+            }
+
+            # Extract basic fields
+            car_data['title'] = clean_text(item.get('name', ''))
+            car_data['description'] = clean_text(item.get('description', ''))
+            car_data['url'] = item.get('url', '')
+
+            # Extract ID from URL
+            if car_data['url']:
+                url_parts = car_data['url'].split('/')
+                for part in url_parts:
+                    if part.isdigit():
+                        car_data['id'] = part
+                        break
+
+            # Extract brand
+            brand_info = item.get('brand', {})
+            if isinstance(brand_info, dict):
+                car_data['brand'] = clean_text(brand_info.get('name', ''))
+            elif isinstance(brand_info, str):
+                car_data['brand'] = clean_text(brand_info)
+
+            # Extract model
+            car_data['model'] = clean_text(item.get('model', ''))
+
+            # Extract year
+            year_field = item.get('vehicleModelDate', item.get('modelDate', ''))
+            if year_field:
+                year_match = re.search(r'\b(19|20)\d{2}\b', str(year_field))
+                if year_match:
+                    car_data['year'] = int(year_match.group())
+
+            # Extract price
+            offers = item.get('offers', {})
+            if isinstance(offers, list) and offers:
+                offers = offers[0]
+
+            if isinstance(offers, dict):
+                price = offers.get('price')
+                currency = offers.get('priceCurrency', 'OMR')
+                if price:
+                    try:
+                        car_data['price'] = float(price)
+                        car_data['currency'] = currency
+                    except (ValueError, TypeError):
+                        pass
+
+            # ========================================
+            # NEW: Enhanced mileage extraction
+            # ========================================
+            mileage = item.get('mileageFromOdometer')
+            if mileage:
+                mileage_str = str(mileage).strip()
+                # Extract first number from range: "70000-79999" → 70000
+                mileage_match = re.search(r'(\d{1,6})', mileage_str)
+                if mileage_match:
+                    try:
+                        mileage_value = int(mileage_match.group(1))
+                        # Validate range
+                        if 0 <= mileage_value <= 999999:
+                            car_data['mileage'] = mileage_value
+                            self.logger.debug(f"Extracted mileage from JSON-LD: {mileage_value}")
+                    except (ValueError, AttributeError):
+                        pass
+
+            # NEW: Fallback - extract mileage from description
+            if not car_data.get('mileage') and car_data.get('description'):
+                desc = car_data['description']
+
+                # Pattern 1: "المسافة: 80000" or "المسافه: 80000"
+                # Pattern 2: "80,000 km" or "80000 km"
+                # Pattern 3: "80000كم"
+                mileage_patterns = [
+                    r'(?:المسافة|المسافه|مسافة|mileage)[\s:]*(\d{1,3}(?:[,،]\d{3})*)',
+                    r'(\d{1,3}(?:[,،]\d{3})*)\s*(?:km|كم|كيلو)',
+                ]
+
+                for pattern in mileage_patterns:
+                    match = re.search(pattern, desc, re.IGNORECASE)
+                    if match:
+                        try:
+                            # Remove commas (both English and Arabic)
+                            mileage_str = match.group(1).replace(',', '').replace('،', '')
+                            mileage_value = int(mileage_str)
+
+                            # Validate range
+                            if 0 <= mileage_value <= 999999:
+                                car_data['mileage'] = mileage_value
+                                self.logger.debug(
+                                    f"Extracted mileage from description: {mileage_value}"
+                                )
+                                break
+                        except (ValueError, AttributeError):
+                            continue
+
+            # Extract other fields
+            car_data['fuel_type'] = clean_text(item.get('fuelType', ''))
+            car_data['transmission'] = clean_text(item.get('vehicleTransmission', ''))
+            car_data['color'] = clean_text(item.get('color', ''))
+
+            # Extract images
+            images = item.get('image', [])
+            if isinstance(images, str):
+                car_data['images'] = [images]
+            elif isinstance(images, list):
+                car_data['images'] = images
+
+            if car_data.get('images'):
+                car_data['main_image'] = car_data['images'][0]
+
+            # ========================================
+            # NEW: Enhanced location extraction
+            # ========================================
+            location = item.get('availableAtOrFrom', {})
+            if isinstance(location, dict):
+                car_data['location'] = clean_text(location.get('name', ''))
+
+            # NEW: Fallback - extract location from title
+            if not car_data.get('location') and car_data.get('title'):
+                # Pattern: "Used Toyota in Muscat" → "Muscat"
+                # Pattern: "Land Rover in Al Batinah" → "Al Batinah"
+                location_match = re.search(
+                    r'\bin\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)',
+                    car_data['title']
+                )
+                if location_match:
+                    car_data['location'] = location_match.group(1).strip()
+                    self.logger.debug(
+                        f"Extracted location from title: {car_data['location']}"
+                    )
+
+            # ========================================
+            # NEW: Fuel type inference from description
+            # ========================================
+            if not car_data.get('fuel_type') and car_data.get('description'):
+                desc_lower = car_data['description'].lower()
+
+                # Check Arabic and English keywords
+                fuel_keywords = {
+                    'Diesel': ['diesel', 'ديزل'],
+                    'Hybrid': ['hybrid', 'هايبرد', 'هجين'],
+                    'Electric': ['electric', 'كهربائي', 'كهرباء'],
+                    'LPG': ['lpg', 'غاز'],
+                }
+
+                for fuel_type, keywords in fuel_keywords.items():
+                    if any(keyword in desc_lower for keyword in keywords):
+                        car_data['fuel_type'] = fuel_type
+                        self.logger.debug(
+                            f"Inferred fuel type from description: {fuel_type}"
+                        )
+                        break
+
+                # Default to Gasoline if no match
+                if not car_data.get('fuel_type'):
+                    car_data['fuel_type'] = 'Gasoline'
+
+            return car_data if car_data.get('title') else None
+
+        except Exception as e:
+            self.logger.warning(f"Error parsing JSON-LD item: {e}")
+            return None
+
+    def _extract_mileage_from_text(self, text: str) -> Optional[int]:
+        """
+        Extract mileage from Arabic/English text.
+
+        Handles multiple formats:
+        - "المسافة: 85000" or "المسافة:85,000"
+        - "85000 km" or "85,000 kilometers"
+        - "Mileage: 85000"
+
+        Args:
+            text: Text containing mileage information
+
+        Returns:
+            Mileage value in kilometers, or None if not found
+        """
+        if not text:
+            return None
+
+        # Arabic patterns: المسافة or المسافه or المسافة المقطوعة
+        arabic_patterns = [
+            r'(?:المسافة|المسافه|المسافة\s+المقطوعة)[:\s]*(\d{1,3}(?:[,،]\d{3})*)',
+            r'(?:كيلومتر|كم)[:\s]*(\d{1,3}(?:[,،]\d{3})*)',
+        ]
+
+        # English patterns
+        english_patterns = [
+            r'(?:mileage|odometer|kilometers?|km)[:\s]*(\d{1,3}(?:,\d{3})*)',
+            r'(\d{1,3}(?:,\d{3})*)\s*(?:km|kilometers?|كم|كيلومتر)',
+        ]
+
+        all_patterns = arabic_patterns + english_patterns
+
+        for pattern in all_patterns:
+            match = re.search(pattern, text, re.IGNORECASE | re.UNICODE)
+            if match:
+                # Extract and clean the number
+                mileage_str = match.group(1).replace(',', '').replace('،', '')
+                try:
+                    mileage = int(mileage_str)
+                    # Validate reasonable range
+                    if 0 <= mileage <= 999999:
+                        return mileage
+                except ValueError:
+                    continue
+
+        return None
+
+    def _infer_fuel_type_from_text(self, text: str) -> str:
+        """
+        Infer fuel type from description text.
+
+        Checks for fuel-related keywords in multiple languages.
+
+        Args:
+            text: Description text
+
+        Returns:
+            Fuel type string (defaults to 'Gasoline')
+        """
+        if not text:
+            return 'Gasoline'
+
+        text_lower = text.lower()
+
+        # Fuel type keywords (English and Arabic)
+        fuel_keywords = {
+            'Diesel': ['diesel', 'turbo diesel', 'ديزل', 'ديسل', 'توربو ديزل'],
+            'Hybrid': ['hybrid', 'electric motor', 'هايبرد', 'هجين', 'كهربائي هجين'],
+            'Electric': ['electric', 'ev', 'battery', 'كهربائي', 'كهرباء', 'بطارية'],
+            'LPG': ['lpg', 'gas converted', 'غاز', 'غاز طبيعي']
+        }
+
+        for fuel_type, keywords in fuel_keywords.items():
+            if any(keyword in text_lower for keyword in keywords):
+                return fuel_type
+
+        # Default to gasoline
+        return 'Gasoline'
+
+    def _is_vehicle_item(self, item: Dict[str, Any]) -> bool:
+        """Check if JSON-LD item represents a vehicle."""
+        item_type = item.get('@type', '')
+        if isinstance(item_type, str):
+            return 'Vehicle' in item_type or 'Car' in item_type
+        elif isinstance(item_type, list):
+            return any('Vehicle' in t or 'Car' in t for t in item_type)
+        return False
+
+    def _is_valid_car_data(self, car_data: Dict[str, Any]) -> bool:
+        """Check if extracted car data has minimum required fields."""
+        # Must have at least title AND (brand OR price)
+        has_title = bool(car_data.get('title'))
+        has_brand = bool(car_data.get('brand'))
+        has_price = car_data.get('price') is not None
+
+        # Filter out navigation/filter items
+        invalid_titles = [
+            'condition', 'car make', 'model', 'trim', 'year',
+            'mileage', 'price range', 'location'
+        ]
+
+        title_lower = str(car_data.get('title', '')).lower().strip()
+        is_nav_item = title_lower in invalid_titles
+
+        is_valid = has_title and (has_brand or has_price) and not is_nav_item
+
+        if not is_valid:
+            self.logger.debug(
+                f"Invalid car data: title='{car_data.get('title')}', "
+                f"brand={has_brand}, price={has_price}"
+            )
+
+        return is_valid
+
+    def _extract_cars_from_html(self, soup: BeautifulSoup) -> List[Dict[str, Any]]:
+        """Fallback method to extract cars from HTML."""
+        cars = []
+
+        try:
+            # Look for car listing elements
+            car_elements = soup.find_all(
+                ['article', 'div'],
+                {'class': re.compile(r'.*listing.*|.*card.*|.*item.*', re.I)}
+            )
+
+            for element in car_elements[:30]:  # Limit to 30 cars
+                car_data = {
+                    'scraped_at': timezone.now().isoformat(),
+                    'platform': 'opensooq',
+                }
+
+                # Extract title
+                title_elem = element.find(
+                    ['h1', 'h2', 'h3', 'h4'],
+                    {'class': re.compile(r'.*title.*', re.I)}
+                )
+                if title_elem:
+                    car_data['title'] = clean_text(title_elem.get_text())
+
+                # Extract price
+                price_elem = element.find(
+                    ['span', 'div'],
+                    {'class': re.compile(r'.*price.*', re.I)}
+                )
+                if price_elem:
+                    price_text = price_elem.get_text()
+                    price_match = re.search(r'(\d+(?:,\d+)*)', price_text)
+                    if price_match:
+                        car_data['price'] = float(price_match.group(1).replace(',', ''))
+                        car_data['currency'] = 'OMR'
+
+                # Extract URL
+                link_elem = element.find('a', href=True)
+
+                if link_elem:
+                    href = link_elem['href']
+                    if not href.startswith('https://'):
+                        car_data['url'] = f"https://om.opensooq.com{href}"
+                    else:
+                        car_data['url'] = href
+
+                    req = requests.get(car_data["url"])
+                    soup = BeautifulSoup(req.content, "html.parser")
+                    info_li = soup.select("#PostViewInformation > ul > li")
+
+                    car_data = {}
+                    for li in info_li:
+                        key_el = li.find("p")
+                        value_el = li.find("a") or li.find("span")  # fallback if no <a>
+                        if key_el and value_el:
+                            key = key_el.get_text(strip=True)
+                            value = value_el.get_text(strip=True)
+                            key.replace(" ", "_").lower()
+                            if key=="body_type":
+                                car_data[key] = value.lower()
+
+                if car_data.get('title'):
+                    cars.append(car_data)
+
+            return cars
+
+        except Exception as e:
+            self.logger.warning(f"Error extracting cars from HTML: {e}")
+            return []

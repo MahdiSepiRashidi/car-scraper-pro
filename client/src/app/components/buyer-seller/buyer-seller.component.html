@@ -1,0 +1,40 @@
+<section class="sources">
+    <button type="button" class="sources-toggle" (click)="togglePanel()" (keydown.enter)="togglePanel()"
+        (keydown.space)="togglePanel(); $event.preventDefault()" [attr.aria-expanded]="open"
+        aria-controls="buyer-seller-panel">
+        <div class="left">
+            <h2>Buyer or seller</h2>
+            <p class="sub">Select one or more platforms to search across for the best results</p>
+        </div>
+        <div class="right">
+            <span class="count" *ngIf="selectedText">{{ selectedText }}</span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 10l4 4 4-4" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+            </svg>
+        </div>
+    </button>
+
+    <div id="buyer-seller-panel" class="collapsible" [class.open]="open">
+        <div class="list">
+            <div class="item" [class.active]="isChecked('buyer')" (click)="toggle('buyer')">
+                <!-- ظاهر چک‌باکس حفظ؛ عمل‌کرد تک‌انتخابی -->
+                <input type="checkbox" [checked]="isChecked('buyer')"
+                    (click)="$event.stopPropagation(); toggle('buyer')" />
+                <div class="text">
+                    <div class="title">Buyer</div>
+                    <div class="desc">Search one or more platforms for the best results</div>
+                </div>
+            </div>
+
+            <div class="item" [class.active]="isChecked('seller')" (click)="toggle('seller')">
+                <input type="checkbox" [checked]="isChecked('seller')"
+                    (click)="$event.stopPropagation(); toggle('seller')" />
+                <div class="text">
+                    <div class="title">Seller</div>
+                    <div class="desc">Search one or more platforms for the best results</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

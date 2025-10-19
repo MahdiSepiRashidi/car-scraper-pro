@@ -1,0 +1,55 @@
+/* category-grid.component.scss (بخش کارت‌های دسته‌بندی) */
+.cat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cat-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 12px;
+
+    /* استایل پایه از .item در بالا به ارث می‌آید */
+    .chk {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--brand);
+    }
+
+    .icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        background: #f0f9ff;
+        display: grid;
+        place-content: center;
+
+        img {
+            width: 28px;
+            height: 28px;
+        }
+
+        &.placeholder {
+            background: #dbeafe;
+        }
+    }
+
+    .txt .ttl {
+        font-weight: 700;
+        font-size: 18px;
+        color: #0d2433;
+    }
+
+    .txt .subttl {
+        font-size: 14px;
+        color: var(--muted);
+    }
+}
+
+.disabled {
+    pointer-events: none;
+    background: #eaf5ff;
+}

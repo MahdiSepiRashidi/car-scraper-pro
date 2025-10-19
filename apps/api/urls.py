@@ -1,0 +1,64 @@
+"""
+API URL configuration for Phase 4 implementation.
+
+This module defines all REST API endpoints with proper routing
+to ViewSets and individual views.
+"""
+
+from django.contrib import admin
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import (TokenObtainPairView,
+                                            TokenRefreshView)
+
+from apps.api.views import (BrandViewSet, CarViewSet, SearchViewSet,
+                            StatsViewSet)
+
+# Create router and register viewsets
+router = DefaultRouter()
+
+# Register viewsets with the router
+router.register(r"cars", CarViewSet, basename="car")
+router.register(r"brands", BrandViewSet, basename="brand")
+router.register(r"search", SearchViewSet, basename="search")
+router.register(r"stats", StatsViewSet, basename="stats")
+
+# URL patterns
+urlpatterns = [
+    # Router URLs (includes all viewset endpoints)
+    path("", include(router.urls)),
+    path("admin/", admin.site.urls),
+    path("api/auth/login", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+]
+
+# Available endpoints:
+#
+# Cars:
+#   GET    /api/v1/cars/                    - List all cars
+#   GET    /api/v1/cars/{id}/               - Get car details
+#   GET    /api/v1/cars/{id}/similar/       - Get similar cars
+#   GET    /api/v1/cars/{id}/price_history/ - Get price history
+#   GET    /api/v1/cars/popular/            - Get popular cars
+#   GET    /api/v1/cars/featured/           - Get featured cars
+#   GET    /api/v1/cars/recent/             - Get recent cars
+#
+# Brands:
+#   GET    /api/v1/brands/                  - List all brands
+#   GET    /api/v1/brands/{slug}/           - Get brand details
+#   GET    /api/v1/brands/{slug}/models/    - Get brand models
+#   GET    /api/v1/brands/{slug}/cars/      - Get brand cars
+#   GET    /api/v1/brands/popular/          - Get popular brands
+#
+# Search:
+#   GET    /api/v1/search/search/           - Search cars
+#   POST   /api/v1/search/search/           - Advanced search
+#   GET    /api/v1/search/autocomplete/     - Search autocomplete
+#   GET    /api/v1/search/filters/          - Get available filters
+#
+# Statistics:
+#   GET    /api/v1/stats/market_overview/   - Market overview
+#   GET    /api/v1/stats/top_brands/        - Top brands statistics
+#   GET    /api/v1/stats/price_distribution/ - Price distribution
+#   GET    /api/v1/stats/regional_stats/    - Regional statistics
+#   GET    /api/v1/stats/trends/            - Market trends

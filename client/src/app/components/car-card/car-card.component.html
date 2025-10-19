@@ -1,0 +1,103 @@
+<section class="results">
+    <article class="car-card">
+        <div class="car-card__body">
+            <div class="car-card__top">
+                <div class="car-card__titles">
+                    <h4 class="car-card__title">
+                        {{ carInput?.year }} {{ carInput?.car_make }} {{ carInput?.model }}
+                    </h4>
+
+                    <p class="car-card__subtitle">
+                        {{ toTitleCase(carInput?.trim) }} •
+                        {{ toTitleCase(carInput?.body_type) }} •
+                        {{ toTitleCase(carInput?.condition) }}
+                    </p>
+
+                    <p class="car-card__location">
+                        📍 {{ carInput?.city }}<ng-container *ngIf="carInput?.neighborhood">, {{ carInput?.neighborhood
+                            }}</ng-container>
+                    </p>
+                </div>
+
+                <div class="car-card__meta">
+                    <span class="badge gradient-mint-sky">
+                        {{ toTitleCase(carInput?.platform) }}
+                    </span>
+                    <p class="car-card__license">{{ carInput?.car_license }}</p>
+                </div>
+            </div>
+
+            <div class="car-card__grid">
+                <div class="info-box gradient-soft-mix">
+                    <div><span class="label">Exterior Color:</span> <span class="value">{{
+                            toTitleCase(carInput?.exterior_color) }}</span></div>
+                    <div><span class="label">Interior Color:</span> <span class="value">{{
+                            toTitleCase(carInput?.interior_color) }}</span></div>
+                    <div><span class="label">Paint Condition:</span> <span class="value">{{ toTitleCase(carInput?.paint)
+                            }}</span></div>
+                    <div><span class="label">Body Condition:</span> <span class="value">{{
+                            toTitleCase(carInput?.body_condition) }}</span></div>
+                </div>
+
+                <div class="info-box gradient-soft-mix">
+                    <div><span class="label">Fuel:</span> <span class="value">{{ toTitleCase(carInput?.fuel) }}</span>
+                    </div>
+                    <div><span class="label">Transmission:</span> <span class="value">{{
+                            toTitleCase(carInput?.transmission) }}</span></div>
+                    <div><span class="label">Engine:</span> <span class="value">{{ carInput?.engine_size_cc }}</span>
+                    </div>
+                    <div><span class="label">Seats Number:</span> <span class="value">{{ carInput?.number_of_seats
+                            }}</span></div>
+                </div>
+            </div>
+
+            @if (carInput?.kilometers) {
+            <div class="car-card__section">
+                <div class="row">
+                    <span class="label">🛣️ Kilometers:</span>
+                    <span class="value">
+                        {{ carInput?.kilometers?.min | number }}–{{ carInput?.kilometers?.max | number }} km
+                    </span>
+                </div>
+            </div>
+            }
+
+            @if (carInput?.insurance) {
+            <div class="car-card__section">
+                <div class="row">
+                    <span class="label">🛡️ Insurance:</span>
+                    <span class="value">{{ toTitleCase(carInput?.insurance) }}</span>
+                </div>
+            </div>
+            }
+
+            @if (carInput?.technology_options) {
+            <div class="car-card__section">
+                <div class="row">
+                    <span class="label">✨ Features:</span>
+                    <span class="value">{{ toTitleCase(carInput?.technology_options) }}</span>
+                </div>
+            </div>
+            }
+
+            @if (carInput?.posted_at) {
+            <div class="car-card__section">
+                <div class="row">
+                    <span class="label">📅 Posted:</span>
+                    <span class="value">{{ carInput?.posted_at | date }}</span>
+                </div>
+            </div>
+            }
+
+            <div class="car-card__footer">
+                <div class="price gradient-turquoise-lilac">
+                    {{ carInput?.price?.amount | number }} {{ carInput?.price?.currency }}
+                </div>
+
+                <a class="btn btn--ghost" [href]="carInput?.url" target="_blank" rel="noopener noreferrer">
+                    View Details
+                </a>
+            </div>
+        </div>
+    </article>
+</section>

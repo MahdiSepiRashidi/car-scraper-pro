@@ -1,0 +1,240 @@
+<app-header></app-header>
+<section class="container">
+    <div class="top">
+        <h1 class="welcome">Create Account</h1>
+        <p class="text">Join the boomdeal</p>
+    </div>
+
+    <div class="box">
+        <div class="actions">
+            <button class="prev" (click)="goToEmailStep(); setRegisterType('email')"
+                [ngClass]="registerType === 'email' ? 'active' : 'inactive'">
+                <mat-icon>mail</mat-icon>
+                Email
+            </button>
+            <button class="next" (click)="goToPhoneStep(); setRegisterType('phone')"
+                [ngClass]="registerType === 'phone' ? 'active' : 'inactive'">
+                <mat-icon>phone</mat-icon>
+                Phone
+            </button>
+        </div>
+        @if (stepType === 1) {
+        <div class="head">
+            <div class="left">
+                <h2 class="step">Step {{step}} of 2</h2>
+                @if (step === 1) {
+                <p class="my-text">Enter your email address</p>
+                }
+                @else if (step === 2) {
+                <p class="my-text">Create a secure password</p>
+                }
+            </div>
+
+            <div class="track">
+                <div class="dot-wrap">
+                    <div class="dot" [class.active]="step >= 1"></div>
+                    @if (step >= 1) { <div class="ping"></div> }
+                </div>
+
+                <div class="dot-wrap">
+                    <div class="dot" [class.active]="step >= 2"></div>
+                    @if (step >= 2) { <div class="ping"></div> }
+                </div>
+
+                <div class="indicator" [class.step-1]="step === 1" [class.step-2]="step === 2">
+                    <div class="car">
+                        <mat-icon fontIcon="airport_shuttle"></mat-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (step === 1) {
+        <form class="email-form">
+            <div class="email-in-wrapper">
+                <label for="email" class="field-label">Email Address</label>
+
+                <div class="field">
+                    <mat-icon aria-hidden="true">mail</mat-icon>
+                    <input id="email" type="email" [formControl]="EmailCtrl" placeholder="Enter your email"
+                        class="input-primary" />
+                </div>
+                @if (EmailCtrl.hasError("required")) {
+                <mat-error>This field is required</mat-error>
+                }
+                @else if (EmailCtrl.hasError("pattern")) {
+                <mat-error>Enter valid email format</mat-error>
+                }
+                @else if (EmailCtrl.hasError("maxlength")) {
+                <mat-error>Max 50 characters</mat-error>
+                }
+            </div>
+
+            <button class="btn-primary" [disabled]="registerFg.invalid" (click)="goToNextStep()" type="submit">
+                Continue Your Journey <mat-icon>arrow_forward</mat-icon>
+            </button>
+        </form>
+        }
+        @else if (step === 2) {
+        <div class="security">
+            <div class="password-in-wrapper">
+                <label for="password" class="field-label">Password</label>
+
+                <div class="field">
+                    <mat-icon class="prefix" aria-hidden="true">lock</mat-icon>
+
+                    <input id="password" [type]="showPassword ? 'text' : 'password'" [formControl]="PasswordCtrl"
+                        placeholder="Enter your password" class="input-primary" autocomplete="current-password" />
+
+                    <button type="button" class="suffix toggle-visibility" (click)="showPassword = !showPassword"
+                        [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+                        <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+                    </button>
+                </div>
+
+                @if (PasswordCtrl.dirty) {
+                <div class="requirements animate-in">
+                    <label class="sec-label">Security Requirements</label>
+
+                    <div class="req-grid">
+                        @for (req of requirements; track req.id) {
+                        <div class="req-item" [class.passed]="requirementPassed(req.id)">
+                            <div class="badge" [class.passed]="requirementPassed(req.id)">
+                                <mat-icon class="badge-icon">
+                                    {{ requirementPassed(req.id) ? 'check' : 'close' }}
+                                </mat-icon>
+                            </div>
+
+                            <span class="req-text" [class.passed]="requirementPassed(req.id)">
+                                {{ req.label }}
+                            </span>
+                        </div>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+
+            <div class="con-password-in-wrapper">
+                <label for="password" class="field-label">Confirm Password</label>
+
+                <div class="field">
+                    <mat-icon class="prefix" aria-hidden="true">lock</mat-icon>
+
+                    <input id="password" [type]="showConfirmPassword ? 'text' : 'password'"
+                        [formControl]="ConfirmPasswordCtrl" placeholder="Enter your password" class="input-primary"
+                        autocomplete="current-password" />
+
+                    <button type="button" class="suffix toggle-visibility"
+                        (click)="showConfirmPassword = !showConfirmPassword"
+                        [attr.aria-label]="showConfirmPassword ? 'Hide password' : 'Show password'">
+                        <mat-icon>{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+                    </button>
+                </div>
+                @if (ConfirmPasswordCtrl.hasError("required")) {
+                <div class="field-error">This field is required</div>
+                }
+                @else if (ConfirmPasswordCtrl.hasError("minlength")) {
+                <div class="field-error">Min 8 characters</div>
+                }
+                @else if (ConfirmPasswordCtrl.hasError("maxlength")) {
+                <div class="field-error">Max 16 characters</div>
+                }
+            </div>
+
+            <div class="btn-row">
+                <button type="button" (click)="goToPrevStep()" class="btn btn-outline">
+                    <mat-icon class="icon-left" aria-hidden="true">arrow_back</mat-icon>
+                    Back
+                </button>
+
+                <button type="submit" class="btn btn-primary" (click)="register()" [disabled]="securityFg.invalid">
+                    Create Account
+                </button>
+            </div>
+        </div>
+        }
+        }
+        @else if (stepType === 2) {
+        <div class="head">
+            <div class="left">
+                <h2 class="step">Phone Registration</h2>
+                <p class="my-text">Enter your phone number to get started</p>
+            </div>
+        </div>
+
+        <form class="phone-form">
+            <div class="phone-in-wrapper">
+                <label for="phone" class="field-label">Phone Number</label>
+
+                <div class="field" [class.open]="countryMenuOpen">
+                    <button type="button" class="cc-picker" (click)="toggleCountryMenu()" aria-haspopup="listbox"
+                        [attr.aria-expanded]="countryMenuOpen"
+                        [attr.aria-controls]="countryMenuOpen ? 'cc-menu' : null">
+                        <span class="flag" aria-hidden="true">{{ selectedCountry.emoji }}</span>
+                        <span class="dial">+{{ selectedCountry.dialCode }}</span>
+                        <mat-icon class="chev" aria-hidden="true">
+                            {{ countryMenuOpen ? 'expand_less' : 'expand_more' }}
+                        </mat-icon>
+                    </button>
+
+                    <input id="phone" type="tel" class="input-primary phone-input"
+                        [placeholder]="selectedCountry.sample || 'Phone number'" [formControl]="PhoneCtrl"
+                        (input)="formatOnType()" autocomplete="tel" inputmode="tel" />
+
+                    @if (countryMenuOpen) {
+                    <div class="cc-menu">
+                        <input class="cc-search" type="text" placeholder="Search country or code"
+                            (input)="countryQuery = ($any($event.target).value || ''); filterCountries()" />
+                        <ul role="listbox">
+                            @for (c of filteredCountries; track $index) {
+                            <li role="option" (click)="selectCountry(c)">
+                                <span class="flag">{{ c.emoji }}</span>
+                                <span class="dial">+{{ c.dialCode }}</span>
+                            </li>
+                            }
+                        </ul>
+                    </div>
+                    }
+                </div>
+                @if (PhoneCtrl.hasError('required')) {
+                <mat-error>This field is required</mat-error>
+                }
+                @else if (PhoneCtrl.hasError('invalidPhone')) {
+                <mat-error>Enter valid phone number for {{ selectedCountry.name }}</mat-error>
+                }
+
+                <button class="btn-primary" [disabled]="registerWithPhoneFg.invalid" (click)="goToNextStep()"
+                    type="submit">
+                    Send Verification Code <mat-icon>arrow_forward</mat-icon>
+                </button>
+            </div>
+        </form>
+        }
+
+        <div class="custom-divider">
+            <span class="line"></span>
+            <span class="text">OR REGISTER WITH</span>
+            <span class="line"></span>
+        </div>
+
+        <div class="social-btns">
+            <button class="social-button">
+                <img src="assets/images/google.png" alt="Google">
+                <span>Continue with Google</span>
+            </button>
+
+            <button class="social-button">
+                <img src="assets/images/facebook.png" alt="Google">
+                <span>Continue with Facebook</span>
+            </button>
+        </div>
+
+        <div class="auth-footer">
+            <p>
+                Already have an account?
+                <a href="/account/login" class="cta-link">Sign in here</a>
+            </p>
+        </div>
+    </div>
+</section>
