@@ -54,4 +54,4 @@ COPY ./static /usr/share/nginx/html/icons/
 # Expose HTTP port
 EXPOSE 80
 
-CMD ["./start.sh"]
+CMD ["sh", "./start.sh"]
