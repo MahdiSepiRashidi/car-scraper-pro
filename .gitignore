@@ -19,3 +19,4 @@ db.sqlite3-journal
 /logs
 /serviceAccountKey.json
 /log.txt
+node_modules/
