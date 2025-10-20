@@ -79,7 +79,7 @@ export class LoginComponent implements OnInit {
     this._authService.login(userInput).subscribe({
       error: (err) => {
         const apiError = err.error as ApiErrorMessage;
-        const errorMessage = apiError.detail || 'An unexpected error occurred';
+        const errorMessage = apiError.message || 'An unexpected error occurred';
 
         this._snackbar.open(errorMessage, 'Close', {
           horizontalPosition: 'center',

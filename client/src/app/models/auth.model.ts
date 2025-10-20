@@ -41,5 +41,5 @@ export interface Token {
 }
 
 export interface ApiErrorMessage {
-    detail: string;
+    message: string;
 }

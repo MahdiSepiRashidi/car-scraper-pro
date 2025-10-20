@@ -114,10 +114,10 @@ export class RegisterComponent implements OnInit {
       this._authService.register(userInput).subscribe({
         error: (err) => {
           const apiError = err.error as ApiErrorMessage;
-          const errorMessage = apiError.detail || 'An unexpected error occurred';
+          const errorMessage = apiError.message || 'An unexpected error occurred';
 
           this._snackbar.open(errorMessage, 'Close', {
-            verticalPosition: 'top',
+            verticalPosition: 'top',  
             horizontalPosition: 'center',
             duration: 7000
           })

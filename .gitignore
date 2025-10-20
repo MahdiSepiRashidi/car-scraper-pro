@@ -20,3 +20,12 @@ db.sqlite3-journal
 /serviceAccountKey.json
 /log.txt
 node_modules/
+dist/
+out-tsc/
+.tmp/
+*.js
+*.js.map
+*.log
+/.idea/
+/.vscode/
+/.env
