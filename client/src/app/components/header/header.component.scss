@@ -1,3 +1,8 @@
+:host {
+    --site-header-h: 80px;
+    --site-container-max: 1200px;
+}
+
 :root {
     --brand: #0ea5e9;
     --text: #1f2937;
@@ -31,7 +36,12 @@
 .header {
     position: sticky;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 1000;
+
+    height: var(--site-header-h);
+
     backdrop-filter: blur(8px) saturate(120%);
     background: color-mix(in oklab, #fff 70%, transparent);
     border-bottom: 1px solid rgba(13, 36, 51, .06);
@@ -42,49 +52,61 @@
     }
 
     .container {
-        max-width: 1200px;
+        max-width: var(--site-container-max);
         margin-inline: auto;
-        padding: 10px 16px;
+
+        padding-inline: clamp(16px, 3.5vw, 24px);
+
+        height: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         position: relative;
         isolation: isolate;
-        min-height: 64px;
     }
 
     .brand {
+        height: calc(var(--site-header-h) - 5px);
         display: flex;
-        align-items: center;
         gap: 10px;
         text-decoration: none;
 
+        align-items: flex-end;
+
         .logo {
-            width: 55px;
+            width: 60px;
             height: auto;
+            display: block;
+            align-self: center;
         }
 
         .brand-text {
-            font-size: clamp(18px, 2vw, 22px);
+            font-size: 28px;
             font-weight: 800;
             color: var(--ink);
+
+            display: inline-block;
+            transform: scaleY(1.7);
+            transform-origin: bottom;
         }
     }
 
     .nav {
         position: fixed;
         inset-inline: 0;
-        top: calc(var(--header-h, 64px));
+
+        top: calc(var(--header-h, var(--site-header-h, 64px)));
         z-index: 1001;
         background: #fff;
         border-top: 1px solid rgba(13, 36, 51, .06);
+
         display: flex;
         flex-direction: column;
         padding: 12px;
         gap: 6px;
 
-        max-height: calc(100dvh - var(--header-h, 64px));
+        max-height: calc(100dvh - var(--header-h, var(--site-header-h, 64px)));
         overflow: auto;
 
         opacity: 0;
@@ -162,7 +184,6 @@
             }
         }
 
-        /* Center the avatar when hamburger menu is open */
         &.open .user-menu-wrap {
             align-self: center;
             margin-block: 14px;
@@ -206,14 +227,12 @@
                 box-shadow: inset 0 -2px 6px rgba(0, 0, 0, .15);
             }
 
-            .details {
-                .email {
-                    margin: 0;
-                    color: var(--text);
-                    font-weight: 600;
-                    font-size: 0.95rem;
-                    word-break: break-all;
-                }
+            .details .email {
+                margin: 0;
+                color: var(--text);
+                font-weight: 600;
+                font-size: 0.95rem;
+                word-break: break-all;
             }
         }
 
@@ -221,8 +240,8 @@
             width: 100%;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
             justify-content: center;
+            gap: 8px;
             padding: 10px 12px;
             border-radius: 12px;
             border: 1px solid var(--border);
@@ -282,6 +301,7 @@
         text-decoration: none;
         transition: background .15s ease;
         box-shadow: 3px 3px 3px #0ea4e94d;
+        border: 1px solid rgba(0, 0, 0, 0.13);
 
         &:hover {
             background: rgba(14, 165, 233, .08);
@@ -306,7 +326,7 @@
     .backdrop {
         position: fixed;
         inset: 0;
-        top: calc(var(--header-h, 64px));
+        top: calc(var(--header-h, var(--site-header-h, 64px)));
         background: rgba(0, 0, 0, .25);
         border: 0;
         z-index: 900;
@@ -329,7 +349,6 @@
         width: 40px;
         height: 36px;
         cursor: pointer;
-        border-radius: 0;
         padding: 0;
         line-height: 0;
         color: var(--ink);
@@ -377,11 +396,13 @@
         background: transparent !important;
     }
 
-    /* === DESKTOP === */
     @media (min-width: 992px) {
         .nav {
             position: static;
+            top: auto;
+            inset: auto;
             z-index: auto;
+
             display: flex !important;
             flex-direction: row;
             align-items: center;

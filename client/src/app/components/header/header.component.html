@@ -10,6 +10,7 @@
             <a routerLink="/how-it-works" class="nav-link">How it works</a>
             <a routerLink="/price" class="nav-link">Price</a>
             <a routerLink="/about-us" class="nav-link">About us</a>
+
             @if (authService.loggedInUserSig(); as user) {
             <div class="user-menu-wrap" #wrap>
                 <button class="btn-menu" type="button" aria-haspopup="menu" [attr.aria-expanded]="isOpen"
