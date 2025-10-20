@@ -32,7 +32,7 @@ class DjangoCarRepository:
     def find_all(self, query: CarQuery) -> List:
         """Find cars matching the query."""
         try:
-            qs = Car.objects.filter(is_deleted=False)
+            qs = Car.objects.filter(is_available=True)
             
             if query.car_make:
                 brand_q = Q()
