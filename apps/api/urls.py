@@ -12,7 +12,7 @@ from rest_framework_simplejwt.views import (TokenObtainPairView,
                                             TokenRefreshView)
 
 from apps.api.views import (BrandViewSet, CarViewSet, SearchViewSet,
-                            StatsViewSet)
+                            StatsViewSet, ChatViewSet)
 
 # Create router and register viewsets
 router = DefaultRouter()
@@ -22,6 +22,7 @@ router.register(r"cars", CarViewSet, basename="car")
 router.register(r"brands", BrandViewSet, basename="brand")
 router.register(r"search", SearchViewSet, basename="search")
 router.register(r"stats", StatsViewSet, basename="stats")
+router.register(r"chat", ChatViewSet, basename="chat")
 
 # URL patterns
 urlpatterns = [
