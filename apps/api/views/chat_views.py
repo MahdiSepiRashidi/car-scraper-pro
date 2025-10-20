@@ -4,9 +4,10 @@ Chat API endpoint.
 import logging
 import uuid
 from rest_framework import viewsets, status
-from rest_framework.decorators import action
+from rest_framework.decorators import action, permission_classes
 from rest_framework.response import Response
 from django.conf import settings
+from rest_framework.permissions import AllowAny
 
 from apps.api.llm_client import GeminiClient
 from apps.api.chat_agent import ChatAgent
@@ -43,7 +44,7 @@ class ChatViewSet(viewsets.ViewSet):
         
         return cls._agent
     
-    @action(detail=False, methods=['post'], url_path='message')
+    @action(detail=False, methods=['post'], url_path='message',permission_classes=[AllowAny])
     def send_message(self, request):
         """Send message to agent."""
         serializer = ChatMessageRequestSerializer(data=request.data)
