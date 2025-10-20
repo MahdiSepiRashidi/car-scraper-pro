@@ -40,6 +40,12 @@ from .stats_serializers import (
     RegionalStatsSerializer,
 )
 
+from .chat_serializers import (
+    ChatMessageRequestSerializer,
+    ChatMessageResponseSerializer,
+    CarResultSerializer,
+)
+
 __all__ = [
     # Car serializers
     'CarListSerializer',
@@ -63,4 +69,9 @@ __all__ = [
     'BrandStatsSerializer',
     'PriceDistributionSerializer',
     'RegionalStatsSerializer',
+
+    # Chat serializers
+    'ChatMessageRequestSerializer',
+    'ChatMessageResponseSerializer',
+    'CarResultSerializer',
 ]
