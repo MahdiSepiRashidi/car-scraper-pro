@@ -18,12 +18,11 @@
                 </button>
             </div>
 
-            <div id="wizard-anchor" class="wizard-anchor" aria-hidden="true"></div>
+            <div id="wizard-anchor" #wizardAnchor class="wizard-anchor" aria-hidden="true"></div>
 
             <div *ngIf="showWizard">
                 <app-car-wizard [enabled]="true" (carsSelected)="onCarsSelected($event)"></app-car-wizard>
             </div>
         </div>
     </section>
-
 </div>

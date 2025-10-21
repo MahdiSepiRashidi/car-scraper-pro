@@ -43,14 +43,13 @@ export class HomeComponent implements AfterViewInit {
 
   revealWizard() {
     this.ctaHidden = true;
+    this.showWizard = true;
+    this.toggleBodyScroll(true);
 
-    const ANIM_MS = 280;
     setTimeout(() => {
-      this.showWizard = true;
-      this.toggleBodyScroll(true);
       const el = this._doc.getElementById('wizard-anchor');
       el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, ANIM_MS);
+    }, 280);
   }
 
   onCarsSelected(sel: CarSearchInput) {
@@ -91,7 +90,7 @@ export class HomeComponent implements AfterViewInit {
   ): number[] | null {
     if (!selections?.length) return null;
 
-    const currentYear = new Date().getFullYear(); 
+    const currentYear = new Date().getFullYear();
     const result = new Set<number>();
 
     const addRange = (from: number, to: number) => {
