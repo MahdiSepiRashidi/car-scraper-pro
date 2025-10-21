@@ -5,19 +5,18 @@ export class BodyCleaner {
     return value;
   }
 
-  static normalizeArray(values: string[] | undefined | null): string[] | null {
-    if (!values || values.length === 0) return null;
+  static normalizeArray(values: string[] | undefined | null): string[] {
+    if (!values || values.length === 0) return [];
     const normalized = values
       .map(v => BodyCleaner.slugify(v))
       .filter(Boolean);
-    return normalized.length ? normalized : null;
+    return normalized.length ? normalized : [];
   }
 
   static slugify(str: string): string {
     return str
       .toLowerCase()
       .trim()
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9\-]/g, '');
+      .replace(/[^a-z0-9\s]/g, '');
   }
 }
