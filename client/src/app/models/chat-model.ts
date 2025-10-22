@@ -18,10 +18,8 @@ export interface ExctractedParams {
 
 export interface ChatResponse {
     conversation_id: string;
-    response_type: ResponseType;
     message: string;
-    extracted_params?: ExctractedParams;
-    missing_fields?: string;
+    has_result: false;
     cars?: CarResponse[];
     total_count?: number;
 }
