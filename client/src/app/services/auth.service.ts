@@ -37,7 +37,7 @@ export class AuthService {
   }
 
   login(request: LoginRequest): Observable<AuthResponse | null> {
-    return this._http.post<AuthResponse>('https://www.boomdeal.net/api/auth/login', request)
+    return this._http.post<AuthResponse>('http://0.0.0.0:8000/api/auth/login', request)
       .pipe(map(res => {
         if (res) {
           this.setCurrentUser(res);
