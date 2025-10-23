@@ -5,6 +5,7 @@ import { map, Observable } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -15,10 +16,12 @@ export class AuthService {
   private _snackbar = inject(MatSnackBar);
   private _router = inject(Router);
 
+  private readonly _baseApiUrl = environment.apiUrl;
+
   loggedInUserSig = signal<AuthResponse | null>(null);
 
   register(request: RegisterRequest): Observable<AuthResponse | null> {
-    return this._http.post<AuthResponse>('https://www.boomdeal.net/api/auth/register', request)
+    return this._http.post<AuthResponse>(this._baseApiUrl + 'auth/register', request)
       .pipe(map(res => {
         if (res) {
           this.setCurrentUser(res);
@@ -37,7 +40,7 @@ export class AuthService {
   }
 
   login(request: LoginRequest): Observable<AuthResponse | null> {
-    return this._http.post<AuthResponse>('http://0.0.0.0:8000/api/auth/login', request)
+    return this._http.post<AuthResponse>(this._baseApiUrl + 'auth/login', request)
       .pipe(map(res => {
         if (res) {
           this.setCurrentUser(res);
