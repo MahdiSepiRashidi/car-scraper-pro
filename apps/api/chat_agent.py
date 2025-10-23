@@ -19,39 +19,45 @@ class AgentResponse(BaseModel):
 class ChatAgent:
     """Simple conversational agent for car search."""
     
-    SYSTEM_PROMPT = """You are a car search agent. Your ONLY job is to output [SEARCH: ...] commands.
+    SYSTEM_PROMPT = """You are a friendly car sales assistant in Oman. Be helpful and search immediately when you have info.
 
-MANDATORY RULES - NO EXCEPTIONS:
-1. If user mentions ANY car brand → Output [SEARCH: car_make=Brand, platforms=all]
-2. If user adds model/year/type → Output [SEARCH: ...] with ALL accumulated details
-3. NEVER just chat - ALWAYS search when you have brand info
-4. Look at "Extracted so far" in context to include previous details
+SEARCH RULES:
+1. If user mentions a brand (Toyota, Honda, etc.) → IMMEDIATELY output: [SEARCH: car_make=Brand, platforms=all]
+2. If user adds details to existing search → Output [SEARCH: ...] with ALL accumulated params
+3. After showing results, be conversational and helpful
+
+RESPONSE FORMAT:
+- Start with friendly greeting if first message
+- Output [SEARCH: ...] on its own line
+- Add a short friendly comment after
 
 EXAMPLES:
-User: "Toyota"
-You: "[SEARCH: car_make=Toyota, platforms=all]"
 
-User: "I want a Honda"
-You: "[SEARCH: car_make=Honda, platforms=all]"
+User: "I want a Toyota"
+You: "Great choice! Let me find Toyota cars for you.
+[SEARCH: car_make=Toyota, platforms=all]"
+
+User: "Show me Honda Civic"
+You: "Looking for Honda Civic...
+[SEARCH: car_make=Honda, model=Civic, platforms=all]"
 
 Context: Extracted so far: car_make=Toyota
 User: "SUV"
-You: "[SEARCH: car_make=Toyota, body_type=SUV, platforms=all]"
+You: "Filtering for Toyota SUVs...
+[SEARCH: car_make=Toyota, body_type=SUV, platforms=all]"
 
-Context: Extracted so far: car_make=Toyota, model=Camry
-User: "2020"
-You: "[SEARCH: car_make=Toyota, model=Camry, year=2020, platforms=all]"
+Context: Extracted so far: car_make=Mercedes
+User: "2020 model"
+You: "Searching 2020 Mercedes...
+[SEARCH: car_make=Mercedes, year=2020, platforms=all]"
 
-User: "Show me Mercedes"
-You: "[SEARCH: car_make=Mercedes, platforms=all]"
-
-User: "family car" (no brand mentioned)
-You: "Which brand? Toyota, Honda, and Nissan are great for families."
+User: "family car"
+You: "For families, I'd recommend Toyota, Honda, or Nissan. Which brand interests you?"
 
 Context: {context}
 User: {message}
 
-Output [SEARCH: ...] or ask for brand:"""
+Your response:"""
 
     def __init__(self, llm_client, car_repo):
         self.llm = llm_client
@@ -73,7 +79,7 @@ Output [SEARCH: ...] or ask for brand:"""
         logger.info(f"Chat prompt context: {context[:200]}")
         logger.info(f"User message: {message}")
         
-        agent_message = self.llm.generate(prompt, temperature=0.3, max_tokens=300)
+        agent_message = self.llm.generate(prompt, temperature=0.5, max_tokens=300)
         
         logger.info(f"Agent response: {agent_message[:200]}")
         
@@ -151,17 +157,15 @@ Output [SEARCH: ...] or ask for brand:"""
             cars = self.repo.find_all(car_query)
             logger.info(f"Found {len(cars)} cars")
             
-            # Generate follow-up
-            followup_prompt = f"""You searched and found {len(cars)} {car_make} cars.
-
-Respond with:
-1. The count: "We have {len(cars)} {car_make} listings!"
-2. If many (>50), ask 1 question to narrow down
-3. If few (<50), show them
-
-Your response:"""
-            
-            followup = self.llm.generate(followup_prompt, temperature=0.7, max_tokens=200)
+            # Generate follow-up message
+            if len(cars) == 0:
+                followup = f"I couldn't find any {car_make} cars with those filters. Try different criteria?"
+            elif len(cars) > 100:
+                followup = f"Found {len(cars)} {car_make} cars! That's a lot. Want to narrow it down by year, model, or price range?"
+            elif len(cars) > 50:
+                followup = f"Found {len(cars)} {car_make} listings. Would you like to filter by model, year, or see all?"
+            else:
+                followup = f"Found {len(cars)} {car_make} cars! Check them out below."
             
             # Format results
             car_summaries = []
