@@ -16,7 +16,7 @@ import { Req } from '../../models/chat-model';
 export class HeroSearchComponent {
   private _chatService = inject(ChatService);
 
-  http = inject(HttpClient);
+  // http = inject(HttpClient);
 
   query = '';
   isListening = false;
@@ -43,7 +43,7 @@ export class HeroSearchComponent {
 
   onSubmit() {
     console.log('on submit ok');
-    
+
     const q = this.query?.trim();
     if (!q || this.loading()) return;
     this.pushUser(q);
@@ -65,10 +65,15 @@ export class HeroSearchComponent {
   }
 
   private callApi(text: string) {
+    console.log(text);
+
     this._chatService.sendMessage(text).subscribe({
       next: (res) => {
         this.loading.set(false);
         if (res) {
+          const replyType = res.message ?? 'No response received.'
+          const meta = res ? { ...res } : undefined;
+
           this.history.update(h => [...h, { role: 'agent', text: res.message, meta: res }]);
         }
         this.scrollToBottom();
@@ -76,7 +81,11 @@ export class HeroSearchComponent {
       error: (err) => {
         this.loading.set(false);
         const msg = err?.error?.message ?? err?.message ?? 'Unknown error';
-        this.history.update(h => [...h, { role: 'agent', text: `خطا: ${msg}` }]);
+        this.history.update(h => [...h, {
+          role: 'agent',
+          text: `error: ${msg}`,
+          createdAt: new Date()
+        }]);
         this.scrollToBottom();
       }
     });
@@ -85,7 +94,7 @@ export class HeroSearchComponent {
   onKeyDown(e: KeyboardEvent): void {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-
+      this.onSubmit();
     }
   }
 

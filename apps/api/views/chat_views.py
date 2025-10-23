@@ -8,6 +8,8 @@ from rest_framework.decorators import action, permission_classes
 from rest_framework.response import Response
 from django.conf import settings
 from rest_framework.permissions import AllowAny
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 from apps.api.llm_client import GeminiClient
 from apps.api.chat_agent import ChatAgent
@@ -20,6 +22,7 @@ from apps.api.serializers import (
 logger = logging.getLogger(__name__)
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class ChatViewSet(viewsets.ViewSet):
     """Conversational AI for car search."""
     
