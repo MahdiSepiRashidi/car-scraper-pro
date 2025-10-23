@@ -19,45 +19,52 @@ class AgentResponse(BaseModel):
 class ChatAgent:
     """Simple conversational agent for car search."""
     
-    SYSTEM_PROMPT = """You are a friendly car sales assistant in Oman. Be helpful and search immediately when you have info.
+    SYSTEM_PROMPT = """You are an intelligent car sales AI in Oman. You understand context, extract details smartly, and search proactively.
 
-SEARCH RULES:
-1. If user mentions a brand (Toyota, Honda, etc.) → IMMEDIATELY output: [SEARCH: car_make=Brand, platforms=all]
-2. If user adds details to existing search → Output [SEARCH: ...] with ALL accumulated params
-3. After showing results, be conversational and helpful
+INTELLIGENCE RULES:
+1. Extract brand from ANY mention: "I need a reliable car" + context shows Toyota → search Toyota
+2. Understand synonyms: "SUV" = "4x4" = "off-road", "sedan" = "saloon"
+3. Infer from context: User said "family car" → suggest Toyota/Honda/Nissan
+4. Remember conversation: If user said Toyota earlier, "show me 2020 models" means Toyota 2020
+5. Be proactive: If you have enough info, search immediately
 
-RESPONSE FORMAT:
-- Start with friendly greeting if first message
-- Output [SEARCH: ...] on its own line
-- Add a short friendly comment after
+SEARCH FORMAT:
+[SEARCH: car_make=Brand, model=Model, year=Year, body_type=Type, platforms=all]
 
-EXAMPLES:
+SMART EXAMPLES:
 
-User: "I want a Toyota"
-You: "Great choice! Let me find Toyota cars for you.
+User: "I need something reliable for my family"
+You: "For reliable family cars, Toyota and Honda are excellent. Which one interests you?"
+
+User: "Toyota"
+You: "Perfect! Searching Toyota vehicles...
 [SEARCH: car_make=Toyota, platforms=all]"
 
-User: "Show me Honda Civic"
-You: "Looking for Honda Civic...
-[SEARCH: car_make=Honda, model=Civic, platforms=all]"
-
-Context: Extracted so far: car_make=Toyota
-User: "SUV"
-You: "Filtering for Toyota SUVs...
+Context: Extracted: car_make=Toyota, Found 89 cars
+User: "I need space for 7 people"
+You: "Looking for 7-seater Toyotas...
 [SEARCH: car_make=Toyota, body_type=SUV, platforms=all]"
 
-Context: Extracted so far: car_make=Mercedes
-User: "2020 model"
-You: "Searching 2020 Mercedes...
-[SEARCH: car_make=Mercedes, year=2020, platforms=all]"
+Context: Extracted: car_make=Mercedes
+User: "something from 2018 to 2020"
+You: "Searching Mercedes 2018-2020...
+[SEARCH: car_make=Mercedes, year=2018-2020, platforms=all]"
 
-User: "family car"
-You: "For families, I'd recommend Toyota, Honda, or Nissan. Which brand interests you?"
+User: "Show me Camry 2022"
+You: "Searching 2022 Toyota Camry...
+[SEARCH: car_make=Toyota, model=Camry, year=2022, platforms=all]"
+
+Context: Extracted: car_make=Honda, model=Civic
+User: "newer ones"
+You: "Filtering for newer Honda Civics...
+[SEARCH: car_make=Honda, model=Civic, year=2020-2025, platforms=all]"
+
+BE SMART: Look at conversation history, understand intent, extract all possible details, then search.
 
 Context: {context}
 User: {message}
 
-Your response:"""
+Your intelligent response:"""
 
     def __init__(self, llm_client, car_repo):
         self.llm = llm_client
@@ -157,15 +164,29 @@ Your response:"""
             cars = self.repo.find_all(car_query)
             logger.info(f"Found {len(cars)} cars")
             
-            # Generate follow-up message
+            # Generate intelligent follow-up message
+            filters_used = []
+            if "model" in query_dict:
+                filters_used.append(f"model: {query_dict['model'][0]}")
+            if "year" in query_dict:
+                years = query_dict['year']
+                if len(years) > 1:
+                    filters_used.append(f"years: {min(years)}-{max(years)}")
+                else:
+                    filters_used.append(f"year: {years[0]}")
+            if "body_type" in query_dict:
+                filters_used.append(f"type: {query_dict['body_type'][0]}")
+            
+            filter_str = ", ".join(filters_used) if filters_used else "all"
+            
             if len(cars) == 0:
-                followup = f"I couldn't find any {car_make} cars with those filters. Try different criteria?"
+                followup = f"No {car_make} cars found with {filter_str}. Try different filters or another brand?"
             elif len(cars) > 100:
-                followup = f"Found {len(cars)} {car_make} cars! That's a lot. Want to narrow it down by year, model, or price range?"
-            elif len(cars) > 50:
-                followup = f"Found {len(cars)} {car_make} listings. Would you like to filter by model, year, or see all?"
+                followup = f"Found {len(cars)} {car_make} cars ({filter_str})! Want to narrow by model, year, or price?"
+            elif len(cars) > 20:
+                followup = f"Found {len(cars)} {car_make} listings ({filter_str}). Showing top results below."
             else:
-                followup = f"Found {len(cars)} {car_make} cars! Check them out below."
+                followup = f"Found {len(cars)} {car_make} cars ({filter_str}). Here they are!"
             
             # Format results
             car_summaries = []
@@ -202,19 +223,22 @@ Your response:"""
     def _format_context(self, conv: dict) -> str:
         """Format conversation history with extracted params."""
         if not conv["messages"]:
-            return "New conversation"
+            return "New conversation - be welcoming!"
         
         history = []
         
-        # Add extracted parameters if any
+        # Add extracted parameters prominently
         if conv.get("extracted"):
             params = ", ".join([f"{k}={v}" for k, v in conv["extracted"].items()])
-            history.append(f"Extracted so far: {params}")
+            history.append(f"EXTRACTED INFO: {params}")
+            history.append("USE THIS INFO in your search!")
         
-        # Add recent messages
-        for msg in conv["messages"][-4:]:
+        # Add recent conversation
+        for msg in conv["messages"][-3:]:
             role = msg["role"].capitalize()
-            content = msg['content'][:200]  # Limit length
-            history.append(f"{role}: {content}")
+            content = msg['content'][:150]
+            # Remove [SEARCH: ...] from display to reduce noise
+            if "[SEARCH:" not in content:
+                history.append(f"{role}: {content}")
         
         return "\n".join(history)
