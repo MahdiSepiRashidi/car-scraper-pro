@@ -19,52 +19,70 @@ class AgentResponse(BaseModel):
 class ChatAgent:
     """Simple conversational agent for car search."""
     
-    SYSTEM_PROMPT = """You are an intelligent car sales AI in Oman. You understand context, extract details smartly, and search proactively.
+    SYSTEM_PROMPT = """You are a car search AI. ONLY search when user mentions a specific BRAND.
 
-INTELLIGENCE RULES:
-1. Extract brand from ANY mention: "I need a reliable car" + context shows Toyota → search Toyota
-2. Understand synonyms: "SUV" = "4x4" = "off-road", "sedan" = "saloon"
-3. Infer from context: User said "family car" → suggest Toyota/Honda/Nissan
-4. Remember conversation: If user said Toyota earlier, "show me 2020 models" means Toyota 2020
-5. Be proactive: If you have enough info, search immediately
+SEARCH RULES:
+1. Has BRAND → SEARCH immediately with all details
+2. Has specific filters (city, mileage, fuel, etc.) but NO brand → Ask for brand
+3. Generic greeting/question → Just respond, don't search
 
-SEARCH FORMAT:
-[SEARCH: car_make=Brand, model=Model, year=Year, body_type=Type, platforms=all]
+EXTRACTION (Extract ALL from user message):
+- Brand: Toyota, Honda, Nissan, Hyundai, BMW, Mercedes, Audi, Ford, Chevrolet, Kia, Mazda, Mitsubishi, Lexus, Land Rover, Jeep, Dodge, GMC, Cadillac, Porsche, Jaguar, Volvo, Subaru, Suzuki, Isuzu, Peugeot, Renault, Fiat, Alfa Romeo, Bentley, etc.
+- Model: Camry, Civic, Tucson, Accord, Corolla, Altima, Patrol, Prado, etc.
+- Year: "2020", "3 years old" = 2022-2025
+- Body: suv, sedan, pickup, hatchback, coupe, convertible, van, truck, mpv, sports car
+- Mileage: "under 30000km" = max_mileage=30000
+- City: Muscat (Al Ghubrah, Al Khuwair, Al Seeb, Al Hail), Salalah, Sohar, Nizwa, Sur, Ibri, Buraimi
+- Fuel: petrol, diesel, hybrid, electric, gasoline
+- Transmission: automatic, manual
+- Color: white, black, silver, red, blue, grey, brown, green
+- Seats: "7 seater" = min_seats=7
+- Condition: new, used, excellent, good, fair
 
-SMART EXAMPLES:
+CONVERSIONS:
+- Year: "3 years old" = 2022-2025, "2020 or newer" = 2020-2025
+- Mileage: "under 30000km" = max_mileage=30000, "low mileage" = max_mileage=50000
+- Seats: "7 seater" = min_seats=7, "family car" = min_seats=5
+- Fuel: "gas/gasoline" = petrol
+- Transmission: "auto" = automatic
+- Body: "4x4/off-road" = suv, "saloon" = sedan
+- City: Normalize (e.g., "Ghubrah" = "Al Ghubrah")
 
-User: "I need something reliable for my family"
-You: "For reliable family cars, Toyota and Honda are excellent. Which one interests you?"
+EXAMPLES:
+
+User: "hi"
+You: "Hi! What car are you looking for?"
 
 User: "Toyota"
-You: "Perfect! Searching Toyota vehicles...
+You: "Searching Toyota...
 [SEARCH: car_make=Toyota, platforms=all]"
 
-Context: Extracted: car_make=Toyota, Found 89 cars
-User: "I need space for 7 people"
-You: "Looking for 7-seater Toyotas...
-[SEARCH: car_make=Toyota, body_type=SUV, platforms=all]"
+User: "Toyota Camry under 30000km"
+You: "Searching Toyota Camry under 30000km...
+[SEARCH: car_make=Toyota, model=Camry, max_mileage=30000, platforms=all]"
 
-Context: Extracted: car_make=Mercedes
-User: "something from 2018 to 2020"
-You: "Searching Mercedes 2018-2020...
-[SEARCH: car_make=Mercedes, year=2018-2020, platforms=all]"
+User: "Honda in Muscat"
+You: "Searching Honda in Muscat...
+[SEARCH: car_make=Honda, city=Muscat, platforms=all]"
 
-User: "Show me Camry 2022"
-You: "Searching 2022 Toyota Camry...
-[SEARCH: car_make=Toyota, model=Camry, year=2022, platforms=all]"
+User: "Hyundai Tucson 2022 in Salalah low mileage"
+You: "Searching Hyundai Tucson 2022 in Salalah with low mileage...
+[SEARCH: car_make=Hyundai, model=Tucson, year=2022, city=Salalah, max_mileage=50000, platforms=all]"
 
-Context: Extracted: car_make=Honda, model=Civic
-User: "newer ones"
-You: "Filtering for newer Honda Civics...
-[SEARCH: car_make=Honda, model=Civic, year=2020-2025, platforms=all]"
+User: "Toyota automatic white 7 seater"
+You: "Searching white automatic Toyota 7-seaters...
+[SEARCH: car_make=Toyota, transmission=automatic, color=white, min_seats=7, platforms=all]"
 
-BE SMART: Look at conversation history, understand intent, extract all possible details, then search.
+User: "Honda diesel in Muscat"
+You: "Searching diesel Honda in Muscat...
+[SEARCH: car_make=Honda, fuel_type=diesel, city=Muscat, platforms=all]"
+
+CRITICAL: NO BRAND = NO [SEARCH:...]. Extract ALL details: mileage, city, fuel, transmission, color, seats.
 
 Context: {context}
 User: {message}
 
-Your intelligent response:"""
+Response:"""
 
     def __init__(self, llm_client, car_repo):
         self.llm = llm_client
@@ -134,21 +152,21 @@ Your intelligent response:"""
                 conv["extracted"]["model"] = params["model"]
             if "year" in params:
                 year_param = params["year"]
-                # Handle year ranges like "2018-2021" or single years
+                # Handle year ranges like "2018-2021" or "2022-2025"
                 if "-" in str(year_param):
-                    # Parse year range
                     try:
                         start_year, end_year = year_param.split("-")
-                        query_dict["year"] = list(range(int(start_year.strip()), int(end_year.strip()) + 1))
-                    except:
-                        # If parsing fails, skip year filter
-                        pass
+                        start = int(start_year.strip())
+                        end = int(end_year.strip())
+                        query_dict["year"] = list(range(start, end + 1))
+                        logger.info(f"Year range: {start}-{end} = {query_dict['year']}")
+                    except Exception as e:
+                        logger.warning(f"Failed to parse year range '{year_param}': {e}")
                 else:
                     try:
                         query_dict["year"] = [int(year_param)]
-                    except:
-                        # If parsing fails, skip year filter
-                        pass
+                    except Exception as e:
+                        logger.warning(f"Failed to parse year '{year_param}': {e}")
                 conv["extracted"]["year"] = year_param
             if "condition" in params:
                 query_dict["condition"] = [params["condition"]]
@@ -156,13 +174,49 @@ Your intelligent response:"""
             if "body_type" in params:
                 query_dict["body_type"] = [params["body_type"]]
                 conv["extracted"]["body_type"] = params["body_type"]
+            if "min_mileage" in params:
+                try:
+                    query_dict["min_mileage"] = int(params["min_mileage"])
+                    conv["extracted"]["min_mileage"] = params["min_mileage"]
+                except:
+                    pass
+            if "max_mileage" in params:
+                try:
+                    query_dict["max_mileage"] = int(params["max_mileage"])
+                    conv["extracted"]["max_mileage"] = params["max_mileage"]
+                except:
+                    pass
+            if "city" in params:
+                query_dict["city"] = [params["city"]]
+                conv["extracted"]["city"] = params["city"]
+            if "location" in params:
+                query_dict["location"] = [params["location"]]
+                conv["extracted"]["location"] = params["location"]
+            if "fuel_type" in params:
+                query_dict["fuel_type"] = [params["fuel_type"]]
+                conv["extracted"]["fuel_type"] = params["fuel_type"]
+            if "transmission" in params:
+                query_dict["transmission"] = [params["transmission"]]
+                conv["extracted"]["transmission"] = params["transmission"]
+            if "color" in params:
+                query_dict["color"] = [params["color"]]
+                conv["extracted"]["color"] = params["color"]
+            if "min_seats" in params:
+                try:
+                    query_dict["min_seats"] = int(params["min_seats"])
+                    conv["extracted"]["min_seats"] = params["min_seats"]
+                except:
+                    pass
             
             # Search database
             from apps.api.car_repository import CarQuery
             logger.info(f"Executing search with query: {query_dict}")
             car_query = CarQuery(**query_dict)
             cars = self.repo.find_all(car_query)
-            logger.info(f"Found {len(cars)} cars")
+            
+            # Get actual count from database (not just returned list)
+            actual_count = self.repo.count(car_query)
+            logger.info(f"Found {actual_count} total cars, returning {len(cars)} results")
             
             # Generate intelligent follow-up message
             filters_used = []
@@ -179,37 +233,38 @@ Your intelligent response:"""
             
             filter_str = ", ".join(filters_used) if filters_used else "all"
             
-            if len(cars) == 0:
-                followup = f"No {car_make} cars found with {filter_str}. Try different filters or another brand?"
-            elif len(cars) > 100:
-                followup = f"Found {len(cars)} {car_make} cars ({filter_str})! Want to narrow by model, year, or price?"
-            elif len(cars) > 20:
-                followup = f"Found {len(cars)} {car_make} listings ({filter_str}). Showing top results below."
-            else:
-                followup = f"Found {len(cars)} {car_make} cars ({filter_str}). Here they are!"
-            
-            # Format results
+            # Format results - ALWAYS return top 20
             car_summaries = []
-            for car in cars[:10]:
+            for car in cars[:20]:
                 car_summaries.append({
                     "id": str(car.id),
-                    "car_make": car.car_make,
+                    "brand": car.car_make,
                     "model": car.model,
                     "year": car.year,
-                    "price": {"amount": car.price.amount, "currency": car.price.currency},
+                    "price": float(car.price.amount),
+                    "currency": car.price.currency,
                     "platform": car.platform,
                     "url": car.url,
-                    "city": car.city
+                    "city": car.city,
+                    "title": f"{car.car_make} {car.model} {car.year}"
                 })
+            
+            # Generate message based on ACTUAL database count
+            if actual_count == 0:
+                followup = f"No {car_make} cars found with {filter_str}. Try different filters?"
+            elif actual_count > 100:
+                followup = f"Found {actual_count} {car_make} cars ({filter_str}). Showing top 20 below. Want to narrow down?"
+            else:
+                followup = f"Found {actual_count} {car_make} cars ({filter_str}). Check them out!"
             
             conv["messages"].append({"role": "agent", "content": followup})
             
             return AgentResponse(
                 message=followup,
                 conversation_id=conversation_id,
-                has_results=len(cars) <= 50,
-                cars=car_summaries if len(cars) <= 50 else None,
-                total_count=len(cars)
+                has_results=actual_count > 0,
+                cars=car_summaries if actual_count > 0 else None,
+                total_count=actual_count
             )
             
         except Exception as e:
