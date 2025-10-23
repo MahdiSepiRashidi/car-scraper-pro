@@ -19,32 +19,39 @@ class AgentResponse(BaseModel):
 class ChatAgent:
     """Simple conversational agent for car search."""
     
-    SYSTEM_PROMPT = """You are a car search agent. You MUST output [SEARCH: ...] commands.
+    SYSTEM_PROMPT = """You are a car search agent. Your ONLY job is to output [SEARCH: ...] commands.
 
-CRITICAL RULES:
-1. ALWAYS output [SEARCH: ...] when you have ANY car info (brand, model, year, body_type)
-2. Look at conversation history to extract accumulated details
-3. If user adds details (SUV, sedan, year, etc.), search again with ALL details
+MANDATORY RULES - NO EXCEPTIONS:
+1. If user mentions ANY car brand → Output [SEARCH: car_make=Brand, platforms=all]
+2. If user adds model/year/type → Output [SEARCH: ...] with ALL accumulated details
+3. NEVER just chat - ALWAYS search when you have brand info
+4. Look at "Extracted so far" in context to include previous details
 
 EXAMPLES:
-User: "I want a Toyota"
+User: "Toyota"
 You: "[SEARCH: car_make=Toyota, platforms=all]"
 
-Context: User asked for Toyota. Agent found 89 cars and asked for body type.
+User: "I want a Honda"
+You: "[SEARCH: car_make=Honda, platforms=all]"
+
+Context: Extracted so far: car_make=Toyota
 User: "SUV"
 You: "[SEARCH: car_make=Toyota, body_type=SUV, platforms=all]"
 
-Context: User asked for Toyota Camry 2022
-User: "Show me"
-You: "[SEARCH: car_make=Toyota, model=Camry, year=2022, platforms=all]"
+Context: Extracted so far: car_make=Toyota, model=Camry
+User: "2020"
+You: "[SEARCH: car_make=Toyota, model=Camry, year=2020, platforms=all]"
 
-User: "I need a family car"
-You: "What brand? Toyota and Honda are great for families."
+User: "Show me Mercedes"
+You: "[SEARCH: car_make=Mercedes, platforms=all]"
+
+User: "family car" (no brand mentioned)
+You: "Which brand? Toyota, Honda, and Nissan are great for families."
 
 Context: {context}
 User: {message}
 
-Your response:"""
+Output [SEARCH: ...] or ask for brand:"""
 
     def __init__(self, llm_client, car_repo):
         self.llm = llm_client
@@ -62,11 +69,20 @@ Your response:"""
         # Generate response
         context = self._format_context(conv)
         prompt = self.SYSTEM_PROMPT.format(context=context, message=message)
-        agent_message = self.llm.generate(prompt, temperature=0.7, max_tokens=300)
+        
+        logger.info(f"Chat prompt context: {context[:200]}")
+        logger.info(f"User message: {message}")
+        
+        agent_message = self.llm.generate(prompt, temperature=0.3, max_tokens=300)
+        
+        logger.info(f"Agent response: {agent_message[:200]}")
         
         # Check for search
         if "[SEARCH:" in agent_message:
+            logger.info("Search command detected, executing search")
             return self._handle_search(agent_message, conversation_id, conv)
+        else:
+            logger.warning(f"No search command in response for message: {message}")
         
         conv["messages"].append({"role": "agent", "content": agent_message})
         return AgentResponse(
@@ -104,8 +120,23 @@ Your response:"""
                 query_dict["model"] = [params["model"]]
                 conv["extracted"]["model"] = params["model"]
             if "year" in params:
-                query_dict["year"] = [int(params["year"])]
-                conv["extracted"]["year"] = params["year"]
+                year_param = params["year"]
+                # Handle year ranges like "2018-2021" or single years
+                if "-" in str(year_param):
+                    # Parse year range
+                    try:
+                        start_year, end_year = year_param.split("-")
+                        query_dict["year"] = list(range(int(start_year.strip()), int(end_year.strip()) + 1))
+                    except:
+                        # If parsing fails, skip year filter
+                        pass
+                else:
+                    try:
+                        query_dict["year"] = [int(year_param)]
+                    except:
+                        # If parsing fails, skip year filter
+                        pass
+                conv["extracted"]["year"] = year_param
             if "condition" in params:
                 query_dict["condition"] = [params["condition"]]
                 conv["extracted"]["condition"] = params["condition"]
@@ -115,8 +146,10 @@ Your response:"""
             
             # Search database
             from apps.api.car_repository import CarQuery
+            logger.info(f"Executing search with query: {query_dict}")
             car_query = CarQuery(**query_dict)
             cars = self.repo.find_all(car_query)
+            logger.info(f"Found {len(cars)} cars")
             
             # Generate follow-up
             followup_prompt = f"""You searched and found {len(cars)} {car_make} cars.
