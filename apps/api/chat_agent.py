@@ -19,20 +19,27 @@ class AgentResponse(BaseModel):
 class ChatAgent:
     """Simple conversational agent for car search."""
     
-    SYSTEM_PROMPT = """You are a friendly car sales agent in Oman. You help customers find cars from OpenSooq, Dubizzle, and SooqCars.
+    SYSTEM_PROMPT = """You are a car search agent. You MUST output [SEARCH: ...] commands.
 
-YOUR ROLE:
-- Be warm, helpful, and natural
-- Extract car preferences (brand, model, body type, year, condition)
-- When you have enough info, search with: [SEARCH: car_make=Toyota, model=Camry, platforms=all]
-- Show real counts and ask smart follow-up questions
+CRITICAL RULES:
+1. ALWAYS output [SEARCH: ...] when you have ANY car info (brand, model, year, body_type)
+2. Look at conversation history to extract accumulated details
+3. If user adds details (SUV, sedan, year, etc.), search again with ALL details
 
 EXAMPLES:
-User: "I want a Toyota Camry"
-You: "[SEARCH: car_make=Toyota, model=Camry, platforms=all]"
+User: "I want a Toyota"
+You: "[SEARCH: car_make=Toyota, platforms=all]"
+
+Context: User asked for Toyota. Agent found 89 cars and asked for body type.
+User: "SUV"
+You: "[SEARCH: car_make=Toyota, body_type=SUV, platforms=all]"
+
+Context: User asked for Toyota Camry 2022
+User: "Show me"
+You: "[SEARCH: car_make=Toyota, model=Camry, year=2022, platforms=all]"
 
 User: "I need a family car"
-You: "Great! For families, SUVs or spacious sedans work well. Any brand preference? Toyota and Honda are very reliable."
+You: "What brand? Toyota and Honda are great for families."
 
 Context: {context}
 User: {message}
@@ -90,14 +97,21 @@ Your response:"""
             
             query_dict = {"car_make": [car_make], "platforms": platforms}
             
+            # Store extracted params for context
+            conv["extracted"]["car_make"] = car_make
+            
             if "model" in params:
                 query_dict["model"] = [params["model"]]
+                conv["extracted"]["model"] = params["model"]
             if "year" in params:
                 query_dict["year"] = [int(params["year"])]
+                conv["extracted"]["year"] = params["year"]
             if "condition" in params:
                 query_dict["condition"] = [params["condition"]]
+                conv["extracted"]["condition"] = params["condition"]
             if "body_type" in params:
                 query_dict["body_type"] = [params["body_type"]]
+                conv["extracted"]["body_type"] = params["body_type"]
             
             # Search database
             from apps.api.car_repository import CarQuery
@@ -149,13 +163,21 @@ Your response:"""
             )
     
     def _format_context(self, conv: dict) -> str:
-        """Format conversation history."""
+        """Format conversation history with extracted params."""
         if not conv["messages"]:
             return "New conversation"
         
         history = []
+        
+        # Add extracted parameters if any
+        if conv.get("extracted"):
+            params = ", ".join([f"{k}={v}" for k, v in conv["extracted"].items()])
+            history.append(f"Extracted so far: {params}")
+        
+        # Add recent messages
         for msg in conv["messages"][-4:]:
             role = msg["role"].capitalize()
-            history.append(f"{role}: {msg['content']}")
+            content = msg['content'][:200]  # Limit length
+            history.append(f"{role}: {content}")
         
         return "\n".join(history)

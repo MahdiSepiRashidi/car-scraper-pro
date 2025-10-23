@@ -773,3 +773,48 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         height: 6px;
     }
 }
+
+// Car result cards
+.result-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+
+    .card {
+        display: block;
+        padding: 1rem;
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.2s ease;
+        cursor: pointer;
+
+        &:hover {
+            border-color: #06b6d4;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .price {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #06b6d4;
+            margin-bottom: 0.25rem;
+        }
+
+        .location {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+    }
+}

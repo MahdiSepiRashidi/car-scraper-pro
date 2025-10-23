@@ -47,12 +47,14 @@
                                 [class.agent]="b.role === 'agent'">
                             </span>
 
-                            @if (b.role === 'agent' && b.meta?.has_result && b.meta?.cars?.length) {
+                            @if (b.role === 'agent' && b.meta?.has_results && b.meta?.cars?.length) {
                             <div class="result-cards">
                                 @for (c of b.meta!.cars!; track $index) {
-                                <div class="card">
-                                    <div class="title">{{ c.car_make }} {{ c.model }} {{ c.year }}</div>
-                                </div>
+                                <a [href]="c.url" target="_blank" class="card" rel="noopener noreferrer">
+                                    <div class="title">{{ c.car_make }} {{ c.model }} ({{ c.year }})</div>
+                                    <div class="price">{{ c.price.amount }} {{ c.price.currency }}</div>
+                                    <div class="location">{{ c.city }} • {{ c.platform }}</div>
+                                </a>
                                 }
                             </div>
                             }
