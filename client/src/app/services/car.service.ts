@@ -40,15 +40,15 @@ export class CarService {
   getCarBodyTypes(make: string): Observable<BodyTypeResponse> {
     const queryParams = new HttpParams().set('car_make', make);
 
-    return this._http.get<BodyTypeResponse>(this._apiUrl + 'wizard/body-types', { 
+    return this._http.get<BodyTypeResponse>(this._apiUrl + 'wizard/body-types', {
       params: queryParams
     })
   }
 
   getCarModels(make: string, bodyType: string): Observable<ModelResponse> {
     const queryParams = new HttpParams()
-    .set('car_make', make)
-    .set('body_type', bodyType)
+      .set('car_make', make)
+      .set('body_type', bodyType)
 
     return this._http.get<ModelResponse>(this._apiUrl + 'wizard/models', {
       params: queryParams
@@ -56,10 +56,10 @@ export class CarService {
   }
 
   getCarYears(make: string, bodyType: string, model: string): Observable<YearResponse> {
-     const queryParams = new HttpParams()
-    .set('car_make', make)
-    .set('body_type', bodyType)
-    .set('model', model)
+    const queryParams = new HttpParams()
+      .set('car_make', make)
+      .set('body_type', bodyType)
+      .set('model', model)
 
     return this._http.get<YearResponse>(this._apiUrl + 'wizard/years', {
       params: queryParams
@@ -79,9 +79,9 @@ export class CarService {
       role: BodyCleaner.nullIfEmpty(sel.role),
       category: BodyCleaner.nullIfEmpty(sel.category),
 
-      car_makes: BodyCleaner.normalizeArray(sel.car_makes),
-      body_types: BodyCleaner.normalizeArray(sel.body_types),
-      models: BodyCleaner.normalizeArray(sel.models),
+      car_makes: this.processStringArray(BodyCleaner.normalizeArray(sel.car_makes)),
+      body_types: this.processStringArray(BodyCleaner.normalizeArray(sel.body_types)),
+      models: this.processStringArray(BodyCleaner.normalizeArray(sel.models)),
 
       year: BodyCleaner.nullIfEmpty(sel.years),
       body_condition: BodyCleaner.nullIfEmpty(sel.body_condition),
@@ -106,5 +106,9 @@ export class CarService {
 
       platforms: sel.platforms?.length ? sel.platforms : ["opensooq", "dubizzle", "sooqcars"],
     };
+  }
+
+  private processStringArray(arr: string[]): string[] {
+    return arr.map(item => item.trim());
   }
 }

@@ -1,3 +1,4 @@
+# --- Python / Django ---
 /.env
 /.staticfiles
 /.venv
@@ -19,13 +20,18 @@ db.sqlite3-journal
 /logs
 /serviceAccountKey.json
 /log.txt
+
+# --- Node / Angular ---
 node_modules/
 dist/
-out-tsc/
 .tmp/
-*.js
-*.js.map
-*.log
-/.idea/
-/.vscode/
-/.env
+.angular/
+coverage/
+npm-debug.log
+yarn-error.log
+package-lock.json
+
+# --- Environment ---
+.env
+.env.*
+*.local

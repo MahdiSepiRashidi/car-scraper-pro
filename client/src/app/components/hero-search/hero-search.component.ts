@@ -1,6 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Bubble } from '../../models/bubble';
+import { ChatService } from '../../services/chat.service';
+import { HttpClient } from '@angular/common/http';
+import { Req } from '../../models/chat-model';
 
 @Component({
   selector: 'app-hero-search',
@@ -10,10 +14,19 @@ import { FormsModule } from '@angular/forms';
   styleUrls: ['./hero-search.component.scss'],
 })
 export class HeroSearchComponent {
+  private _chatService = inject(ChatService);
+
+  // http = inject(HttpClient);
+
   query = '';
   isListening = false;
 
+  input = signal<string>('');
+  loading = signal<boolean>(false);
+  history = signal<Bubble[]>([]);
+
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
 
   focusSearch() {
     if (this.qInput?.nativeElement) {
@@ -29,9 +42,60 @@ export class HeroSearchComponent {
   }
 
   onSubmit() {
+    console.log('on submit ok');
+
     const q = this.query?.trim();
-    if (!q) return;
-    console.log('Search:', q);
+    if (!q || this.loading()) return;
+    this.pushUser(q);
+    this.query = '';
+    this.callApi(q);
+  }
+
+  private scrollToBottom(): void {
+    queueMicrotask(() => {
+      const el = this.historyEl.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    })
+  }
+
+  private pushUser(text: string): void {
+    this.history.update(h => [...h, { role: 'user', text }]);
+    this.loading.set(true);
+    this.scrollToBottom();
+  }
+
+  private callApi(text: string) {
+    console.log(text);
+
+    this._chatService.sendMessage(text).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        if (res) {
+          const replyType = res.message ?? 'No response received.'
+          const meta = res ? { ...res } : undefined;
+
+          this.history.update(h => [...h, { role: 'agent', text: res.message, meta: res }]);
+        }
+        this.scrollToBottom();
+      },
+      error: (err) => {
+        this.loading.set(false);
+        const msg = err?.error?.message ?? err?.message ?? 'Unknown error';
+        this.history.update(h => [...h, {
+          role: 'agent',
+          text: `error: ${msg}`,
+          createdAt: new Date()
+        }]);
+        this.scrollToBottom();
+      }
+    });
+  }
+
+  onKeyDown(e: KeyboardEvent): void {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      this.onSubmit();
+    }
   }
 
   micOffIcon = `

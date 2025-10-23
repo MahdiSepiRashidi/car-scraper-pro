@@ -588,16 +588,22 @@
 
 .deal-card .btn.wa {
   width: 45%;
-  background: #e5fbea;
-  color: #064e3b;
-  border-color: #a7f3d0;
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+  // background: #e5fbea;
+  // color: #064e3b;
+  // border-color: #a7f3d0;
 }
 
 .deal-card .btn.call {
   width: 45%;
-  background: #fde2e2;
-  color: #7f1d1d;
-  border-color: #fecaca;
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+  // background: #fde2e2;
+  // color: #7f1d1d;
+  // border-color: #fecaca;
 }
 
 .deal-card .btn.details {

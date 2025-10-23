@@ -5,17 +5,46 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CarSearchInput, Country, CountryCode, Role } from '../../models/search-input.model';
 import { CarService } from '../../services/car.service';
-import { CarMake } from '../../models/car.model';
 import { environment } from '../../../environments/environment.development';
 import { BodyType, Make, MakeResponse, Model, Year } from '../../models/car-data.model';
 import { MatIconModule } from '@angular/material/icon';
+import { trigger, transition, style, animate, query, group } from '@angular/animations';
+type UICountry = Pick<Country, 'code' | 'name'>;
 
 @Component({
   selector: 'app-car-wizard',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatSnackBarModule, MatIconModule],
   templateUrl: './car-wizard.component.html',
-  styleUrls: ['./car-wizard.component.scss']
+  styleUrls: ['./car-wizard.component.scss'],
+  animations: [
+    trigger('stepAnimation', [
+      transition(':increment', [
+        query(':enter, :leave', [style({ position: 'absolute', width: '100%' })], { optional: true }),
+        query(':enter', [style({ transform: 'translateX(100%)', opacity: 0 })], { optional: true }),
+        group([
+          query(':leave', [
+            animate('300ms cubic-bezier(0.4, 0.0, 0.2, 1)', style({ transform: 'translateX(-30%)', opacity: 0 }))
+          ], { optional: true }),
+          query(':enter', [
+            animate('380ms 50ms cubic-bezier(0.2, 0.8, 0.2, 1)', style({ transform: 'translateX(0)', opacity: 1 }))
+          ], { optional: true })
+        ])
+      ]),
+      transition(':decrement', [
+        query(':enter, :leave', [style({ position: 'absolute', width: '100%' })], { optional: true }),
+        query(':enter', [style({ transform: 'translateX(-100%)', opacity: 0 })], { optional: true }),
+        group([
+          query(':leave', [
+            animate('300ms cubic-bezier(0.4, 0.0, 0.2, 1)', style({ transform: 'translateX(30%)', opacity: 0 }))
+          ], { optional: true }),
+          query(':enter', [
+            animate('380ms 50ms cubic-bezier(0.2, 0.8, 0.2, 1)', style({ transform: 'translateX(0)', opacity: 1 }))
+          ], { optional: true })
+        ])
+      ])
+    ])
+  ]
 })
 export class CarWizardComponent {
   @Input() enabled = true;
@@ -71,14 +100,15 @@ export class CarWizardComponent {
   msgStep7 = () => 'Choose models';
   msgStep8 = () => 'Pick years';
 
-  gccCountries: Country[] = [
-    { code: 'SA', name: 'Saudi Arabia', flag: '🇸🇦' },
-    { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪' },
-    { code: 'OM', name: 'Oman', flag: '🇴🇲' },
-    { code: 'QA', name: 'Qatar', flag: '🇶🇦' },
-    { code: 'BH', name: 'Bahrain', flag: '🇧🇭' },
-    { code: 'KW', name: 'Kuwait', flag: '🇰🇼' }
+  public gccCountries: ReadonlyArray<UICountry> = [
+    { code: 'SA', name: 'Saudi Arabia' },
+    { code: 'AE', name: 'United Arab Emirates' },
+    { code: 'OM', name: 'Oman' },
+    { code: 'QA', name: 'Qatar' },
+    { code: 'BH', name: 'Bahrain' },
+    { code: 'KW', name: 'Kuwait' },
   ];
+
 
   private readonly citiesByCountry: Record<CountryCode, string[]> = {
     SA: ['Riyadh', 'Jeddah', 'Dammam', 'Khobar', 'Medina'],
@@ -95,15 +125,11 @@ export class CarWizardComponent {
     this.stepModels = this.fb.group({ models: [[] as string[]] });
     this.stepYears = this.fb.group({ years: [[] as (string | number)[]] });
 
-    this.stepMake.controls['q'].valueChanges.subscribe(() => {
-      this.makePage = 1;
-    });
+    this.stepMake.controls['q'].valueChanges.subscribe(() => { this.makePage = 1; });
 
     this.stepTypes.controls['types'].valueChanges.subscribe((arr: string[]) => {
       this.modelsTypeApi = [];
-      this.modelsTypeApi = [];
       this.modelsCountApi = {};
-
       if (arr && arr.length && this.makesValue.length) {
         const make = this.makesValue[0];
         const body = arr[0];
@@ -114,7 +140,6 @@ export class CarWizardComponent {
     this.stepModels.controls['models'].valueChanges.subscribe((arr: string[]) => {
       this.yearsTypeApi = [];
       this.yearsCountApi = {};
-
       if (arr && arr.length && this.makesValue.length && this.typesValue.length) {
         const make = this.makesValue[0];
         const body = this.typesValue[0];
@@ -128,7 +153,7 @@ export class CarWizardComponent {
   get typesValue(): string[] { return this.stepTypes.controls['types'].value ?? []; }
   get modelsValue(): string[] { return this.stepModels.controls['models'].value ?? []; }
   get yearsValue(): (string | number)[] { return this.stepYears.controls['years'].value ?? []; }
-  get selectedCountry(): Country | undefined {
+  get selectedCountry(): UICountry | undefined {
     return this.selectedCountryCode
       ? this.gccCountries.find(c => c.code === this.selectedCountryCode)
       : undefined;
@@ -261,17 +286,6 @@ export class CarWizardComponent {
     return this.yearsCountApi[String(y)] ?? 0;
   }
 
-  toggleMakeApi(m: Make): void {
-    this.stepMake.controls['makes'].setValue([m.value]);
-
-    this.getCarBodyTypes(m.value)
-
-    this.updateAvailableModels(m);
-    this.stepModels.controls['models'].setValue([]);
-    this.maxUnlocked = Math.max(this.maxUnlocked, 5);
-    this.next();
-  }
-
   get filteredMakes(): Make[] {
     const q = (this.stepMake.controls['q'].value || '').toLowerCase().trim();
     const list = this.make?.makes ?? [];
@@ -300,41 +314,6 @@ export class CarWizardComponent {
 
   }
 
-  toggleType(t: string) {
-    const set = new Set(this.typesValue);
-    set.has(t) ? set.delete(t) : set.add(t);
-    this.stepTypes.controls['types'].setValue([...set]);
-
-    if (set.size) {
-      const selectedMake = this.makesValue[0];
-      const selectedBody = [...set][0];
-
-      console.log(selectedMake);
-
-      this.getCarModels(selectedMake, selectedBody);
-
-      this.maxUnlocked = Math.max(this.maxUnlocked, 7);
-      this.next();
-    }
-  }
-
-  toggleModel(m: Model) {
-    const set = new Set(this.modelsValue);
-    set.has(m.value) ? set.delete(m.value) : set.add(m.value);
-    this.stepModels.controls['models'].setValue([...set]);
-
-    if (set.size) {
-      this.maxUnlocked = Math.max(this.maxUnlocked, 8);
-      this.next(); 
-    }
-  }
-
-  toggleYear(y: string | number) {
-    const set = new Set(this.yearsValue);
-    set.has(y) ? set.delete(y) : set.add(y);
-    this.stepYears.controls['years'].setValue([...set]);
-  }
-
   submit(): void {
     console.log(this.selectedCities);
 
@@ -353,14 +332,36 @@ export class CarWizardComponent {
 
   stepHint(): string {
     switch (this.currentStep) {
-      case 1: return 'Choose if you are a buyer, seller or renter.';
-      case 2: return this.selectedCountry ? `Country: ${this.selectedCountry.name} — confirmed` : 'Tap a GCC country to continue.';
-      case 3: return 'Pick a category (Cars).';
-      case 4: return this.makesValue.length ? `Selected make: ${this.makesValue.join(', ')}` : 'Select one car make.';
-      case 5: return this.typesValue.length ? `Selected body types: ${this.typesValue.join(', ')}` : 'Select one or more body types.';
-      case 6: return this.modelsValue.length ? `Selected models: ${this.modelsValue.join(', ')}` : 'Choose one or more models.';
-      case 7: return this.yearsValue.length ? `Selected years: ${this.yearsValue.join(', ')}` : 'Pick year/age filters.';
-      default: return '';
+      case 1:
+        return 'Choose if you are a buyer, seller or renter.';
+      case 2:
+        return this.selectedCountry
+          ? `Country: ${this.selectedCountry.name} — confirmed`
+          : 'Tap a GCC country to continue.';
+      case 3:
+        return this.selectedCities.length
+          ? `City: ${this.selectedCities.join(', ')}`
+          : 'Pick one city.';
+      case 4:
+        return 'Pick a category (Cars).';
+      case 5:
+        return this.makesValue.length
+          ? `Selected make: ${this.makesValue.join(', ')}`
+          : 'Select one car make.';
+      case 6:
+        return this.typesValue.length
+          ? `Selected body type: ${this.typesValue.join(', ')}`
+          : 'Select one body type.';
+      case 7:
+        return this.modelsValue.length
+          ? `Selected model: ${this.modelsValue.join(', ')}`
+          : 'Choose one model.';
+      case 8:
+        return this.yearsValue.length
+          ? `Selected year: ${this.yearsValue.join(', ')}`
+          : 'Pick one year/age.';
+      default:
+        return '';
     }
   }
 
@@ -390,7 +391,6 @@ export class CarWizardComponent {
     if (nextStep === 5 && !this.makesLoaded && isPlatformBrowser(this._platformId)) {
       this.getCarMakes();
     }
-
     if (nextStep === 8 && isPlatformBrowser(this._platformId)) {
       const make = this.makesValue[0];
       const body = this.typesValue[0];
@@ -429,6 +429,47 @@ export class CarWizardComponent {
 
   private get currentYear(): number {
     return new Date().getFullYear();
+  }
+
+  toggleType(t: string) {
+    this.stepTypes.controls['types'].setValue([t]);
+
+    this.stepModels.controls['models'].setValue([]);
+    this.stepYears.controls['years'].setValue([]);
+
+    const selectedMake = this.makesValue[0];
+    if (selectedMake) {
+      this.getCarModels(selectedMake, t);
+      this.maxUnlocked = Math.max(this.maxUnlocked, 7);
+      this.next();
+    }
+  }
+
+  toggleModel(m: Model) {
+    this.stepModels.controls['models'].setValue([m.value]);
+
+    this.stepYears.controls['years'].setValue([]);
+
+    this.maxUnlocked = Math.max(this.maxUnlocked, 8);
+    this.next();
+  }
+
+  toggleYear(y: string | number) {
+    this.stepYears.controls['years'].setValue([y]);
+  }
+
+  toggleMakeApi(m: Make): void {
+    this.stepMake.controls['makes'].setValue([m.value]);
+
+    this.stepTypes.controls['types'].setValue([]);
+    this.stepModels.controls['models'].setValue([]);
+    this.stepYears.controls['years'].setValue([]);
+
+    this.getCarBodyTypes(m.value);
+    this.updateAvailableModels(m);
+
+    this.maxUnlocked = Math.max(this.maxUnlocked, 5);
+    this.next();
   }
 
   confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
