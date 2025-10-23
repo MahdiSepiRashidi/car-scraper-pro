@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { ConversationService } from './conversation.service';
 import { Observable, of, map } from 'rxjs';
 import { ChatResponse, ChatRequest } from '../models/chat-model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -11,7 +12,7 @@ export class ChatService {
   private _http = inject(HttpClient);
   private _conversations = inject(ConversationService);
 
-  private readonly _baseApiUrl = 'http://0.0.0.0:8000';
+  private readonly _baseApiUrl = environment.apiUrl;
 
   sendMessage(message: string): Observable<ChatResponse | null> {    
     this._conversations.ensure();
@@ -24,7 +25,7 @@ export class ChatService {
     
     const body: ChatRequest = { message, conversation_id };
 
-    return this._http.post<ChatResponse>(`${this._baseApiUrl}/api/chat/message`, body)
+    return this._http.post<ChatResponse>(`${this._baseApiUrl}chat/message/`, body)
       .pipe(map(res => {
         console.log('res ok');
 

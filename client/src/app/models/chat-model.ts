@@ -19,7 +19,7 @@ export interface ExctractedParams {
 export interface ChatResponse {
     conversation_id: string;
     message: string;
-    has_result: false;
+    has_results: boolean;
     cars?: CarResponse[];
     total_count?: number;
 }
