@@ -66,3 +66,4 @@ sentry-sdk==2.14.0
 # AI/LLM
 google-generativeai==0.8.3
 pydantic==2.10.5
+instructor==1.7.0
