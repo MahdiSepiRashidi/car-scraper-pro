@@ -36,10 +36,20 @@ app.conf.update(
         "visibility_timeout": 3600,
     },
     beat_schedule={
-        "scrape-all-daily": {
+        "scrape-all-3hours": {
             "task": "apps.scrapers.tasks.run_scrappers",
-            "schedule": 86400.0 *2,  # every 48 hours
+            "schedule": 10800.0,  # every 3 hours (3 * 60 * 60)
             "options": {"queue": "scraping", "priority": 5},
+        },
+        "mark-deprecated-cars": {
+            "task": "apps.cars.tasks.mark_deprecated_cars",
+            "schedule": 10800.0,  # every 3 hours
+            "options": {"queue": "maintenance", "priority": 3},
+        },
+        "cleanup-old-deprecated": {
+            "task": "apps.cars.tasks.cleanup_old_deprecated_cars",
+            "schedule": 86400.0,  # once per day
+            "options": {"queue": "maintenance", "priority": 1},
         },
     },
     beat_schedule_timezone=settings.TIME_ZONE,

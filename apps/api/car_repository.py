@@ -53,7 +53,8 @@ class DjangoCarRepository:
     
     def _build_queryset(self, query: CarQuery):
         """Build queryset from query (shared logic)."""
-        qs = Car.objects.filter(is_available=True)
+        # Filter out deprecated/deleted cars
+        qs = Car.objects.filter(is_available=True, is_deleted=False)
         
         if query.car_make:
             brand_q = Q()

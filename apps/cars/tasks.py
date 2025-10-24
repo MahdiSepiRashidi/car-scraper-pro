@@ -1,350 +1,81 @@
 """
-Celery tasks for car data processing.
+Celery tasks for car data maintenance.
 """
 import logging
-from typing import List
+from datetime import datetime, timedelta
 
 from celery import shared_task
-from django.db import transaction
 from django.utils import timezone
 
-from apps.cars.services.car_data_processor import CarDataProcessor
-from apps.scrapers.models import RawCarData
-
-from .models import Brand, Car, CarModel
+from .models import Car
 
 logger = logging.getLogger(__name__)
 
 
-@shared_task(bind=True, max_retries=3)
-def process_raw_car_data_task(self, raw_data_id: int):
-    """
-    Process a single raw car data record.
-
-    Args:
-        raw_data_id: ID of RawCarData to process
-
-    Returns:
-        Dictionary with processing result
-    """
-    try:
-        raw_data = RawCarData.objects.get(id=raw_data_id)
-
-        if raw_data.is_processed:
-            return {'success': True, 'message': 'Already processed', 'car_id': None}
-
-        processor = CarDataProcessor()
-        car = processor.process_raw_data(raw_data)
-
-        if car:
-            logger.info(f"Successfully processed raw data {raw_data_id} -> Car {car.id}")
-            return {
-                'success': True,
-                'message': 'Processing completed',
-                'car_id': car.id,
-                'car_title': str(car)
-            }
-        else:
-            logger.warning(f"Failed to process raw data {raw_data_id}")
-            return {'success': False, 'message': 'Processing failed', 'car_id': None}
-
-    except Exception as exc:
-        error_msg = f"Error processing raw data {raw_data_id}: {str(exc)}"
-        logger.error(error_msg, exc_info=True)
-
-        # Retry logic
-        if self.request.retries < self.max_retries:
-            countdown = 60 * (2 ** self.request.retries)
-            logger.info(f"Retrying in {countdown} seconds")
-            raise self.retry(countdown=countdown, exc=exc)
-
-        return {'success': False, 'message': error_msg, 'car_id': None}
-
-
 @shared_task
-def process_raw_car_data_batch_task(raw_data_ids: List[int]):
+def mark_deprecated_cars():
     """
-    Process multiple raw car data records in batch.
-
-    Args:
-        raw_data_ids: List of RawCarData IDs to process
-
-    Returns:
-        Dictionary with batch processing results
+    Mark cars as deprecated if they haven't been updated recently.
+    Cars not updated in the last 7 days are considered deprecated.
     """
-    try:
-        logger.info(f"Processing batch of {len(raw_data_ids)} raw car data records")
-
-        results = process_raw_car_data_batch(raw_data_ids)
-
-        logger.info(f"Batch processing completed: {results}")
-        return results
-
-    except Exception as e:
-        error_msg = f"Batch processing failed: {str(e)}"
-        logger.error(error_msg, exc_info=True)
-        return {'success': False, 'error': error_msg}
-
-
-@shared_task
-def process_pending_raw_data():
-    """
-    Process all pending raw car data that hasn't been processed yet.
-    This task should be run periodically to catch up on processing.
-    """
-    try:
-        # Get unprocessed raw data
-        pending_data = RawCarData.objects.filter(
-            is_processed=False
-        ).order_by('created_at')
-
-        total_count = pending_data.count()
-
-        if total_count == 0:
-            logger.info("No pending raw data to process")
-            return {'success': True, 'message': 'No pending data', 'processed': 0}
-
-        logger.info(f"Found {total_count} pending raw data records")
-
-        # Process in batches of 50
-        batch_size = 50
-        processed_count = 0
-
-        for i in range(0, total_count, batch_size):
-            batch = pending_data[i:i + batch_size]
-            batch_ids = [item.id for item in batch]
-
-            # Process batch
-            results = process_raw_car_data_batch(batch_ids)
-            processed_count += results.get('processed', 0)
-
-            logger.info(f"Processed batch {i // batch_size + 1}: {results}")
-
-        return {
-            'success': True,
-            'message': f'Processed {processed_count}/{total_count} records',
-            'processed': processed_count,
-            'total': total_count
-        }
-
-    except Exception as e:
-        error_msg = f"Failed to process pending raw data: {str(e)}"
-        logger.error(error_msg, exc_info=True)
-        return {'success': False, 'error': error_msg}
-
-
-@shared_task
-def update_brand_and_model_counts():
-    """
-    Update car counts for all brands and models.
-    Should be run periodically to keep statistics current.
-    """
-    try:
-        logger.info("Updating brand and model car counts")
-
-        # Update brand counts
-        brands_updated = 0
-        for brand in Brand.objects.all():
-            old_count = brand.total_cars
-            brand.update_car_count()
-            if brand.total_cars != old_count:
-                brands_updated += 1
-
-        # Update model counts
-        models_updated = 0
-        for model in CarModel.objects.all():
-            old_count = model.total_cars
-            model.update_car_count()
-            if model.total_cars != old_count:
-                models_updated += 1
-
-        logger.info(f"Updated counts: {brands_updated} brands, {models_updated} models")
-
-        return {
-            'success': True,
-            'brands_updated': brands_updated,
-            'models_updated': models_updated
-        }
-
-    except Exception as e:
-        error_msg = f"Failed to update counts: {str(e)}"
-        logger.error(error_msg, exc_info=True)
-        return {'success': False, 'error': error_msg}
-
-
-@shared_task
-def cleanup_old_cars(days_old: int = 30):
-    """
-    Mark old cars as inactive if they haven't been seen recently.
-
-    Args:
-        days_old: Number of days without being seen to consider a car old
-    """
-    try:
-        cutoff_date = timezone.now() - timezone.timedelta(days=days_old)
-
-        old_cars = Car.objects.filter(
-            last_seen__lt=cutoff_date,
-            is_active=True
+    logger.info("Starting deprecated cars check...")
+    
+    # Calculate cutoff date (7 days ago)
+    cutoff_date = timezone.now() - timedelta(days=7)
+    
+    # Find cars that haven't been updated since cutoff
+    old_cars = Car.objects.filter(
+        updated_at__lt=cutoff_date,
+        is_deleted=False
+    )
+    
+    count = old_cars.count()
+    logger.info(f"Found {count} cars not updated since {cutoff_date}")
+    
+    if count > 0:
+        # Mark them as deleted
+        updated = old_cars.update(
+            is_deleted=True,
+            deleted_at=timezone.now()
         )
-
-        count = old_cars.count()
-
-        if count > 0:
-            old_cars.update(is_active=False)
-            logger.info(f"Marked {count} old cars as inactive")
-        else:
-            logger.info("No old cars found to deactivate")
-
-        return {
-            'success': True,
-            'cars_deactivated': count,
-            'cutoff_date': cutoff_date.isoformat()
-        }
-
-    except Exception as e:
-        error_msg = f"Failed to cleanup old cars: {str(e)}"
-        logger.error(error_msg, exc_info=True)
-        return {'success': False, 'error': error_msg}
+        logger.info(f"Marked {updated} cars as deprecated")
+    else:
+        logger.info("No deprecated cars found")
+    
+    return {
+        'checked_at': timezone.now().isoformat(),
+        'cutoff_date': cutoff_date.isoformat(),
+        'deprecated_count': count
+    }
 
 
 @shared_task
-def calculate_market_statistics():
+def cleanup_old_deprecated_cars():
     """
-    Calculate market statistics like average prices, popular brands, etc.
+    Permanently delete cars that have been deprecated for more than 30 days.
     """
-    try:
-        logger.info("Calculating market statistics")
-
-        # Get active cars
-        active_cars = Car.objects.filter(is_active=True, price__isnull=False)
-
-        if not active_cars.exists():
-            return {'success': True, 'message': 'No active cars with prices found'}
-
-        # Calculate statistics
-        from django.db.models import Avg, Count, Max, Min
-
-        stats = active_cars.aggregate(
-            total_cars=Count('id'),
-            avg_price=Avg('price'),
-            min_price=Min('price'),
-            max_price=Max('price'),
-        )
-
-        # Top brands by count
-        top_brands = Brand.objects.filter(
-            cars__is_active=True
-        ).annotate(
-            car_count=Count('cars')
-        ).order_by('-car_count')[:10]
-
-        # Popular fuel types
-        fuel_stats = active_cars.values('fuel_type').annotate(
-            count=Count('id')
-        ).order_by('-count')
-
-        # Age distribution
-        current_year = timezone.now().year
-        age_stats = active_cars.extra(
-            select={'age': f'{current_year} - year'}
-        ).values('age').annotate(
-            count=Count('id')
-        ).order_by('age')
-
-        statistics = {
-            'total_active_cars': stats['total_cars'],
-            'average_price': float(stats['avg_price']) if stats['avg_price'] else 0,
-            'price_range': {
-                'min': float(stats['min_price']) if stats['min_price'] else 0,
-                'max': float(stats['max_price']) if stats['max_price'] else 0,
-            },
-            'top_brands': [
-                {'name': brand.name, 'count': brand.car_count}
-                for brand in top_brands
-            ],
-            'fuel_types': list(fuel_stats),
-            'age_distribution': list(age_stats),
-            'calculated_at': timezone.now().isoformat()
-        }
-
-        logger.info(f"Market statistics calculated: {stats['total_cars']} cars analyzed")
-
-        return {
-            'success': True,
-            'statistics': statistics
-        }
-
-    except Exception as e:
-        error_msg = f"Failed to calculate market statistics: {str(e)}"
-        logger.error(error_msg, exc_info=True)
-        return {'success': False, 'error': error_msg}
-
-
-@shared_task
-def generate_data_quality_report():
-    """
-    Generate a report on data quality across all cars.
-    """
-    try:
-        logger.info("Generating data quality report")
-
-        # Get all active cars
-        cars = Car.objects.filter(is_available=True)
-        total_cars = cars.count()
-
-        if total_cars == 0:
-            return {'success': True, 'message': 'No active cars found'}
-
-        # Calculate field completeness
-        field_stats = {}
-        important_fields = [
-            'brand', 'model', 'year', 'price', 'mileage',
-            'fuel_type', 'transmission', 'condition', 'location'
-        ]
-
-        for field in important_fields:
-            # Count non-null, non-empty values
-            if field in ['brand', 'model']:
-                # Foreign key fields
-                count = cars.filter(**{f'{field}__isnull': False}).count()
-            else:
-                # Regular fields
-                count = cars.exclude(**{f'{field}__isnull': True}).exclude(**{field: ''}).count()
-
-            percentage = (count / total_cars) * 100
-            field_stats[field] = {
-                'count': count,
-                'percentage': round(percentage, 1)
-            }
-
-        # Calculate overall data quality score
-        quality_scores = [car.data_quality_score for car in cars if car.data_quality_score > 0]
-        avg_quality_score = sum(quality_scores) / len(quality_scores) if quality_scores else 0
-
-        # Platform comparison
-        from django.db.models import Avg
-        platform_stats = cars.values('platform__name').annotate(
-            car_count=Count('id'),
-            avg_quality=Avg('data_quality_score')
-        ).order_by('-car_count')
-
-        report = {
-            'total_cars': total_cars,
-            'average_quality_score': round(avg_quality_score, 1),
-            'field_completeness': field_stats,
-            'platform_comparison': list(platform_stats),
-            'generated_at': timezone.now().isoformat()
-        }
-
-        logger.info(f"Data quality report generated for {total_cars} cars")
-
-        return {
-            'success': True,
-            'report': report
-        }
-
-    except Exception as e:
-        error_msg = f"Failed to generate data quality report: {str(e)}"
-        logger.error(error_msg, exc_info=True)
-        return {'success': False, 'error': error_msg}
+    logger.info("Starting cleanup of old deprecated cars...")
+    
+    # Calculate cutoff date (30 days ago)
+    cutoff_date = timezone.now() - timedelta(days=30)
+    
+    # Find cars deleted more than 30 days ago
+    old_deleted_cars = Car.objects.filter(
+        is_deleted=True,
+        deleted_at__lt=cutoff_date
+    )
+    
+    count = old_deleted_cars.count()
+    logger.info(f"Found {count} cars to permanently delete")
+    
+    if count > 0:
+        old_deleted_cars.delete()
+        logger.info(f"Permanently deleted {count} cars")
+    else:
+        logger.info("No old deprecated cars to delete")
+    
+    return {
+        'cleaned_at': timezone.now().isoformat(),
+        'cutoff_date': cutoff_date.isoformat(),
+        'deleted_count': count
+    }
