@@ -6,12 +6,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { NgClass } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
-import { RequirementId } from '../../../models/password-type';
 import { RouterModule } from '@angular/router';
 import { ApiErrorMessage, RegisterRequest } from '../../../models/auth.model';
 import { AuthService } from '../../../services/auth.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HeaderComponent } from "../../header/header.component";
+import { RequirementId } from '../../../models/types';
 
 @Component({
   selector: 'app-register',

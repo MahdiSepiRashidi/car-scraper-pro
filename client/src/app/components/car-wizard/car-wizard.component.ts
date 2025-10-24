@@ -3,13 +3,14 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { CarSearchInput, Country, CountryCode, Role } from '../../models/search-input.model';
+import { CarSearchInput } from '../../models/search-input.model';
 import { CarService } from '../../services/car.service';
 import { environment } from '../../../environments/environment.development';
 import { BodyType, Make, MakeResponse, Model, Year } from '../../models/car-data.model';
 import { MatIconModule } from '@angular/material/icon';
 import { trigger, transition, style, animate, query, group } from '@angular/animations';
-type UICountry = Pick<Country, 'code' | 'name'>;
+import { CountryCode, Role, UICountry } from '../../models/types';
+import { CITIES_BY_COUNTRIES, GCC_COUNTRIES } from '../../models/gcc-locations';
 
 @Component({
   selector: 'app-car-wizard',
@@ -80,6 +81,8 @@ export class CarWizardComponent {
   modelsCountApi: Record<string, number> = {};
   yearsTypeApi: Year[] = [];
   yearsCountApi: Record<string, number> = {};
+  gccCountries = GCC_COUNTRIES;
+  citiesByCountry = CITIES_BY_COUNTRIES;
 
   make: MakeResponse | undefined;
   makesLoaded = false;
@@ -99,25 +102,6 @@ export class CarWizardComponent {
   msgStep6 = () => 'Body types';
   msgStep7 = () => 'Choose models';
   msgStep8 = () => 'Pick years';
-
-  public gccCountries: ReadonlyArray<UICountry> = [
-    { code: 'SA', name: 'Saudi Arabia' },
-    { code: 'AE', name: 'United Arab Emirates' },
-    { code: 'OM', name: 'Oman' },
-    { code: 'QA', name: 'Qatar' },
-    { code: 'BH', name: 'Bahrain' },
-    { code: 'KW', name: 'Kuwait' },
-  ];
-
-
-  private readonly citiesByCountry: Record<CountryCode, string[]> = {
-    SA: ['Riyadh', 'Jeddah', 'Dammam', 'Khobar', 'Medina'],
-    AE: ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman'],
-    OM: ['Muscat', 'Sohar', 'Salalah', 'Nizwa'],
-    QA: ['Doha', 'Al Wakrah', 'Al Rayyan'],
-    BH: ['Manama', 'Muharraq', 'Riffa'],
-    KW: ['Kuwait City', 'Hawalli', 'Salmiya']
-  };
 
   constructor(private fb: FormBuilder) {
     this.stepMake = this.fb.group({ q: [''], makes: [[] as string[]] });
@@ -315,8 +299,6 @@ export class CarWizardComponent {
   }
 
   submit(): void {
-    console.log(this.selectedCities);
-
     if (!this.canNext()) return;
     this.carsSelected.emit({
       role: this.role!,

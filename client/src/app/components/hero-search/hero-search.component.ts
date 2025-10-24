@@ -1,10 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Bubble } from '../../models/bubble';
 import { ChatService } from '../../services/chat.service';
-import { HttpClient } from '@angular/common/http';
-import { Req } from '../../models/chat-model';
+import { Bubble } from '../../models/types';
 
 @Component({
   selector: 'app-hero-search',
@@ -15,8 +13,6 @@ import { Req } from '../../models/chat-model';
 })
 export class HeroSearchComponent {
   private _chatService = inject(ChatService);
-
-  // http = inject(HttpClient);
 
   query = '';
   isListening = false;
