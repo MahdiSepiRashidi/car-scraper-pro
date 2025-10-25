@@ -124,12 +124,12 @@ export class CarWizardComponent {
     this.stepModels.controls['models'].valueChanges.subscribe((arr: string[]) => {
       this.yearsTypeApi = [];
       this.yearsCountApi = {};
-      if (arr && arr.length && this.makesValue.length && this.typesValue.length) {
-        const make = this.makesValue[0];
-        const body = this.typesValue[0];
-        const model = arr[0];
-        if (this.currentStep >= 7) this.getCarYears(make, body, model);
-      }
+      // if (arr && arr.length && this.makesValue.length && this.typesValue.length) {
+      //   const make = this.makesValue[0];
+      //   const body = this.typesValue[0];
+      //   const model = arr[0];
+      //   if (this.currentStep >= 7) this.getCarYears(make, body, model);
+      // }
     });
   }
 
@@ -205,13 +205,10 @@ export class CarWizardComponent {
   }
 
   getCarMakes(): void {
-    this._carService.getCararMakes().subscribe({
+    this._carService.getCararMakes(this.ctx).subscribe({
       next: (res) => {
         if (res) {
           this.make = res;
-
-          console.log(this.make);
-
           this.makesLoaded = true;
         }
         this.makesLoaded = true;
@@ -224,11 +221,9 @@ export class CarWizardComponent {
   }
 
   getCarBodyTypes(makeValue: string): void {
-    this._carService.getCarBodyTypes(makeValue).subscribe({
+    this._carService.getCarBodyTypes(makeValue, this.ctx).subscribe({
       next: (res) => {
         this.bodyTypesApi = res.body_types;
-
-        console.log(this.bodyTypesApi);
       },
       error: (err) => {
         console.error('Error loading body types:', err);
@@ -241,18 +236,18 @@ export class CarWizardComponent {
   }
 
   getCarModels(makeValue: string, bodyTypeValue: string): void {
-    this._carService.getCarModels(makeValue, bodyTypeValue).subscribe({
+    this._carService.getCarModels(makeValue, bodyTypeValue, this.ctx).subscribe({
       next: (res) => {
+        // console.log('[MODELS RESPONSE]', res);
         this.modelsTypeApi = res.models;
-
-        console.log(this.modelsTypeApi);
       }
-    })
+    });
   }
 
   getCarYears(makeValue: string, bodyTypeValue: string, modelValue: string): void {
-    this._carService.getCarYears(makeValue, bodyTypeValue, modelValue).subscribe({
+    this._carService.getCarYears(makeValue, bodyTypeValue, modelValue, this.ctx).subscribe({
       next: (res) => {
+        // console.log('[YEARS RESPONSE]', res);
         this.yearsTypeApi = res?.years ?? [];
         this.computeYearBuckets(this.yearsTypeApi);
         this.stepYears.controls['years'].setValue([]);
@@ -268,6 +263,57 @@ export class CarWizardComponent {
 
   getYearCount(y: string | number): number {
     return this.yearsCountApi[String(y)] ?? 0;
+  }
+
+  private get ctx() {
+    return {
+      role: this.role ?? undefined,
+      country: this.selectedCountryCode ?? undefined,
+      city: this.selectedCities[0] ?? undefined,
+      category: this.category ?? undefined
+    };
+  }
+
+  private handleStepChange(nextStep: number) {
+    this.currentStep = nextStep;
+
+    if (nextStep === 5 && !this.makesLoaded && isPlatformBrowser(this._platformId)) {
+      this.getCarMakes();
+    }
+
+    // if (nextStep === 8 && isPlatformBrowser(this._platformId)) {
+    //   const make = this.makesValue[0];
+    //   const body = this.typesValue[0];
+    //   const model = this.modelsValue[0];
+    //   if (make && body && model) this.getCarYears(make, body, model);
+    // }
+  }
+
+  toggleMakeApi(m: Make): void {
+    this.stepMake.controls['makes'].setValue([m.value]);
+
+    this.stepTypes.controls['types'].setValue([]);
+    this.stepModels.controls['models'].setValue([]);
+    this.stepYears.controls['years'].setValue([]);
+
+    this.getCarBodyTypes(m.value);
+    this.updateAvailableModels(m);
+
+    this.maxUnlocked = Math.max(this.maxUnlocked, 5);
+    this.next();
+  }
+
+  toggleType(t: string) {
+    this.stepTypes.controls['types'].setValue([t]);
+    this.stepModels.controls['models'].setValue([]);
+    this.stepYears.controls['years'].setValue([]);
+
+    const selectedMake = this.makesValue[0];
+    if (selectedMake) {
+      this.getCarModels(selectedMake, t);
+      this.maxUnlocked = Math.max(this.maxUnlocked, 7);
+      this.next();
+    }
   }
 
   get filteredMakes(): Make[] {
@@ -368,19 +414,6 @@ export class CarWizardComponent {
     });
   }
 
-  private handleStepChange(nextStep: number) {
-    this.currentStep = nextStep;
-    if (nextStep === 5 && !this.makesLoaded && isPlatformBrowser(this._platformId)) {
-      this.getCarMakes();
-    }
-    if (nextStep === 8 && isPlatformBrowser(this._platformId)) {
-      const make = this.makesValue[0];
-      const body = this.typesValue[0];
-      const model = this.modelsValue[0];
-      if (make && body && model) this.getCarYears(make, body, model);
-    }
-  }
-
   private computeYearBuckets(list: Year[]): void {
     const byYear = new Map<number, number>();
 
@@ -413,24 +446,15 @@ export class CarWizardComponent {
     return new Date().getFullYear();
   }
 
-  toggleType(t: string) {
-    this.stepTypes.controls['types'].setValue([t]);
-
-    this.stepModels.controls['models'].setValue([]);
-    this.stepYears.controls['years'].setValue([]);
-
-    const selectedMake = this.makesValue[0];
-    if (selectedMake) {
-      this.getCarModels(selectedMake, t);
-      this.maxUnlocked = Math.max(this.maxUnlocked, 7);
-      this.next();
-    }
-  }
-
   toggleModel(m: Model) {
     this.stepModels.controls['models'].setValue([m.value]);
-
     this.stepYears.controls['years'].setValue([]);
+
+    const make = this.makesValue[0];
+    const body = this.typesValue[0];
+    if (make && body && m?.value) {
+      this.getCarYears(make, body, m.value);
+    }
 
     this.maxUnlocked = Math.max(this.maxUnlocked, 8);
     this.next();
@@ -438,20 +462,6 @@ export class CarWizardComponent {
 
   toggleYear(y: string | number) {
     this.stepYears.controls['years'].setValue([y]);
-  }
-
-  toggleMakeApi(m: Make): void {
-    this.stepMake.controls['makes'].setValue([m.value]);
-
-    this.stepTypes.controls['types'].setValue([]);
-    this.stepModels.controls['models'].setValue([]);
-    this.stepYears.controls['years'].setValue([]);
-
-    this.getCarBodyTypes(m.value);
-    this.updateAvailableModels(m);
-
-    this.maxUnlocked = Math.max(this.maxUnlocked, 5);
-    this.next();
   }
 
   confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
