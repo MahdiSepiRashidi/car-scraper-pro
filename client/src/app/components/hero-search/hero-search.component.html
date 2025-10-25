@@ -15,9 +15,9 @@
                 </div>
 
                 <textarea #q [(ngModel)]="query" name="q" class="input multi" rows="3" (keydown)="onKeyDown($event)"
-                    [placeholder]="isListening ? 'Listening… speak now' : 'Ask BoomDeal...'"
+                    (focus)="onFocus()" (blur)="onBlur()"
+                    [placeholder]="isListening ? 'Listening… speak now' : animatedPlaceholder"
                     aria-label="Ask BoomDeal"></textarea>
-
 
                 <button type="button" class="icon-btn mic" [class.listening]="isListening" (click)="toggleMic($event)">
                     <img src="assets/images/icon-microphone.png" alt="" />
