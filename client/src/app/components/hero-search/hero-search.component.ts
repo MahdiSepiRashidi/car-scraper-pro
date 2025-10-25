@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, ElementRef, HostListener, inject, NgZone, OnInit, PLATFORM_ID, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../services/chat.service';
 import { Bubble } from '../../models/types';
@@ -11,8 +11,10 @@ import { Bubble } from '../../models/types';
   templateUrl: './hero-search.component.html',
   styleUrls: ['./hero-search.component.scss'],
 })
-export class HeroSearchComponent {
+export class HeroSearchComponent implements OnInit {
   private _chatService = inject(ChatService);
+  private _platformId = inject(PLATFORM_ID);
+  private _zone = inject(NgZone);
 
   query = '';
   isListening = false;
@@ -21,8 +23,19 @@ export class HeroSearchComponent {
   loading = signal<boolean>(false);
   history = signal<Bubble[]>([]);
 
+  isMobile = false;
+
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
+
+  @HostListener('window:resize')
+  onResize() {
+    this.safeUpdateIsMobile();
+  }
+
+  ngOnInit(): void {
+    this.safeUpdateIsMobile();
+  }
 
   focusSearch() {
     if (this.qInput?.nativeElement) {
@@ -38,13 +51,19 @@ export class HeroSearchComponent {
   }
 
   onSubmit() {
-    console.log('on submit ok');
-
     const q = this.query?.trim();
     if (!q || this.loading()) return;
     this.pushUser(q);
     this.query = '';
     this.callApi(q);
+  }
+
+  private safeUpdateIsMobile() {
+    if (!isPlatformBrowser(this._platformId)) return;
+    this._zone.runOutsideAngular(() => {
+      const isNowMobile = window.matchMedia('(max-width: 640px)').matches;
+      this._zone.run(() => (this.isMobile = isNowMobile));
+    });
   }
 
   private scrollToBottom(): void {

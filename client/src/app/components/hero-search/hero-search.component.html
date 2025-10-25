@@ -5,8 +5,6 @@
             while you save time, money, and energy.
         </h1>
 
-        <div class="status">Ready when you are.</div>
-
         <form class="ai-search" role="search" (ngSubmit)="onSubmit()">
             <div class="bar" [class.listening]="isListening" tabindex="0" (click)="focusSearch()"
                 (keydown.enter)="focusSearch()" aria-label="Ask BoomDeal">
@@ -15,9 +13,14 @@
                 </div>
 
                 <textarea #q [(ngModel)]="query" name="q" class="input multi" rows="3" (keydown)="onKeyDown($event)"
-                    [placeholder]="isListening ? 'Listening… speak now' : 'Ask BoomDeal...'"
-                    aria-label="Ask BoomDeal"></textarea>
-
+                    [placeholder]="
+                        isListening
+                        ? 'Listening… speak now'
+                        : (isMobile
+                            ? 'Ready when you are'
+                            : '✨ Ask me anything about deals and offers! Ready when you are. ')
+                        " aria-label="Ask BoomDeal">
+                </textarea>
 
                 <button type="button" class="icon-btn mic" [class.listening]="isListening" (click)="toggleMic($event)">
                     <img src="assets/images/icon-microphone.png" alt="" />
@@ -76,13 +79,6 @@
                         </div>
                     </div>
                     }
-                </div>
-            </div>
-            }
-            @else {
-            <div class="intro-section">
-                <div class="intro-box">
-                    <p class="intro-text">✨ Ask me anything about deals and offers!</p>
                 </div>
             </div>
             }
