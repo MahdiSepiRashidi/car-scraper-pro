@@ -2,6 +2,8 @@ $ink: #0d2433;
 $muted: #6b7280;
 $brand: #0ea5e9;
 $ring: 0 0 0 4px rgba(14, 165, 233, .25);
+$barH: 84px;
+$barGap: 12px;
 
 .hero {
     background: linear-gradient(180deg, #f0fbff 0%, #ffffff 42%);
@@ -38,6 +40,9 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
     .ai-search {
         padding: 0 8px;
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 12px;
 
         .bar {
             display: grid;
@@ -50,6 +55,10 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
             border-radius: 16px;
             padding: 10px 12px;
             box-shadow: 0 0 0 3px rgba(14, 164, 233, 0.158);
+
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
 
             cursor: text;
 
@@ -824,6 +833,6 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
 @media (max-width: 480px) {
     .result-cards {
-        grid-template-columns: 1fr; 
+        grid-template-columns: 1fr;
     }
 }
