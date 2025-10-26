@@ -38,6 +38,7 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
     .ai-search {
         padding: 0 8px;
+        margin-top: 2rem;
 
         .bar {
             display: grid;
@@ -465,4 +466,8 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+.bar[aria-busy="true"] .input::placeholder {
+    color: #9aa6b2aa;
 }

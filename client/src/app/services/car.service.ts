@@ -33,37 +33,77 @@ export class CarService {
       }));
   }
 
-  getCararMakes(): Observable<MakeResponse> {
-    return this._http.get<MakeResponse>(this._apiUrl + 'wizard/makes');
+  private buildContextParams(ctx?: {
+    role?: string;
+    country?: string;
+    city?: string;
+    category?: string;
+  }): HttpParams {
+    let p = new HttpParams();
+    if (!ctx) return p;
+    if (ctx.role) p = p.set('role', ctx.role);
+    if (ctx.country) p = p.set('country', ctx.country);
+    if (ctx.city) p = p.set('city', ctx.city);
+    if (ctx.category) p = p.set('category', ctx.category);
+    return p;
   }
 
-  getCarBodyTypes(make: string): Observable<BodyTypeResponse> {
-    const queryParams = new HttpParams().set('car_make', make);
-
-    return this._http.get<BodyTypeResponse>(this._apiUrl + 'wizard/body-types', {
-      params: queryParams
-    })
+  getCararMakes(ctx: { role?: string; country?: string; city?: string; category?: string }): Observable<MakeResponse> {
+    const params = this.buildContextParams(ctx);
+    return this._http.get<MakeResponse>(this._apiUrl + 'wizard/makes', { params });
   }
 
-  getCarModels(make: string, bodyType: string): Observable<ModelResponse> {
-    const queryParams = new HttpParams()
-      .set('car_make', make)
-      .set('body_type', bodyType)
+  getCarBodyTypes(
+    make: string,
+    ctx?: { role?: string; country?: string; city?: string; category?: string }
+  ): Observable<BodyTypeResponse> {
+    const base = { car_make: make };
+    const context = {
+      ...(ctx?.role ? { role: ctx.role } : {}),
+      ...(ctx?.country ? { country: ctx.country } : {}),
+      ...(ctx?.city ? { city: ctx.city } : {}),
+      ...(ctx?.category ? { category: ctx.category } : {}),
+    };
 
-    return this._http.get<ModelResponse>(this._apiUrl + 'wizard/models', {
-      params: queryParams
-    })
+    const params = new HttpParams({ fromObject: { ...base, ...context } });
+    return this._http.get<BodyTypeResponse>(this._apiUrl + 'wizard/body-types', { params });
   }
 
-  getCarYears(make: string, bodyType: string, model: string): Observable<YearResponse> {
-    const queryParams = new HttpParams()
-      .set('car_make', make)
-      .set('body_type', bodyType)
-      .set('model', model)
+  getCarModels(
+    make: string,
+    bodyType: string,
+    ctx?: { role?: string; country?: string; city?: string; category?: string }
+  ): Observable<ModelResponse> {
+    const base = { car_make: make, body_type: bodyType };
+    const context = {
+      ...(ctx?.role ? { role: ctx.role } : {}),
+      ...(ctx?.country ? { country: ctx.country } : {}),
+      ...(ctx?.city ? { city: ctx.city } : {}),
+      ...(ctx?.category ? { category: ctx.category } : {}),
+    };
 
-    return this._http.get<YearResponse>(this._apiUrl + 'wizard/years', {
-      params: queryParams
-    })
+    const params = new HttpParams({ fromObject: { ...base, ...context } });
+    // console.log('[GET models] params =>', params.toString());
+    return this._http.get<ModelResponse>(this._apiUrl + 'wizard/models', { params });
+  }
+
+  getCarYears(
+    make: string,
+    bodyType: string,
+    model: string,
+    ctx?: { role?: string; country?: string; city?: string; category?: string }
+  ): Observable<YearResponse> {
+    const base = { car_make: make, body_type: bodyType, model };
+    const context = {
+      ...(ctx?.role ? { role: ctx.role } : {}),
+      ...(ctx?.country ? { country: ctx.country } : {}),
+      ...(ctx?.city ? { city: ctx.city } : {}),
+      ...(ctx?.category ? { category: ctx.category } : {}),
+    };
+
+    const params = new HttpParams({ fromObject: { ...base, ...context } });
+    // console.log('[GET years] params =>', params.toString());
+    return this._http.get<YearResponse>(this._apiUrl + 'wizard/years', { params });
   }
 
   setCurrentData(data: AnalysisResponse): void {
