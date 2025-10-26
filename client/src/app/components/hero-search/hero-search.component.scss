@@ -833,3 +833,87 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         grid-template-columns: 1fr;
     }
 }
+
+.ai-search .bar.loading {
+    border-color: rgba(14, 165, 233, .55);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, .16);
+    animation: barPulse 1400ms ease-in-out infinite;
+}
+
+@keyframes barPulse {
+    0% {
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, .16);
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px rgba(14, 165, 233, .10);
+    }
+
+    100% {
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, .16);
+    }
+}
+
+.spinner-mini {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(5, 129, 189, .25);
+    border-top-color: #0581bd;
+    animation: spinMini .7s linear infinite;
+    display: inline-block;
+}
+
+@keyframes spinMini {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.typing-dots.inbar {
+    position: absolute;
+    right: 64px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    pointer-events: none;
+    opacity: .95;
+}
+
+.typing-dots.inbar span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #6b7280;
+    animation: chatDot 1s ease-in-out infinite;
+    opacity: .85;
+}
+
+.typing-dots.inbar span:nth-child(2) {
+    animation-delay: .12s;
+}
+
+.typing-dots.inbar span:nth-child(3) {
+    animation-delay: .24s;
+}
+
+@keyframes chatDot {
+
+    0%,
+    80%,
+    100% {
+        transform: translateY(0);
+        opacity: .6;
+    }
+
+    40% {
+        transform: translateY(-4px);
+        opacity: 1;
+    }
+}
+
+.bar[aria-busy="true"] .input::placeholder {
+    color: #9aa6b2aa;
+}
