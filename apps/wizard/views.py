@@ -197,5 +197,5 @@ class WizardViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=["get"], url_path="cities")
     def cities(self, request):
-        qs = Car.objects.values_list("location", flat=True).distinct().order_by("city")
-        return Response({"cities": qs})
+        qs = Car.objects.values_list("location", flat=True).distinct().order_by("location")
+        return Response({"cities": list(qs)})
