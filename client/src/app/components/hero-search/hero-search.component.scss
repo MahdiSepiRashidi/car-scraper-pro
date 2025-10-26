@@ -222,35 +222,40 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
                 .avatar-wrapper {
                     flex-shrink: 0;
-                    width: 2.5rem;
-                    height: 2.5rem;
+                    width: 3rem;
+                    height: 3rem;
                     border-radius: 9999px;
-                    background-color: #06b6d4;
+                    background-color: white;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    color: white;
-                    font-weight: 600;
-                    font-size: 0.875rem;
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.247);
                 }
 
-                .avatar-text {
-                    text-transform: uppercase;
+                .avatar-icon {
+                    height: 2rem;
+                    width: 2rem;
+                    margin-left: 5px;
+                    margin-bottom: 3px;
                 }
 
-                .user-avatar {
+                .user-icon {
                     flex-shrink: 0;
-                    width: 2.5rem;
-                    height: 2.5rem;
+                    width: 3rem;
+                    height: 3rem;
                     border-radius: 9999px;
-                    background: linear-gradient(to bottom right, #22d3ee, #3b82f6);
+                    background-color: white;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    color: white;
-                    font-weight: 600;
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.247);
+
+                    img {
+                        height: 3rem;
+                        width: 3rem;
+                        border-radius: 50%;
+                        margin-right: 5px;
+                    }
                 }
 
                 .message-bubble {
