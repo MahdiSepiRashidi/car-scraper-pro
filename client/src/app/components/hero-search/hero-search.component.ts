@@ -1,5 +1,5 @@
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, HostListener, inject, NgZone, OnInit, PLATFORM_ID, signal, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../services/chat.service';
 import { Bubble } from '../../models/types';
@@ -11,7 +11,7 @@ import { Bubble } from '../../models/types';
   templateUrl: './hero-search.component.html',
   styleUrls: ['./hero-search.component.scss'],
 })
-export class HeroSearchComponent implements OnInit {
+export class HeroSearchComponent implements OnInit, OnDestroy {
   private _chatService = inject(ChatService);
   private _platformId = inject(PLATFORM_ID);
   private _zone = inject(NgZone);
@@ -28,13 +28,21 @@ export class HeroSearchComponent implements OnInit {
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
 
-  @HostListener('window:resize')
-  onResize() {
-    this.safeUpdateIsMobile();
-  }
+  animatedPlaceholder = '';
+  private typeText = 'Ask BoomDeal...';
+  private typingTimer?: number;
+  private typingIndex = 0;
+  private deleting = false;
+  private typingDelay = 90;
+  private pauseDelay = 1000;
+  private isFocused = false;
 
   ngOnInit(): void {
-    this.safeUpdateIsMobile();
+    this.startTypingLoop();
+  }
+
+  ngOnDestroy(): void {
+    this.stopTypingLoop();
   }
 
   focusSearch() {
@@ -111,6 +119,59 @@ export class HeroSearchComponent implements OnInit {
       e.preventDefault();
       this.onSubmit();
     }
+  }
+
+  private startTypingLoop(): void {
+    this.stopTypingLoop();
+
+    const tick = () => {
+      if (this.isFocused || (this.query?.length ?? 0) > 0 || this.isListening) {
+        this.animatedPlaceholder = '';
+        this.typingTimer = window.setTimeout(tick, this.typingDelay);
+        return;
+      }
+
+      if (!this.deleting) {
+        this.typingIndex = Math.min(this.typingIndex + 1, this.typeText.length);
+        this.animatedPlaceholder = this.typeText.slice(0, this.typingIndex);
+
+        if (this.typingIndex === this.typeText.length) {
+          this.deleting = true;
+          this.typingTimer = window.setTimeout(tick, this.pauseDelay);
+          return;
+        }
+      } else {
+        this.typingIndex = Math.max(this.typingIndex - 1, 0);
+        this.animatedPlaceholder = this.typeText.slice(0, this.typingIndex);
+
+        if (this.typingIndex === 0) {
+          this.deleting = false;
+          this.typingTimer = window.setTimeout(tick, this.pauseDelay);
+          return;
+        }
+      }
+
+      this.typingTimer = window.setTimeout(tick, this.typingDelay);
+    };
+
+    this.typingTimer = window.setTimeout(tick, 300);
+  }
+
+  private stopTypingLoop(): void {
+    if (this.typingTimer) {
+      window.clearTimeout(this.typingTimer);
+      this.typingTimer = undefined;
+    }
+  }
+
+  onFocus(): void {
+    this.isFocused = true;
+    this.animatedPlaceholder = '';
+  }
+
+  onBlur(): void {
+    this.isFocused = false;
+    this.startTypingLoop();
   }
 
   micOffIcon = `
