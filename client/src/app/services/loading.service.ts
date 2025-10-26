@@ -1,21 +1,24 @@
+// loading.service.ts
 import { inject, Injectable } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class LoadingService {
-  private _spinnerService = inject(NgxSpinnerService);
+  private _spinner = inject(NgxSpinnerService);
 
-  loading() {
-    this._spinnerService.show(undefined, {
+  showGlobal() {
+    this._spinner.show('global', {
       type: 'ball-atom',
-      bdColor: 'rgba(0, 0, 0, 0.8)',
-      color: '#fff'
+      bdColor: 'rgba(255, 255, 255, 0.4)',
+      color: '#0ea5e9',
+      fullScreen: true
     });
   }
 
-  idle() {
-    this._spinnerService.hide();
+  hideGlobal() {
+    this._spinner.hide('global');
   }
+
+  loading() { this.showGlobal(); }
+  idle() { this.hideGlobal(); }
 }

@@ -8,8 +8,8 @@
         <div class="status">Ready when you are.</div>
 
         <form class="ai-search" role="search" (ngSubmit)="onSubmit()">
-            <div class="bar" [class.listening]="isListening" tabindex="0" (click)="focusSearch()"
-                (keydown.enter)="focusSearch()" aria-label="Ask BoomDeal">
+            <div class="bar" [class.loading]="loading()" [attr.aria-busy]="loading()" [class.listening]="isListening"
+                tabindex="0" (click)="focusSearch()" (keydown.enter)="focusSearch()" aria-label="Ask BoomDeal">
                 <div class="left">
                     <img class="avatar" src="assets/images/icon-ai-hero-search.png" alt="AI Agent" />
                 </div>
@@ -24,8 +24,18 @@
                 </button>
 
                 <button type="submit" class="icon-btn go" aria-label="Go" [disabled]="loading()">
+                    @if (!loading()) {
                     <span class="arrow">➜</span>
+                    } @else {
+                    <span class="spinner-mini" aria-hidden="true"></span>
+                    }
                 </button>
+
+                @if (loading()) {
+                <div class="typing-dots inbar" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+                }
             </div>
 
             <!-- chat area -->
