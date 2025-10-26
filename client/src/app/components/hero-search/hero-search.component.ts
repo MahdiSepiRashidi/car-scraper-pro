@@ -13,6 +13,8 @@ import { Bubble } from '../../models/types';
 })
 export class HeroSearchComponent implements OnInit, OnDestroy {
   private _chatService = inject(ChatService);
+  private _platformId = inject(PLATFORM_ID);
+  private _zone = inject(NgZone);
 
   query = '';
   isListening = false;
@@ -20,6 +22,8 @@ export class HeroSearchComponent implements OnInit, OnDestroy {
   input = signal<string>('');
   loading = signal<boolean>(false);
   history = signal<Bubble[]>([]);
+
+  isMobile = false;
 
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
@@ -55,13 +59,19 @@ export class HeroSearchComponent implements OnInit, OnDestroy {
   }
 
   onSubmit() {
-    console.log('on submit ok');
-
     const q = this.query?.trim();
     if (!q || this.loading()) return;
     this.pushUser(q);
     this.query = '';
     this.callApi(q);
+  }
+
+  private safeUpdateIsMobile() {
+    if (!isPlatformBrowser(this._platformId)) return;
+    this._zone.runOutsideAngular(() => {
+      const isNowMobile = window.matchMedia('(max-width: 640px)').matches;
+      this._zone.run(() => (this.isMobile = isNowMobile));
+    });
   }
 
   private scrollToBottom(): void {
