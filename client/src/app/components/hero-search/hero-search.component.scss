@@ -25,6 +25,10 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         padding: 0 8px;
         margin-top: 2rem;
 
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 14px;
+
         .bar {
             display: grid;
             grid-template-columns: auto 1fr auto auto;
@@ -196,7 +200,7 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         }
 
         .my-box {
-            margin-top: 1rem;
+            margin-top: 0;
             background-color: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(4px);
             border-radius: 1.25rem;
@@ -309,6 +313,7 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         .ai-search .bar {
             border-radius: 14px;
             padding: 8px 10px;
+            gap: 10px;
 
             .left {
                 width: 100px;
