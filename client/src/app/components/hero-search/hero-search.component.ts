@@ -1,8 +1,8 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-  Component, ElementRef, HostListener, NgZone, OnInit, PLATFORM_ID,
+  Component, ElementRef, HostListener, NgZone, PLATFORM_ID,
   ViewChild, DestroyRef, inject, AfterViewInit, ChangeDetectionStrategy,
-  signal
+  ChangeDetectorRef, signal, OnDestroy
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,11 +17,14 @@ import { Bubble } from '../../models/types';
   styleUrls: ['./hero-search.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HeroSearchComponent implements AfterViewInit {
+export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   private readonly _chatService = inject(ChatService);
   private readonly _platformId = inject(PLATFORM_ID);
   private readonly _zone = inject(NgZone);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly MOBILE_TEXT = 'Ready when you are';
+  private readonly DESKTOP_TEXT = '✨ Ask me anything about deals and offers! Ready when you are. ';
 
   query = '';
   isListening = false;
@@ -33,19 +36,37 @@ export class HeroSearchComponent implements AfterViewInit {
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
 
+  animatedPlaceholder = '';
+  private typingTimer?: number;
+  private typingIndex = 0;
+  private deleting = false;
+  private typingDelay = 90;
+  private pauseDelay = 1000;
+  private isFocused = false;
+  private typeText = this.DESKTOP_TEXT;
+
   @HostListener('window:resize')
-  onResize() { this.safeUpdateIsMobile(); }
+  onResize() {
+    this.safeUpdateIsMobile();
+    this.setTypeTextForViewport();
+  }
 
   ngAfterViewInit(): void {
     this.safeUpdateIsMobile();
+    this.setTypeTextForViewport();
+    if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
+  }
+
+  ngOnDestroy(): void {
+    this.stopTypingLoop();
   }
 
   get placeholderText(): string {
-    return this.isListening
-      ? 'Listening… speak now'
-      : (this.isMobile
-        ? 'Ready when you are'
-        : '✨ Ask me anything about deals and offers! Ready when you are. ');
+    if (this.isListening) return 'Listening… speak now';
+    if (!this.isFocused && !this.query && this.animatedPlaceholder) return this.animatedPlaceholder;
+    return this.isMobile
+      ? 'Ready when you are'
+      : '✨ Ask me anything about deals and offers! Ready when you are. ';
   }
 
   focusSearch() {
@@ -113,4 +134,92 @@ export class HeroSearchComponent implements AfterViewInit {
       this.onSubmit();
     }
   }
+
+  private setTypeTextForViewport(): void {
+    const newText = this.isMobile ? this.MOBILE_TEXT : this.DESKTOP_TEXT;
+    if (this.typeText === newText) return;
+
+    this.typeText = newText;
+    this.typingIndex = 0;
+    this.deleting = false;
+    this.animatedPlaceholder = '';
+
+    if (!this.isFocused && !(this.query?.length > 0) && !this.isListening && isPlatformBrowser(this._platformId)) {
+      this.stopTypingLoop();
+      this.startTypingLoop();
+    }
+    this.cdr.markForCheck();
+  }
+
+  private startTypingLoop(): void {
+    this.stopTypingLoop();
+
+    const tick = () => {
+      if (this.isFocused || (this.query?.length ?? 0) > 0 || this.isListening) {
+        this.animatedPlaceholder = '';
+        this.typingTimer = window.setTimeout(tick, this.typingDelay);
+        this.cdr.markForCheck();
+        return;
+      }
+
+      if (!this.deleting) {
+        this.typingIndex = Math.min(this.typingIndex + 1, this.typeText.length);
+        this.animatedPlaceholder = this.typeText.slice(0, this.typingIndex);
+
+        if (this.typingIndex === this.typeText.length) {
+          this.deleting = true;
+          this.typingTimer = window.setTimeout(tick, this.pauseDelay);
+          this.cdr.markForCheck();
+          return;
+        }
+      } else {
+        this.typingIndex = Math.max(this.typingIndex - 1, 0);
+        this.animatedPlaceholder = this.typeText.slice(0, this.typingIndex);
+
+        if (this.typingIndex === 0) {
+          this.deleting = false;
+          this.typingTimer = window.setTimeout(tick, this.pauseDelay);
+          this.cdr.markForCheck();
+          return;
+        }
+      }
+
+      this.typingTimer = window.setTimeout(tick, this.typingDelay);
+      this.cdr.markForCheck();
+    };
+
+    this.typingTimer = window.setTimeout(tick, 300);
+  }
+
+  private stopTypingLoop(): void {
+    if (this.typingTimer) {
+      window.clearTimeout(this.typingTimer);
+      this.typingTimer = undefined;
+    }
+  }
+
+  onFocus(): void {
+    this.isFocused = true;
+    this.animatedPlaceholder = '';
+    this.cdr.markForCheck();
+  }
+
+  onBlur(): void {
+    this.isFocused = false;
+    if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
+  }
+
+  micOffIcon = `
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="8" y="3" width="8" height="12" rx="4"></rect>
+      <path d="M12 19v2"></path>
+      <path d="M5 12a7 7 0 0 0 14 0"></path>
+    </svg>`;
+  micOnIcon = `
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="8" y="3" width="8" height="12" rx="4"></rect>
+      <path d="M12 19v2"></path>
+      <path d="M5 12a7 7 0 0 0 14 0" stroke-linecap="round"></path>
+      <circle cx="19" cy="5" r="2.4" fill="currentColor"></circle>
+    </svg>`;
 }

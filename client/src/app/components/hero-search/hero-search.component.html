@@ -13,7 +13,8 @@
                 </div>
 
                 <textarea #q [(ngModel)]="query" name="q" class="input multi" rows="3" (keydown)="onKeyDown($event)"
-                    [attr.placeholder]="placeholderText" aria-label="Ask BoomDeal"></textarea>
+                    (focus)="onFocus()" (blur)="onBlur()" [placeholder]="placeholderText"
+                    aria-label="Ask BoomDeal"></textarea>
 
                 <button type="button" class="icon-btn mic" [class.listening]="isListening" (click)="toggleMic($event)">
                     <img src="assets/images/icon-microphone.png" alt="" />
@@ -24,7 +25,6 @@
                 </button>
             </div>
 
-            <!-- chat area -->
             @if (history().length > 0) {
             <div class="my-box">
                 <div class="scroll-box" #historyEl>
@@ -76,6 +76,5 @@
             </div>
             }
         </form>
-
     </div>
 </section>
