@@ -579,8 +579,9 @@ class BaseScraper(ABC):
         cleaned_data = {}
 
         # Clean text fields
+        # body_type removed - now determined from dictionary based on brand+model
         text_fields = ['title', 'description', 'brand', 'model', 'color', 'fuel_type',
-                       'transmission', 'condition', 'location', 'seller_name', "body_type"]
+                       'transmission', 'condition', 'location', 'seller_name']
 
         for field in text_fields:
             if field in car_data and car_data[field]:
@@ -596,9 +597,10 @@ class BaseScraper(ABC):
                 except (ValueError, TypeError):
                     self.logger.warning(f"Invalid {field}: {car_data[field]}")
 
-        # Copy other fields as-isbase_scra
+        # Copy other fields as-is
+        # body_type removed - now determined from dictionary based on brand+model
         copy_fields = ['currency', 'phone_number', 'images', 'main_image',
-                       'listing_url', 'external_id', 'scraped_at', 'platform', "body_type"]
+                       'listing_url', 'external_id', 'scraped_at', 'platform']
 
         for field in copy_fields:
             if field in car_data:

@@ -83,7 +83,7 @@ class DubizzleFieldMapper(BaseFieldMapper):
             'transmission': ['transmission', 'gearbox', 'gear_type'],
             'engine_size': ['engine_size', 'engine_capacity', 'displacement'],
             'color': ['color', 'exterior_color', 'paint_color'],
-            'body_type': ['body_type', 'car_type', 'vehicle_type'],
+            # body_type removed - now determined from dictionary based on brand+model
 
             # Contact and location
             'phone_number': ['phone', 'phone_number', 'contact', 'mobile'],

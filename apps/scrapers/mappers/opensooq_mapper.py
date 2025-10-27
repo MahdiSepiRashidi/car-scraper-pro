@@ -97,7 +97,7 @@ class OpenSooqFieldMapper(BaseFieldMapper):
             'fuel_type': ['fuel_type', 'fuel', 'نوع الوقود'],
             'transmission': ['transmission', 'gearbox', 'ناقل الحركة'],
             'color': ['color', 'exterior_color', 'اللون'],
-            'body_type': ['body_type', 'car_type', 'نوع السيارة'],
+            # body_type removed - now determined from dictionary based on brand+model
             'engine_size': ['engine_size', 'engine_capacity', 'حجم المحرك'],
 
             # Contact information
