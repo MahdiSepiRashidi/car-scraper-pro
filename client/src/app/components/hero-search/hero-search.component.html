@@ -41,8 +41,8 @@
                     @for (b of history(); track $index) {
                     <div class="message" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
                         @if (b.role === 'agent') {
-                        <div class="avatar-wrapper">
-                            <span class="avatar-text">BA</span>
+                        <div class="avatar-icon">
+                            <img src="assets/images/icon-ai-hero-search.png" alt="">
                         </div>
                         }
 
@@ -67,7 +67,9 @@
                         </div>
 
                         @if (b.role === 'user') {
-                        <div class="user-avatar">U</div>
+                        <div class="user-icon">
+                            <img src="assets/images/user-icon.png" alt="">
+                        </div>
                         }
                     </div>
                     }
@@ -75,7 +77,9 @@
                     @if (loading()) {
                     <div class="message agent">
                         <div class="avatar-wrapper">
-                            <span class="avatar-text">BA</span>
+                            <div class="avatar-icon">
+                                <img src="assets/images/icon-ai-hero-search.png" alt="">
+                            </div>
                         </div>
                         <div class="message-bubble agent">
                             <p class="message-text">Thinking...</p>
