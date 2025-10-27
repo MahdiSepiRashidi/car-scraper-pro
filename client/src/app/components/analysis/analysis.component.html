@@ -196,7 +196,7 @@
                                         <img class="icon" src="assets/images/icon-phone.png" alt="">
                                         Call
                                     </a>
-                                    <a class="btn details" href="{{d.url}}">
+                                    <a class="btn details" [href]="d.url" rel="noopener noreferrer" target="_blank">
                                         <img class="icon-details" src="assets/images/icon-details.png" alt="">
                                         More Details
                                     </a>
@@ -218,7 +218,7 @@
                                 alt="">
                         </button>
 
-                           <span class="page-info">
+                        <span class="page-info">
                             {{ (page - 1) * pageSize + 1 }}–{{ Math.min(page * pageSize, analysisData?.cars?.length!)
                             }}
                             of {{ analysisData?.cars?.length }}
