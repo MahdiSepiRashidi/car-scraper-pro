@@ -37,7 +37,8 @@ package-lock.json
 *.local
 
 # --- Backups ---
-backups/
-*.dump
-*.sql
-*backup*.json
+backups/*.json
+backups/*.dump
+backups/*.sql
+# Allow compressed backups
+!backups/*.gz
