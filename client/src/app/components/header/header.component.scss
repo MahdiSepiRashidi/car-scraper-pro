@@ -4,6 +4,10 @@
 }
 
 :root {
+    --header-h: 80px;
+}
+
+:root {
     --brand: #0ea5e9;
     --text: #1f2937;
     --muted: #6b7280;
@@ -34,13 +38,14 @@
 }
 
 .header {
-    position: sticky;
+    position: fixed;
     top: 0;
     left: 0;
     right: 0;
     z-index: 1000;
 
-    height: var(--site-header-h);
+    height: var(--header-h);
+    width: 100%;
 
     backdrop-filter: blur(8px) saturate(120%);
     background: color-mix(in oklab, #fff 70%, transparent);
@@ -67,7 +72,7 @@
     }
 
     .brand {
-        height: calc(var(--site-header-h) - 5px);
+        height: calc(var(--header-h) - 5px);
         display: flex;
         gap: 10px;
         text-decoration: none;
@@ -96,7 +101,7 @@
         position: fixed;
         inset-inline: 0;
 
-        top: calc(var(--header-h, var(--site-header-h, 64px)));
+        top: var(--header-h);
         z-index: 1001;
         background: #fff;
         border-top: 1px solid rgba(13, 36, 51, .06);
@@ -326,7 +331,7 @@
     .backdrop {
         position: fixed;
         inset: 0;
-        top: calc(var(--header-h, var(--site-header-h, 64px)));
+        top: var(--header-h);
         background: rgba(0, 0, 0, .25);
         border: 0;
         z-index: 900;
