@@ -1,5 +1,4 @@
 /* You can add global styles to this file, and also import other style files */
-
 :root {
     --bg: #f4fbfd;
     --ink: #0d2433;
@@ -23,8 +22,8 @@ body {
     scrollbar-gutter: stable both-edges;
 }
 
-body.lock {
-    overflow: hidden;
+.hide-vertical-scroll {
+    overflow-y: hidden !important;
 }
 
 body {
@@ -51,4 +50,64 @@ body {
 body {
     margin: 0;
     font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+
+.ngx-spinner .ball-atom,
+.ball-atom {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: inline-block;
+}
+
+.ball-atom>div {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    margin: -4px;
+    border-radius: 50%;
+    background: currentColor;
+    transform-origin: 16px 0;
+    animation: ball-atom-orbit 1.05s linear infinite;
+    opacity: .9;
+}
+
+.ball-atom>div:nth-child(1) {
+    transform: rotate(0deg) translate(16px);
+    animation-delay: 0s;
+}
+
+.ball-atom>div:nth-child(2) {
+    transform: rotate(120deg) translate(16px);
+    animation-delay: .12s;
+}
+
+.ball-atom>div:nth-child(3) {
+    transform: rotate(240deg) translate(16px);
+    animation-delay: .24s;
+}
+
+.ball-atom>div:nth-child(4) {
+    width: 10px;
+    height: 10px;
+    margin: -5px;
+    transform: none;
+    animation: none;
+    opacity: 1;
+}
+
+@keyframes ball-atom-orbit {
+    0% {
+        transform: rotate(0deg) translate(16px);
+    }
+
+    50% {
+        transform: rotate(180deg) translate(16px);
+    }
+
+    100% {
+        transform: rotate(360deg) translate(16px);
+    }
 }
