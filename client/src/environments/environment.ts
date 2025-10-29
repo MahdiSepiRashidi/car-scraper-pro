@@ -1,4 +1,5 @@
 export const environment = {
-    apiUrl: '/api/',
     production: true,
+    apiUrl: 'https://boomdeal.net/api',
+    photoUrl: 'https://boomdeal.net/api',
 };

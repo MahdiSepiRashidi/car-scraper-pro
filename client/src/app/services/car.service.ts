@@ -1,44 +1,34 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { AnalysisResponse, CarResponse, CarSearchResponse } from '../models/car-response-model';
+import { AnalysisResponse } from '../models/car-response-model';
 import { environment } from '../../environments/environment';
 import { CarSearchRequest } from '../models/helpers/car-request';
 import { BodyCleaner } from '../utils/body-cleaner';
 import { isPlatformBrowser } from '@angular/common';
-import { CarMake } from '../models/car.model';
-import { BodyTypeResponse, Make, MakeResponse, ModelResponse, YearResponse } from '../models/car-data.model';
+import { BodyTypeResponse, MakeResponse, ModelResponse, YearResponse } from '../models/car-data.model';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class CarService {
   private _http = inject(HttpClient);
-  private readonly _baseApiUr = environment.apiUrl + 'landing/';
-  private readonly _apiUrl = 'https://www.boomdeal.net/api/' + 'landing/'
   private _platformId = inject(PLATFORM_ID);
+
+  private readonly _baseApiUrl = environment.apiUrl.endsWith('/')
+    ? environment.apiUrl + 'landing/'
+    : environment.apiUrl + '/landing/';
 
   dataSig = signal<AnalysisResponse | null>(null);
 
   getCars(category: string, carParams: CarSearchRequest): Observable<AnalysisResponse | null> {
     const request = this.getBody(category, carParams);
-
-    return this._http.post<AnalysisResponse>(this._apiUrl + 'search-analysis', request)
+    return this._http.post<AnalysisResponse>(this._baseApiUrl + 'search-analysis', request)
       .pipe(map(res => {
-        if (res) {
-          this.setCurrentData(res);
-        }
-
+        if (res) this.setCurrentData(res);
         return null;
       }));
   }
 
-  private buildContextParams(ctx?: {
-    role?: string;
-    country?: string;
-    city?: string;
-    category?: string;
-  }): HttpParams {
+  private buildContextParams(ctx?: { role?: string; country?: string; city?: string; category?: string }): HttpParams {
     let p = new HttpParams();
     if (!ctx) return p;
     if (ctx.role) p = p.set('role', ctx.role);
@@ -50,13 +40,10 @@ export class CarService {
 
   getCararMakes(ctx: { role?: string; country?: string; city?: string; category?: string }): Observable<MakeResponse> {
     const params = this.buildContextParams(ctx);
-    return this._http.get<MakeResponse>(this._apiUrl + 'wizard/makes', { params });
+    return this._http.get<MakeResponse>(this._baseApiUrl + 'wizard/makes', { params });
   }
 
-  getCarBodyTypes(
-    make: string,
-    ctx?: { role?: string; country?: string; city?: string; category?: string }
-  ): Observable<BodyTypeResponse> {
+  getCarBodyTypes(make: string, ctx?: { role?: string; country?: string; city?: string; category?: string }): Observable<BodyTypeResponse> {
     const base = { car_make: make };
     const context = {
       ...(ctx?.role ? { role: ctx.role } : {}),
@@ -64,16 +51,11 @@ export class CarService {
       ...(ctx?.city ? { city: ctx.city } : {}),
       ...(ctx?.category ? { category: ctx.category } : {}),
     };
-
     const params = new HttpParams({ fromObject: { ...base, ...context } });
-    return this._http.get<BodyTypeResponse>(this._apiUrl + 'wizard/body-types', { params });
+    return this._http.get<BodyTypeResponse>(this._baseApiUrl + 'wizard/body-types', { params });
   }
 
-  getCarModels(
-    make: string,
-    bodyType: string,
-    ctx?: { role?: string; country?: string; city?: string; category?: string }
-  ): Observable<ModelResponse> {
+  getCarModels(make: string, bodyType: string, ctx?: { role?: string; country?: string; city?: string; category?: string }): Observable<ModelResponse> {
     const base = { car_make: make, body_type: bodyType };
     const context = {
       ...(ctx?.role ? { role: ctx.role } : {}),
@@ -81,18 +63,11 @@ export class CarService {
       ...(ctx?.city ? { city: ctx.city } : {}),
       ...(ctx?.category ? { category: ctx.category } : {}),
     };
-
     const params = new HttpParams({ fromObject: { ...base, ...context } });
-    // console.log('[GET models] params =>', params.toString());
-    return this._http.get<ModelResponse>(this._apiUrl + 'wizard/models', { params });
+    return this._http.get<ModelResponse>(this._baseApiUrl + 'wizard/models', { params });
   }
 
-  getCarYears(
-    make: string,
-    bodyType: string,
-    model: string,
-    ctx?: { role?: string; country?: string; city?: string; category?: string }
-  ): Observable<YearResponse> {
+  getCarYears(make: string, bodyType: string, model: string, ctx?: { role?: string; country?: string; city?: string; category?: string }): Observable<YearResponse> {
     const base = { car_make: make, body_type: bodyType, model };
     const context = {
       ...(ctx?.role ? { role: ctx.role } : {}),
@@ -100,10 +75,8 @@ export class CarService {
       ...(ctx?.city ? { city: ctx.city } : {}),
       ...(ctx?.category ? { category: ctx.category } : {}),
     };
-
     const params = new HttpParams({ fromObject: { ...base, ...context } });
-    // console.log('[GET years] params =>', params.toString());
-    return this._http.get<YearResponse>(this._apiUrl + 'wizard/years', { params });
+    return this._http.get<YearResponse>(this._baseApiUrl + 'wizard/years', { params });
   }
 
   setCurrentData(data: AnalysisResponse): void {
@@ -113,7 +86,7 @@ export class CarService {
     }
   }
 
-  private getBody(category: string, sel: CarSearchRequest): any {
+  private getBody(_category: string, sel: CarSearchRequest): any {
     return {
       country: BodyCleaner.nullIfEmpty(sel.country),
       role: BodyCleaner.nullIfEmpty(sel.role),
@@ -144,11 +117,11 @@ export class CarService {
       exterior_options: BodyCleaner.nullIfEmpty(sel.exterior_options),
       interior_options: BodyCleaner.nullIfEmpty(sel.interior_options),
 
-      platforms: sel.platforms?.length ? sel.platforms : ["opensooq", "dubizzle", "sooqcars"],
+      platforms: sel.platforms?.length ? sel.platforms : ['opensooq', 'dubizzle', 'sooqcars'],
     };
   }
 
   private processStringArray(arr: string[]): string[] {
-    return arr.map(item => item.trim());
+    return arr.map(s => s.trim());
   }
 }

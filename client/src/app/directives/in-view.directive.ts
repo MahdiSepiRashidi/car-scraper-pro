@@ -21,7 +21,6 @@ export class InViewDirective implements OnInit, OnDestroy {
     if (!this.isBrowser) return;
 
     const node = this.el.nativeElement;
-    // اگر کلاس reveal روی فرزندهاست، همون‌هارو هدف بگیریم
     const targets: HTMLElement[] = node.classList.contains('reveal')
       ? [node]
       : Array.from(node.querySelectorAll<HTMLElement>('.reveal'));
@@ -32,7 +31,7 @@ export class InViewDirective implements OnInit, OnDestroy {
       for (const entry of entries) {
         if (entry.isIntersecting) {
           entry.target.classList.add('in-view');
-          this.observer?.unobserve(entry.target); // یکبار انیمیشن
+          this.observer?.unobserve(entry.target);
         }
       }
     }, { threshold: 0.16 });
