@@ -1,5 +1,4 @@
 /* You can add global styles to this file, and also import other style files */
-
 :root {
     --bg: #f4fbfd;
     --ink: #0d2433;
@@ -23,8 +22,8 @@ body {
     scrollbar-gutter: stable both-edges;
 }
 
-body.lock {
-    overflow: hidden;
+.hide-vertical-scroll {
+    overflow-y: hidden !important;
 }
 
 body {
