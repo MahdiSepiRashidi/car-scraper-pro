@@ -22,7 +22,7 @@ services:
       context: .
       args:
         NGINX: ${NGINX}
-    container_name: boomdeal
+    container_name: boomdeal-test
     env_file: .env
 
     ports:
