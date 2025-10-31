@@ -5,7 +5,8 @@ WORKDIR /client
 COPY client/package*.json ./
 RUN npm install
 COPY client/ .
-RUN npm run build --prod
+ARG ANGULAR_ENV
+RUN npm run build -- --configuration=${ANGULAR_ENV}
 
 # ======== FINAL IMAGE (NGINX + BACKEND + CHROME) ========
 FROM python:3.12-slim
@@ -28,6 +29,8 @@ RUN apt-get update && apt-get install -y \
  && apt-get update && apt-get install -y google-chrome-stable \
  && rm -rf /var/lib/apt/lists/*
 
+RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
+
 # Install Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt gunicorn
@@ -38,11 +41,10 @@ COPY . .
 # Collect Django static files
 RUN python manage.py collectstatic --noinput
 
-RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
-
 RUN mkdir -p /etc/ssl/boomdeal/
 COPY ./certs/* /etc/ssl/boomdeal/ 
-COPY ./nginx/default /etc/nginx/sites-available/default
+ARG NGINX
+COPY ./nginx/${NGINX} /etc/nginx/sites-available/default
 
 # Copy frontend build
 COPY --from=frontend-build ./client/dist/car-scraper/browser /usr/share/nginx/html/
@@ -52,6 +54,6 @@ COPY ./static /usr/share/nginx/html/icons/
 
 
 # Expose HTTP port
-EXPOSE 80
+EXPOSE ${PORT}
 
 CMD ["sh", "./start.sh"]

@@ -1,0 +1,32 @@
+# ===== HTTP on Port 8080 (Test Environment) =====
+server {
+    listen 8080;
+    server_name localhost test.boomdeal.net;
+
+    # Serve static icons
+    location /api/static/icons/ {
+        alias /usr/share/nginx/html/icons/;
+        autoindex on;
+    }
+
+    # Proxy API requests to Django backend
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Serve frontend SPA
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Optional: improve security headers
+    add_header X-Frame-Options SAMEORIGIN;
+    add_header X-Content-Type-Options nosniff;
+}
+
+

@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CarSearchInput } from '../../models/search-input.model';
 import { CarService } from '../../services/car.service';
-import { environment } from '../../../environments/environment.development';
+import { environment } from '../../../environments/environment';
 import { BodyType, Make, MakeResponse, Model, Year } from '../../models/car-data.model';
 import { MatIconModule } from '@angular/material/icon';
 import { trigger, transition, style, animate, query, group } from '@angular/animations';
