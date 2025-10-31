@@ -28,6 +28,8 @@ RUN apt-get update && apt-get install -y \
  && apt-get update && apt-get install -y google-chrome-stable \
  && rm -rf /var/lib/apt/lists/*
 
+RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
+
 # Install Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt gunicorn
@@ -37,8 +39,6 @@ COPY . .
 
 # Collect Django static files
 RUN python manage.py collectstatic --noinput
-
-RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
 
 RUN mkdir -p /etc/ssl/boomdeal/
 COPY ./certs/* /etc/ssl/boomdeal/ 

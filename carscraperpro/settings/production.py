@@ -98,6 +98,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # CORS settings for production
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_ALL_ORIGINS = True
 
 # Rate limiting for production
 RATELIMIT_ENABLE = True
