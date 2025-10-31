@@ -5,7 +5,8 @@ WORKDIR /client
 COPY client/package*.json ./
 RUN npm install
 COPY client/ .
-RUN npm run build --prod
+ARG ANGULAR_ENV
+RUN npm run build -- --configuration=${ANGULAR_ENV}
 
 # ======== FINAL IMAGE (NGINX + BACKEND + CHROME) ========
 FROM python:3.12-slim
