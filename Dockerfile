@@ -42,7 +42,8 @@ RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
 
 RUN mkdir -p /etc/ssl/boomdeal/
 COPY ./certs/* /etc/ssl/boomdeal/ 
-COPY ./nginx/default /etc/nginx/sites-available/default
+ARG NGINX
+COPY ./nginx/${NGINX} /etc/nginx/sites-available/default
 
 # Copy frontend build
 COPY --from=frontend-build ./client/dist/car-scraper/browser /usr/share/nginx/html/
@@ -52,6 +53,6 @@ COPY ./static /usr/share/nginx/html/icons/
 
 
 # Expose HTTP port
-EXPOSE 80
+EXPOSE ${PORT}
 
 CMD ["sh", "./start.sh"]

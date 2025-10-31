@@ -18,7 +18,10 @@ services:
       - "6379:6379"
 
   web:
-    build: .
+    build:
+      context: .
+      args:
+        NGINX: ${NGINX}
     container_name: boomdeal
     env_file: .env
     ports:
