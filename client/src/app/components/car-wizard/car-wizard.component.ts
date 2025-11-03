@@ -166,6 +166,8 @@ export class CarWizardComponent {
   }
   toggleCity(c: string) {
     this.selectedCities = [c];
+    this.makesLoaded = false;
+    this.make = undefined;
     this.maxUnlocked = Math.max(this.maxUnlocked, 4);
     this.next();
   }
@@ -466,6 +468,6 @@ export class CarWizardComponent {
 
   confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
   selectRole(r: Role) { this.role = r; this.maxUnlocked = Math.max(this.maxUnlocked, 2); this.next(); }
-  selectCountry(code: CountryCode) { this.selectedCountryCode = code; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
+  selectCountry(code: CountryCode) { this.selectedCountryCode = code; this.countryConfirmed = true; this.makesLoaded = false; this.make = undefined; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
   pickCars() { this.category = 'cars'; this.maxUnlocked = Math.max(this.maxUnlocked, 4); this.next(); }
 }

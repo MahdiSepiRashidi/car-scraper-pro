@@ -16,6 +16,18 @@ from .models import Brand, Car, CarModel
 logger = logging.getLogger(__name__)
 
 
+def process_raw_car_data_batch(raw_data_ids: List[int]):
+    """Process a batch of raw car data records."""
+    try:
+        processor = CarDataProcessor()
+        queryset = RawCarData.objects.filter(id__in=raw_data_ids)
+        stats = processor.process_batch(queryset, batch_size=len(raw_data_ids))
+        return {'success': True, 'processed': stats['successful'], 'failed': stats['failed'], 'stats': stats}
+    except Exception as e:
+        logger.error(f"Batch processing error: {e}", exc_info=True)
+        return {'success': False, 'error': str(e), 'processed': 0}
+
+
 @shared_task(bind=True, max_retries=3)
 def process_raw_car_data_task(self, raw_data_id: int):
     """
@@ -115,7 +127,7 @@ def process_pending_raw_data():
             batch_ids = [item.id for item in batch]
 
             # Process batch
-            results = process_raw_car_data_batch(batch_ids)
+            results = process_raw_car_data_batch_task(batch_ids)
             processed_count += results.get('processed', 0)
 
             logger.info(f"Processed batch {i // batch_size + 1}: {results}")
@@ -175,7 +187,7 @@ def update_brand_and_model_counts():
 @shared_task
 def cleanup_old_cars(days_old: int = 30):
     """
-    Mark old cars as inactive if they haven't been seen recently.
+    Mark old cars as unavailable if they haven't been seen recently.
 
     Args:
         days_old: Number of days without being seen to consider a car old
@@ -184,17 +196,18 @@ def cleanup_old_cars(days_old: int = 30):
         cutoff_date = timezone.now() - timezone.timedelta(days=days_old)
 
         old_cars = Car.objects.filter(
-            last_seen__lt=cutoff_date,
-            is_active=True
+            last_seen_at__lt=cutoff_date,
+            is_available=True,
+            is_deleted=False
         )
 
         count = old_cars.count()
 
         if count > 0:
-            old_cars.update(is_active=False)
-            logger.info(f"Marked {count} old cars as inactive")
+            old_cars.update(is_available=False)
+            logger.info(f"Marked {count} old cars as unavailable")
         else:
-            logger.info("No old cars found to deactivate")
+            logger.info("No old cars found to mark unavailable")
 
         return {
             'success': True,

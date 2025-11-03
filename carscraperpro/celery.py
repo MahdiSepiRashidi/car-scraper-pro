@@ -36,18 +36,29 @@ app.conf.update(
         "visibility_timeout": 3600,
     },
     beat_schedule={
-        "scrape-all-daily": {
-            "task": "apps.scrapers.tasks.run_scrappers",
-            "schedule": 86400.0 *2,  # every 48 hours
+        "scrape-dubizzle": {
+            "task": "apps.scrapers.tasks.run_dubizzle_scraper",
+            "schedule": 10800.0,  # every 3 hours
             "options": {"queue": "scraping", "priority": 5},
+        },
+        "scrape-opensooq": {
+            "task": "apps.scrapers.tasks.run_opensooq_scraper",
+            "schedule": 10800.0,  # every 3 hours
+            "options": {"queue": "scraping", "priority": 5},
+        },
+        "cleanup-old-cars": {
+            "task": "apps.cars.tasks.cleanup_old_cars",
+            "schedule": 86400.0,  # daily
+            "options": {"queue": "maintenance", "priority": 3},
+            "kwargs": {"days_old": 30},
         },
     },
     beat_schedule_timezone=settings.TIME_ZONE,
     enable_utc=True,
     worker_log_format="[%(asctime)s: %(levelname)s/%(processName)s] %(message)s",
     worker_task_log_format="[%(asctime)s: %(levelname)s/%(processName)s][%(task_name)s(%(task_id)s)] %(message)s",
-    task_soft_time_limit=1800,  # 30m
-    task_time_limit=3600,  # 1h
+    task_soft_time_limit=9000,  # 2.5h soft limit
+    task_time_limit=10800,  # 3h hard limit
     task_max_retries=3,
     task_default_retry_delay=60,
 )
