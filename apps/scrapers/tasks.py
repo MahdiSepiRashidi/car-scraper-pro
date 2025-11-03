@@ -21,27 +21,55 @@ logger = logging.getLogger(__name__)
 
 
 @shared_task
+def run_dubizzle_scraper():
+    """Run Dubizzle scraper"""
+    config = ScrapingConfig(
+        platform_name="dubizzle",
+        base_url="https://www.dubizzle.com.om/en/vehicles/cars-for-sale/",
+        max_pages=200,
+        delay_between_requests=1.0,
+        max_retries=3,
+    )
+    scraper = DubizzleScraper(config)
+    scraper.run_scraping()
+
+
+@shared_task
+def run_opensooq_scraper():
+    """Run OpenSooq scraper"""
+    config = ScrapingConfig(
+        platform_name="opensooq",
+        base_url="https://om.opensooq.com/en/cars/cars-for-sale",
+        max_pages=200,
+        delay_between_requests=1.0,
+        max_retries=3,
+    )
+    scraper = OpenSooqScraper(config)
+    scraper.run_scraping()
+
+
+@shared_task
 def run_scrapers():
     """
     Runs Scrappers for all needed sites every 48 hours
     """
     platform_t = namedtuple( "platform", ( "name", "base_url", "max_pages_per_run", "delay_between_requests", "max_retries",),)
     platforms: List[platform_t] = [
-        # platform_t(
-        #     name="dubizzle",
-        #     base_url="https://www.dubizzle.com.om/en/vehicles/cars-for-sale/",
-        #     max_pages_per_run=2,
-        #     max_retries=3,
-        #     delay_between_requests=1.0,
-        # ),
-        platform_t( name="sooqcars", base_url="https://app.sooq-cars.com/api/v2/ready-car/filters", max_pages_per_run=2, max_retries=3, delay_between_requests=1.0,),
-        # platform_t(
-        #     name="opensooq",
-        #     base_url="https://om.opensooq.com/en/cars/cars-for-sale",
-        #     max_pages_per_run=2,
-        #     max_retries=3,
-        #     delay_between_requests=1.0,
-        # ),
+        platform_t(
+            name="dubizzle",
+            base_url="https://www.dubizzle.com.om/en/vehicles/cars-for-sale/",
+            max_pages_per_run=200,
+            max_retries=3,
+            delay_between_requests=1.0,
+        ),
+        # platform_t( name="sooqcars", base_url="https://app.sooq-cars.com/api/v2/ready-car/filters", max_pages_per_run=100, max_retries=3, delay_between_requests=2.0,),
+        platform_t(
+            name="opensooq",
+            base_url="https://om.opensooq.com/en/cars/cars-for-sale",
+            max_pages_per_run=200,
+            max_retries=3,
+            delay_between_requests=1.0,
+        ),
     ]
     scrapper: BaseScraper | None = None
     for platform in platforms:

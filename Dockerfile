@@ -38,6 +38,9 @@ RUN pip install --no-cache-dir -r requirements.txt gunicorn
 # Copy backend code
 COPY . .
 
+# Fix script permissions
+RUN chmod +x start.sh wait-for-postgres.sh
+
 # Collect Django static files
 RUN python manage.py collectstatic --noinput
 

@@ -27,8 +27,8 @@ class SearchAnalysisView(APIView):
         serializer.is_valid(raise_exception=True)
         filters = serializer.validated_data
 
-        # Build queryset
-        queryset = Car.objects.all()
+        # Build queryset - only show available cars
+        queryset = Car.objects.filter(is_available=True, is_deleted=False)
 
         if filters.get("city"):
             queryset = queryset.filter(Q(location__icontains=filters["city"]))

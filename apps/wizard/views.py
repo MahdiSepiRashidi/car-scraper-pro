@@ -39,25 +39,27 @@ class WizardViewSet(viewsets.ViewSet):
         )
         city = query_params.get("city", "")
 
-        qs = Brand.objects.all()
+        # Start with Car queryset and filter available cars
+        from django.db.models import Q
+        cars_qs = Car.objects.filter(is_available=True, is_deleted=False)
 
         if city:
-            qs = qs.filter(cars__location__icontains=city)
-
+            cars_qs = cars_qs.filter(location__icontains=city)
         if platforms_list:
-            qs = qs.filter(cars__platform__name__in=platforms_list)
+            cars_qs = cars_qs.filter(platform__name__in=platforms_list)
 
+        # Group by brand and count
         brands_with_counts = (
-            qs.annotate(
+            cars_qs.values(name=F("brand__name"))
+            .annotate(
                 is_unknown=Case(
-                    When(name="unknown", then=Value(1)),
+                    When(brand__name="unknown", then=Value(1)),
                     default=Value(0),
                     output_field=IntegerField(),
                 ),
-                value=Lower("name"),
-                count=Count("cars__id", distinct=True),
+                value=Lower("brand__name"),
+                count=Count("id", distinct=True),
             )
-            .values("name", "value", "count")
             .order_by("-count", "is_unknown")
         )
 
@@ -76,7 +78,8 @@ class WizardViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        qs = BodyType.objects.all()
+        # Start with Car queryset
+        cars_qs = Car.objects.filter(is_available=True, is_deleted=False)
 
         car_make = data.get("car_make")
         city = data.get("city")
@@ -85,17 +88,37 @@ class WizardViewSet(viewsets.ViewSet):
         )
 
         if car_make:
-            qs = qs.filter(car__brand__name__icontains=car_make)
+            cars_qs = cars_qs.filter(brand__name__icontains=car_make)
 
         if city:
-            qs = qs.filter(car__city__icontains=city)
+            cars_qs = cars_qs.filter(location__icontains=city)
 
         if platforms:
-            qs = qs.filter(car__platform__name__in=platforms)
+            cars_qs = cars_qs.filter(platform__name__in=platforms)
 
-        body_types_with_counts = qs.annotate(
-            label=F("name"), value=Lower("name"), count=Count("car__id", distinct=True)
-        ).values("label", "value", "count")
+        # Count cars with body_type
+        with_body_type = (
+            cars_qs.exclude(body_type__isnull=True)
+            .values(label=F("body_type__name"))
+            .annotate(
+                value=Lower("body_type__name"),
+                count=Count("id", distinct=True)
+            )
+        )
+
+        # Count cars without body_type
+        without_body_type_count = cars_qs.filter(body_type__isnull=True).count()
+
+        # Combine results
+        body_types_list = list(with_body_type)
+        if without_body_type_count > 0:
+            body_types_list.append({
+                'label': 'other',
+                'value': 'other',
+                'count': without_body_type_count
+            })
+
+        body_types_with_counts = sorted(body_types_list, key=lambda x: x['count'], reverse=True)
 
         resp = BodyTypesResponseSerializer({"body_types": body_types_with_counts})
         return Response(resp.data)
@@ -132,6 +155,9 @@ class WizardViewSet(viewsets.ViewSet):
             cars_qs = cars_qs.filter(location__icontains=city)
         if platforms:
             cars_qs = cars_qs.filter(platform__name__in=platforms)
+
+        cars_qs = cars_qs.filter(is_available=True, is_deleted=False)
+
         models_with_counts = (
             cars_qs.values(name=F("model__name"))
             .annotate(
@@ -164,15 +190,17 @@ class WizardViewSet(viewsets.ViewSet):
         platforms = data["platforms"]
 
         if platforms:
-            qs = qs.filter(platforms__name__in=platforms)
+            qs = qs.filter(platform__name__in=platforms)
         if city:
-            qs = qs.filter(city__icontains=city)
+            qs = qs.filter(location__icontains=city)
         if model:
             qs = qs.filter(model__name__icontains=model)
         if body_type:
             qs = qs.filter(body_type__name__icontains=body_type)
         if car_make:
             qs = qs.filter(brand__name__icontains=car_make)
+
+        qs = qs.filter(is_available=True, is_deleted=False)
 
         cars_by_year = (
             qs.values(label=F("year"), value=F("year"))
@@ -197,5 +225,5 @@ class WizardViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=["get"], url_path="cities")
     def cities(self, request):
-        qs = Car.objects.values_list("location", flat=True).distinct().order_by("city")
+        qs = Car.objects.values_list("location", flat=True).distinct().order_by("location")
         return Response({"cities": qs})

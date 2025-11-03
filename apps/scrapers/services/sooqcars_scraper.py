@@ -199,7 +199,7 @@ class SooqCarsScraper(BaseScraper):
                     # Add missing URL using external_id
                     if final_data.get('external_id') or final_data.get('id'):
                         external_id = final_data.get('external_id') or final_data.get('id')
-                        final_data['listing_url'] = f"sooq-cars.com/om/en/ready/cars/{external_id}"
+                        final_data['listing_url'] = f"https://sooq-cars.com/om/en/ready/cars/{external_id}"
 
                     self.logger.debug(f"Successfully processed SooqCars car: {final_data.get('title', 'No title')}")
                     return final_data
@@ -251,8 +251,9 @@ class SooqCarsScraper(BaseScraper):
             # Handle rate limiting
             if response.status_code == 429:
                 retry_after = int(response.headers.get('Retry-After', 60))
-                self.handle_rate_limit(retry_after)
-                return []
+                self.logger.warning(f"Rate limited. Waiting {retry_after} seconds...")
+                time.sleep(retry_after)
+                raise RateLimitExceededError(f"Rate limit exceeded, waited {retry_after}s")
 
             response.raise_for_status()
             data = response.json()
