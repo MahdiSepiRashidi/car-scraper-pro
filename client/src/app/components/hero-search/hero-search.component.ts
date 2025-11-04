@@ -1,13 +1,14 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-  Component, ElementRef, HostListener, NgZone, PLATFORM_ID,
-  ViewChild, DestroyRef, inject, AfterViewInit, ChangeDetectionStrategy,
-  ChangeDetectorRef, signal, OnDestroy
+  Component, ElementRef, ViewChild, inject, AfterViewInit, OnDestroy,
+  ChangeDetectionStrategy, ChangeDetectorRef, NgZone, PLATFORM_ID, HostListener, DestroyRef, signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChatService } from '../../services/chat.service';
 import { Bubble } from '../../models/types';
+
+type Phase = 'typing' | 'pause' | 'fade';
 
 @Component({
   selector: 'app-hero-search',
@@ -18,99 +19,143 @@ import { Bubble } from '../../models/types';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSearchComponent implements AfterViewInit, OnDestroy {
-  private readonly _chatService = inject(ChatService);
-  private readonly _platformId = inject(PLATFORM_ID);
-  private readonly _zone = inject(NgZone);
-  private readonly _destroyRef = inject(DestroyRef);
+
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly zone = inject(NgZone);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly chat = inject(ChatService);
+
   private readonly MOBILE_TEXT = 'Ready when you are';
   private readonly DESKTOP_TEXT = '✨ Ask me anything about deals and offers! Ready when you are. ';
 
+  @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
+
   query = '';
   isListening = false;
+  isFocused = false;
   isMobile = false;
 
   loading = signal<boolean>(false);
   history = signal<Bubble[]>([]);
 
-  @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
-  @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
+  placeholder = '';
+  phase: Phase = 'typing';
+  private fullText = this.DESKTOP_TEXT;
+  private idx = 0;
 
-  animatedPlaceholder = '';
-  private typingTimer?: number;
-  private typingIndex = 0;
-  private deleting = false;
-  private typingDelay = 90;
-  private pauseDelay = 1000;
-  private isFocused = false;
-  private typeText = this.DESKTOP_TEXT;
+  private typingDelayMs = 35;
+  private pauseMs = 320;
+  private fadeMs = 180;
+  private pauseUntil = 0;
+
+  private loopId?: number;
 
   @HostListener('window:resize')
   onResize() {
-    this.safeUpdateIsMobile();
-    this.setTypeTextForViewport();
+    if (!isPlatformBrowser(this.platformId)) return;
+    const nowMobile = window.matchMedia('(max-width: 640px)').matches;
+    if (nowMobile !== this.isMobile) {
+      this.isMobile = nowMobile;
+      this.fullText = this.isMobile ? this.MOBILE_TEXT : this.DESKTOP_TEXT;
+      this.resetTypewriter();
+    }
   }
 
   ngAfterViewInit(): void {
-    this.safeUpdateIsMobile();
-    this.setTypeTextForViewport();
-    if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    this.query = '';
+    if (this.qInput?.nativeElement) this.qInput.nativeElement.value = '';
+
+    this.isMobile = window.matchMedia('(max-width: 640px)').matches;
+    this.fullText = this.isMobile ? this.MOBILE_TEXT : this.DESKTOP_TEXT;
+
+    this.startLoop();
   }
 
   ngOnDestroy(): void {
-    this.stopTypingLoop();
+    this.stopLoop();
   }
 
-  get placeholderText(): string {
-    if (this.isListening) return 'Listening… speak now';
-    if (!this.isFocused && !this.query && this.animatedPlaceholder) return this.animatedPlaceholder;
-    return this.isMobile
-      ? 'Ready when you are'
-      : '✨ Ask me anything about deals and offers! Ready when you are. ';
+  private startLoop(): void {
+    this.stopLoop();
+    this.zone.runOutsideAngular(() => {
+      this.loopId = window.setInterval(() => this.zone.run(() => this.tick()), this.typingDelayMs);
+    });
   }
 
-  focusSearch() {
+  private stopLoop(): void {
+    if (this.loopId) {
+      clearInterval(this.loopId);
+      this.loopId = undefined;
+    }
+  }
+
+  private resetTypewriter(): void {
+    this.phase = 'typing';
+    this.idx = 0;
+    this.placeholder = '';
+    this.cdr.markForCheck();
+  }
+
+  private tick(): void {
+    if (this.isFocused || this.isListening || (this.query?.length ?? 0) > 0) {
+      if (this.placeholder) {
+        this.placeholder = '';
+        this.cdr.markForCheck();
+      }
+      return;
+    }
+
+    switch (this.phase) {
+      case 'typing': {
+        if (this.idx < this.fullText.length) {
+          this.idx++;
+          this.placeholder = this.fullText.slice(0, this.idx);
+          this.cdr.markForCheck();
+
+          if (this.idx === this.fullText.length) {
+            this.phase = 'pause';
+            this.pauseUntil = performance.now() + this.pauseMs;
+          }
+        }
+        break;
+      }
+
+      case 'pause': {
+        if (performance.now() >= this.pauseUntil) {
+          this.phase = 'fade';
+          setTimeout(() => {
+            this.resetTypewriter();
+          }, this.fadeMs);
+        }
+        break;
+      }
+
+      case 'fade':
+        break;
+    }
+  }
+
+  focusSearch(): void {
     this.qInput?.nativeElement?.focus();
   }
 
-  toggleMic(e?: Event) {
-    e?.stopPropagation();
-    this.isListening = !this.isListening;
-    if (this.isListening) this.focusSearch();
-  }
-
-  onSubmit() {
+  onSubmit(): void {
     const q = this.query.trim();
     if (!q || this.loading()) return;
-    this.pushUser(q);
-    this.query = '';
-    this.callApi(q);
-  }
 
-  private safeUpdateIsMobile() {
-    if (!isPlatformBrowser(this._platformId)) return;
-    this._zone.runOutsideAngular(() => {
-      const isNowMobile = window.matchMedia('(max-width: 640px)').matches;
-      this._zone.run(() => (this.isMobile = isNowMobile));
-    });
-  }
-
-  private scrollToBottom(): void {
-    queueMicrotask(() => {
-      const el = this.historyEl?.nativeElement;
-      if (el) el.scrollTop = el.scrollHeight;
-    });
-  }
-
-  private pushUser(text: string): void {
-    this.history.update(h => [...h, { role: 'user', text }]);
+    this.history.update(h => [...h, { role: 'user', text: q }]);
     this.loading.set(true);
     this.scrollToBottom();
-  }
 
-  private callApi(text: string) {
-    this._chatService.sendMessage(text)
-      .pipe(takeUntilDestroyed(this._destroyRef))
+    this.query = '';
+    if (this.qInput?.nativeElement) this.qInput.nativeElement.value = '';
+
+    this.chat.sendMessage(q)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.loading.set(false);
@@ -135,91 +180,26 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  private setTypeTextForViewport(): void {
-    const newText = this.isMobile ? this.MOBILE_TEXT : this.DESKTOP_TEXT;
-    if (this.typeText === newText) return;
-
-    this.typeText = newText;
-    this.typingIndex = 0;
-    this.deleting = false;
-    this.animatedPlaceholder = '';
-
-    if (!this.isFocused && !(this.query?.length > 0) && !this.isListening && isPlatformBrowser(this._platformId)) {
-      this.stopTypingLoop();
-      this.startTypingLoop();
-    }
-    this.cdr.markForCheck();
-  }
-
-  private startTypingLoop(): void {
-    this.stopTypingLoop();
-
-    const tick = () => {
-      if (this.isFocused || (this.query?.length ?? 0) > 0 || this.isListening) {
-        this.animatedPlaceholder = '';
-        this.typingTimer = window.setTimeout(tick, this.typingDelay);
-        this.cdr.markForCheck();
-        return;
-      }
-
-      if (!this.deleting) {
-        this.typingIndex = Math.min(this.typingIndex + 1, this.typeText.length);
-        this.animatedPlaceholder = this.typeText.slice(0, this.typingIndex);
-
-        if (this.typingIndex === this.typeText.length) {
-          this.deleting = true;
-          this.typingTimer = window.setTimeout(tick, this.pauseDelay);
-          this.cdr.markForCheck();
-          return;
-        }
-      } else {
-        this.typingIndex = Math.max(this.typingIndex - 1, 0);
-        this.animatedPlaceholder = this.typeText.slice(0, this.typingIndex);
-
-        if (this.typingIndex === 0) {
-          this.deleting = false;
-          this.typingTimer = window.setTimeout(tick, this.pauseDelay);
-          this.cdr.markForCheck();
-          return;
-        }
-      }
-
-      this.typingTimer = window.setTimeout(tick, this.typingDelay);
-      this.cdr.markForCheck();
-    };
-
-    this.typingTimer = window.setTimeout(tick, 300);
-  }
-
-  private stopTypingLoop(): void {
-    if (this.typingTimer) {
-      window.clearTimeout(this.typingTimer);
-      this.typingTimer = undefined;
-    }
+  private scrollToBottom(): void {
+    queueMicrotask(() => {
+      const el = this.historyEl?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
   }
 
   onFocus(): void {
     this.isFocused = true;
-    this.animatedPlaceholder = '';
+    this.placeholder = '';
     this.cdr.markForCheck();
   }
 
   onBlur(): void {
     this.isFocused = false;
-    if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
   }
 
-  micOffIcon = `
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-      <rect x="8" y="3" width="8" height="12" rx="4"></rect>
-      <path d="M12 19v2"></path>
-      <path d="M5 12a7 7 0 0 0 14 0"></path>
-    </svg>`;
-  micOnIcon = `
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-      <rect x="8" y="3" width="8" height="12" rx="4"></rect>
-      <path d="M12 19v2"></path>
-      <path d="M5 12a7 7 0 0 0 14 0" stroke-linecap="round"></path>
-      <circle cx="19" cy="5" r="2.4" fill="currentColor"></circle>
-    </svg>`;
+  toggleMic(e?: Event): void {
+    e?.stopPropagation();
+    this.isListening = !this.isListening;
+    if (this.isListening) this.qInput?.nativeElement?.focus();
+  }
 }

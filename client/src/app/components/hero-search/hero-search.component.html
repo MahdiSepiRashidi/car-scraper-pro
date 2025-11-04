@@ -13,8 +13,10 @@
                 </div>
 
                 <textarea #q [(ngModel)]="query" name="q" class="input multi" rows="3" (keydown)="onKeyDown($event)"
-                    (focus)="onFocus()" (blur)="onBlur()" [placeholder]="placeholderText"
-                    aria-label="Ask BoomDeal"></textarea>
+                    (focus)="onFocus()" (blur)="onBlur()" [placeholder]="placeholder" [class.ph-fade]="phase==='fade'"
+                    aria-label="Ask BoomDeal" autocomplete="off" autocapitalize="off" autocorrect="off"
+                    spellcheck="false">
+                </textarea>
 
                 <button type="button" class="icon-btn mic" [class.listening]="isListening" (click)="toggleMic($event)">
                     <img src="assets/images/icon-microphone.png" alt="" />
