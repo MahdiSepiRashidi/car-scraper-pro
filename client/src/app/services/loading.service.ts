@@ -1,33 +1,35 @@
-// loading.service.ts
-import { inject, Injectable } from '@angular/core';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class LoadingService {
-  private _spinner = inject(NgxSpinnerService);
+  private _activeCount = 0;
   private _visible = false;
   private _startAt = 0;
-  private readonly MIN_MS = environment.production ? 0 : 700;
+  private readonly MIN_MS = environment.production ? 0 : 400;
 
-  showGlobal() {
-    if (this._visible) return;
-    this._visible = true;
-    this._startAt = Date.now();
-    this._spinner.show('global', {
-      type: 'ball-atom',
-      bdColor: 'rgba(255,255,255,0.4)',
-      color: '#0ea5e9',
-      fullScreen: true
-    });
+  private _active$ = new BehaviorSubject<boolean>(false);
+  active$ = this._active$.asObservable();
+
+  showGlobal(): void {
+    this._activeCount++;
+    if (!this._visible) {
+      this._visible = true;
+      this._startAt = Date.now();
+      this._active$.next(true);
+    }
   }
 
-  hideGlobal() {
+  hideGlobal(): void {
+    if (this._activeCount > 0) this._activeCount--;
+    if (this._activeCount > 0) return;
+
     const elapsed = Date.now() - this._startAt;
     const wait = Math.max(0, this.MIN_MS - elapsed);
     setTimeout(() => {
       this._visible = false;
-      this._spinner.hide('global');
+      this._active$.next(false);
     }, wait);
   }
 
