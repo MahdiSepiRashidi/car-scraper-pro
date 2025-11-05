@@ -38,9 +38,8 @@
         content: "";
         position: absolute;
         inset: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 100dvw;
+        // left: 50%;
+        // width: 100dvw;
         background: linear-gradient(180deg, #bfe6ee 0%, #d8eef2 55%, #eaf9ff 100%);
         z-index: -1;
     }
@@ -50,11 +49,11 @@
     }
 }
 
-@supports not (width: 100dvw) {
-    .old-school::before {
-        width: 100vw;
-    }
-}
+// @supports not (width: 100dvw) {
+//     .old-school::before {
+//         width: 100vw;
+//     }
+// }
 
 .old-school__container {
     max-width: 800px;
