@@ -45,7 +45,7 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   loading = signal<boolean>(false);
   history = signal<Bubble[]>([]);
 
-  // برای dock/fixed
+  // dock/fixed heights
   dockH = 86;
   oldH = 92;
 
@@ -108,7 +108,6 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     this.pushUser(q);
     this.query = '';
     if (this.qInput?.nativeElement) this.qInput.nativeElement.value = '';
-
     this.callApi(q);
   }
 
