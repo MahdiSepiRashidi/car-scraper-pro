@@ -19,24 +19,20 @@ import { RouterModule } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSearchComponent implements AfterViewInit, OnDestroy {
-  // DI
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly _zone = inject(NgZone);
   private readonly _platformId = inject(PLATFORM_ID);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _chatService = inject(ChatService);
 
-  // Texts
   private readonly MOBILE_TEXT = 'Ready when you are';
   private readonly DESKTOP_TEXT = '✨ Ask me anything about deals and offers! Ready when you are. ';
 
-  // View refs (هماهنگ با HTML)
   @ViewChild('barRef') barRef!: ElementRef<HTMLDivElement>;
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
   @ViewChild('oldRef') oldRef!: ElementRef<HTMLElement>;
 
-  // UI state
   query = '';
   isListening = false;
   isFocused = false;
@@ -49,7 +45,6 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   dockH = 86;
   oldH = 92;
 
-  // placeholder انیمیشنی
   animatedPlaceholder = '';
   private typingTimer?: number;
   private typingIndex = 0;
@@ -73,7 +68,6 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     this.stopTypingLoop();
   }
 
-  // ---- events ----
   @HostListener('window:resize')
   onResize() {
     this.updateViewportFlags();
@@ -114,7 +108,6 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     this.callApi(q);
   }
 
-  // ---- placeholder typing ----
   private updateTypeTextForViewport(): void {
     const newText = this.isMobile ? this.MOBILE_TEXT : this.DESKTOP_TEXT;
     if (this.typeText === newText) return;
@@ -189,7 +182,6 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  // ---- viewport / sizes ----
   private updateViewportFlags(): void {
     if (!isPlatformBrowser(this._platformId)) return;
     this._zone.runOutsideAngular(() => {
@@ -206,7 +198,6 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     if (o && o !== this.oldH) { this.oldH = o; this.cdr.markForCheck(); }
   }
 
-  // ---- chat flow ----
   private pushUser(text: string): void {
     this.history.update(h => [...h, { role: 'user', text }]);
     this.loading.set(true);
