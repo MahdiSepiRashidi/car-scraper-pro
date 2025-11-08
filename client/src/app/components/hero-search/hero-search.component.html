@@ -28,10 +28,12 @@
                             </div>
                             }
                         </div>
-                        @if (b.role === 'user') { <div class="user-icon"><img src="assets/images/user-icon.png" alt="">
-                        </div> }
+                        @if (b.role === 'user') {
+                        <div class="user-icon"><img src="assets/images/user-icon.png" alt=""></div>
+                        }
                     </div>
                     }
+
                     @if (loading()) {
                     <div class="message agent">
                         <div class="avatar-icon"><img src="assets/images/icon-ai-hero-search.png" alt=""></div>
@@ -41,29 +43,53 @@
                     </div>
                     }
                 </div>
+
+                @if (!dismissedOldSchool) {
+                <div class="system-tip">
+                    <span>Need full control? Try the manual flow.</span>
+                    <div class="actions">
+                        <button class="btn" routerLink="/car-wizard">Open old-school</button>
+                        <button class="x" (click)="dismissOldSchool()" aria-label="Dismiss">✕</button>
+                    </div>
+                </div>
+                }
             </div>
             }
 
             <div class="bar" #barRef [class.loading]="loading()" [attr.aria-busy]="loading()"
                 [class.listening]="isListening" tabindex="0" (click)="focusSearch()" (keydown.enter)="focusSearch()"
                 aria-label="Ask BoomDeal">
-                <div class="left"><img class="avatar" src="assets/images/icon-ai-hero-search.png" alt="AI Agent" />
+                <div class="left">
+                    <img class="avatar" src="assets/images/icon-ai-hero-search.png" alt="AI Agent" />
                 </div>
+
                 <textarea #q [(ngModel)]="query" name="q" class="input multi" rows="3" (keydown)="onKeyDown($event)"
                     (focus)="onFocus()" (blur)="onBlur()" [placeholder]="placeholderText"
                     aria-label="Ask BoomDeal"></textarea>
+
                 <button type="button" class="icon-btn mic" [class.listening]="isListening" (click)="toggleMic($event)">
                     <img src="assets/images/icon-microphone.png" alt="" />
                 </button>
+
                 <button type="submit" class="icon-btn go" aria-label="Go" [disabled]="loading()">
                     @if (!loading()) { <span class="arrow">➜</span> } @else { <span class="spinner-mini"
                         aria-hidden="true"></span> }
                 </button>
-                @if (loading()) { <div class="typing-dots inbar" aria-hidden="true">
-                    <span></span><span></span><span></span>
-                </div> }
+
+                @if (loading()) {
+                <div class="typing-dots inbar" aria-hidden="true"><span></span><span></span><span></span></div>
+                }
             </div>
 
+            @if (history().length > 0) {
+            <div class="micro-cta">
+                <button type="button" class="linky" routerLink="/car-wizard" aria-label="Switch to manual flow">
+                    Prefer manual? <span class="kbd">M</span>
+                </button>
+            </div>
+            }
+
+            @if (history().length === 0) {
             <section #oldRef class="old-school">
                 <header class="old-school-header" aria-live="polite">
                     <img src="assets/images/icon-old-school.png" alt="Old-school icon" class="oldschool-icon" />
@@ -78,7 +104,7 @@
                     </button>
                 </div>
             </section>
-
+            }
         </form>
     </div>
 </section>

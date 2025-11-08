@@ -58,11 +58,14 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   private pauseDelay = 1000;
   private typeText = this.DESKTOP_TEXT;
 
-  // ---- lifecycle ----
+  dismissedOldSchool = false;
+  private readonly DISMISS_KEY = 'bd_dismiss_oldschool';
+
   ngAfterViewInit(): void {
     this.updateViewportFlags();
     this.updateTypeTextForViewport();
     this.updateHeights();
+
     if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
   }
 
@@ -237,5 +240,17 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
       const last = list.lastElementChild as HTMLElement | null;
       (last ?? list).scrollIntoView({ behavior: 'smooth', block: 'end' });
     });
+  }
+
+  private loadDismissState(): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    try {
+      this.dismissedOldSchool = localStorage.getItem(this.DISMISS_KEY) === '1';
+    } catch { }
+  }
+
+  dismissOldSchool(): void {
+    this.dismissedOldSchool = true;
+    this.cdr.markForCheck();
   }
 }
