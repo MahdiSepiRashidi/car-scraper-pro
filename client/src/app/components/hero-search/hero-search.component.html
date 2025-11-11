@@ -44,7 +44,7 @@
                     }
                 </div>
 
-                @if (!dismissedOldSchool) {
+                <!-- @if (!dismissedOldSchool) {
                 <div class="system-tip">
                     <span>Need full control? Try the manual flow.</span>
                     <div class="actions">
@@ -52,7 +52,7 @@
                         <button class="x" (click)="dismissOldSchool()" aria-label="Dismiss">✕</button>
                     </div>
                 </div>
-                }
+                } -->
             </div>
             }
 
@@ -79,15 +79,22 @@
                 @if (loading()) {
                 <div class="typing-dots inbar" aria-hidden="true"><span></span><span></span><span></span></div>
                 }
+
+                @if (history().length > 0) {
+                <button type="button" class="reset-btn" aria-label="بستن گفتگو و بازگشت به حالت اولیه"
+                    (click)="resetChat($event)">
+                    <span>✕</span>
+                </button>
+                }
             </div>
 
-            @if (history().length > 0) {
+            <!-- @if (history().length > 0) {
             <div class="micro-cta">
                 <button type="button" class="linky" routerLink="/car-wizard" aria-label="Switch to manual flow">
                     Prefer manual? <span class="kbd">M</span>
                 </button>
             </div>
-            }
+            } -->
 
             @if (history().length === 0) {
             <section #oldRef class="old-school">
@@ -97,14 +104,23 @@
                         <h2 class="title">Feeling old school? Click here to do it yourself</h2>
                     </div>
                 </header>
-                <div class="old-school-cta">
+
+                <div class="old-school-cta" [class.hidden]="ctaHidden" [attr.aria-hidden]="ctaHidden">
                     <button class="cta-btn" type="button" aria-label="Start the old-school flow"
-                        routerLink="/car-wizard">
+                        (click)="revealWizard()">
                         <span class="cta-label">Start the old-school flow</span>
                     </button>
                 </div>
+
+                <div id="wizard-anchor" #wizardAnchor class="wizard-anchor" aria-hidden="true"></div>
+
+                <div *ngIf="showWizard" class="app-car-wizard">
+                    <app-car-wizard [enabled]="true" (carsSelected)="onWizardSelected($event)">
+                    </app-car-wizard>
+                </div>
             </section>
             }
+
         </form>
     </div>
 </section>

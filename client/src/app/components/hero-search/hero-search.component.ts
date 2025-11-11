@@ -8,12 +8,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChatService } from '../../services/chat.service';
 import { Bubble } from '../../models/types';
 import { signal } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
+import { CarWizardComponent } from '../car-wizard/car-wizard.component';
 
 @Component({
   selector: 'app-hero-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [
+    CommonModule, FormsModule, RouterModule,
+    CarWizardComponent
+  ],
   templateUrl: './hero-search.component.html',
   styleUrls: ['./hero-search.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +28,7 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   private readonly _platformId = inject(PLATFORM_ID);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _chatService = inject(ChatService);
+  private readonly router = inject(Router);
 
   private readonly MOBILE_TEXT = 'Ready when you are';
   private readonly DESKTOP_TEXT = '✨ Ask me anything about deals and offers! Ready when you are. ';
@@ -32,11 +37,14 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
   @ViewChild('oldRef') oldRef!: ElementRef<HTMLElement>;
+  @ViewChild('wizardAnchor') wizardAnchor!: ElementRef<HTMLDivElement>;
 
   query = '';
   isListening = false;
   isFocused = false;
   isMobile = false;
+  showWizard = false;
+  ctaHidden = false;
 
   loading = signal<boolean>(false);
   history = signal<Bubble[]>([]);
@@ -242,6 +250,43 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
 
   dismissOldSchool(): void {
     this.dismissedOldSchool = true;
+    this.cdr.markForCheck();
+  }
+
+  revealWizard(): void {
+    this.ctaHidden = true;
+    this.showWizard = true;
+    this.cdr.markForCheck();
+
+    setTimeout(() => {
+      const el = this.wizardAnchor?.nativeElement;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 280);
+  }
+
+  onWizardSelected(sel: any): void {
+    this.router.navigateByUrl('/analysis');
+  }
+
+  resetChat(e?: Event): void {
+    e?.stopPropagation();
+
+    this.loading.set(false);
+    this.isListening = false;
+    this.isFocused = false;
+
+    this.query = '';
+    if (this.qInput?.nativeElement) this.qInput.nativeElement.value = '';
+
+    this.history.set([]);
+
+    this.showWizard = false;
+    this.ctaHidden = false;
+    this.dismissedOldSchool = false;
+
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { }
+    this.updateHeights();
+
     this.cdr.markForCheck();
   }
 }

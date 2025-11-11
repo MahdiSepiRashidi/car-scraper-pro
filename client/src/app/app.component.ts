@@ -25,17 +25,14 @@ export class AppComponent {
 
   loadingActive$ = this.loading.active$;
 
-  // 👉 در constructor تا NavigationStart اولیه را از دست ندهیم
   constructor() {
     if (isPlatformBrowser(this._platformId)) {
-      // پاکسازی کلاس‌های بدنه بعد از هر NavigationEnd (مثل قبل)
       this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
         this.doc.body.classList.remove('lock', 'hide-vertical-scroll', 'overflow-hidden', 'cdk-global-scrollblock');
         this.doc.body.style.overflow = '';
         this.doc.documentElement.style.overflow = '';
       });
 
-      // نوار لودینگ
       this.router.events.subscribe(evt => {
         if (evt instanceof NavigationStart) {
           this.loading.showGlobal();
@@ -45,7 +42,6 @@ export class AppComponent {
         }
       });
 
-      // (اختیاری) بازیابی کاربر
       const loggedInUserStr = this.doc?.defaultView?.localStorage?.getItem('loggedInUser');
       if (loggedInUserStr) {
         this._authService?.setCurrentUser(JSON.parse(loggedInUserStr));

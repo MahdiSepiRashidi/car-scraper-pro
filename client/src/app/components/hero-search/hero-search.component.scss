@@ -19,7 +19,7 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
     padding: clamp(24px, 6vw, 48px) 16px;
 
     .hero-inner {
-        max-width: 960px;
+        max-width: 100%;
         margin: 0 auto;
         text-align: center;
     }
@@ -336,7 +336,6 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         }
 
         .old-school {
-            max-width: 960px;
             width: 100%;
             margin: 12px auto 0;
             padding: 8px 12px;
@@ -383,7 +382,26 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
                     border: 1px solid rgba(0, 0, 0, .08);
                     box-shadow: 0 6px 16px rgba(13, 36, 51, .12);
                     transition: transform .2s ease, box-shadow .25s ease, color .2s ease, background-color .2s ease;
+
+                    &::after {
+                        content: "";
+                        position: absolute;
+                        top: 0;
+                        left: -30%;
+                        width: 30%;
+                        height: 100%;
+                        border-radius: inherit;
+                        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent);
+                        transform: skewX(-20deg);
+                        animation: cta-shine 3.8s ease-in-out infinite;
+                        pointer-events: none;
+                    }
                 }
+            }
+
+            .app-car-wizard {
+                width: 100%;
+                margin-inline: auto;
             }
         }
 
@@ -436,6 +454,43 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         .ai-search.docked {
             padding-bottom: calc(var(--dock-h) + 18px);
         }
+    }
+}
+
+:host ::ng-deep app-car-wizard .wizard {
+    width: 96%;
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+    .ai-search .old-school .app-car-wizard {
+        width: 85%;
+        margin-inline: auto;
+    }
+
+    :host ::ng-deep app-car-wizard .wizard {
+        width: 85%;
+        max-width: none;
+        margin-inline: auto;
+    }
+}
+
+@media (min-width: 1100px) {
+    .ai-search .bar {
+        width: 70%;
+        margin-left: 15%;
+    }
+
+    .ai-search .old-school .app-car-wizard {
+        width: 70%;
+        margin-inline: auto;
+    }
+
+    :host ::ng-deep app-car-wizard .wizard {
+        width: 70%;
+        max-width: none;
+        margin-inline: auto;
     }
 }
 
@@ -525,5 +580,92 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 @keyframes spinMini {
     to {
         transform: rotate(360deg);
+    }
+}
+
+.wizard-anchor {
+    height: 0;
+    scroll-margin-top: var(--header-h);
+}
+
+.old-school .old-school-cta {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 0;
+    transition: opacity .28s ease, transform .28s ease, max-height .28s ease, margin .28s ease, padding .28s ease;
+    opacity: 1;
+    pointer-events: auto;
+    max-height: 160px;
+    overflow: hidden;
+
+    &.hidden {
+        opacity: 0;
+        transform: translateY(-8px);
+        pointer-events: none;
+        max-height: 0;
+        margin-bottom: 0;
+        padding-block: 0;
+    }
+}
+
+@keyframes cta-shine {
+    0% {
+        left: -40%;
+        opacity: 0;
+    }
+
+    12% {
+        left: 110%;
+        opacity: .85;
+    }
+
+    20%,
+    100% {
+        left: 110%;
+        opacity: 0;
+    }
+}
+
+.ai-search {
+    .bar {
+        position: relative;
+
+        .reset-btn {
+            position: absolute;
+            top: 0;
+            right: -14px;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            border: 1px solid #e6eef3;
+            background: #fff;
+            display: grid;
+            place-items: center;
+            line-height: 1;
+            cursor: pointer;
+            z-index: 1200;
+            box-shadow: 0 8px 18px rgba(13, 36, 51, .18);
+
+            span {
+                color: red;
+                font-size: 18px;
+                font-weight: bold;
+            }
+
+            &:hover {
+                transform: translateY(-50%) translateY(-1px);
+                border-color: #cfeafc;
+            }
+
+            &:focus-visible {
+                outline: none;
+                box-shadow: $ring;
+            }
+        }
+    }
+
+    &.docked .bar .reset-btn {
+        right: calc(-14px + env(safe-area-inset-right));
     }
 }
