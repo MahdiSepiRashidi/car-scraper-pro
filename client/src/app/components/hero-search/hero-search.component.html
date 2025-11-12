@@ -42,17 +42,9 @@
                         </div>
                     </div>
                     }
-                </div>
 
-                <!-- @if (!dismissedOldSchool) {
-                <div class="system-tip">
-                    <span>Need full control? Try the manual flow.</span>
-                    <div class="actions">
-                        <button class="btn" routerLink="/car-wizard">Open old-school</button>
-                        <button class="x" (click)="dismissOldSchool()" aria-label="Dismiss">✕</button>
-                    </div>
+                    <div #bottomRef class="bottom-sentinel" aria-hidden="true"></div>
                 </div>
-                } -->
             </div>
             }
 
@@ -87,14 +79,6 @@
                 </button>
                 }
             </div>
-
-            <!-- @if (history().length > 0) {
-            <div class="micro-cta">
-                <button type="button" class="linky" routerLink="/car-wizard" aria-label="Switch to manual flow">
-                    Prefer manual? <span class="kbd">M</span>
-                </button>
-            </div>
-            } -->
 
             @if (history().length === 0) {
             <section #oldRef class="old-school">

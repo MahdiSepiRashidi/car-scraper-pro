@@ -669,3 +669,13 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         right: calc(-14px + env(safe-area-inset-right));
     }
 }
+
+.bottom-sentinel {
+    width: 1px;
+    height: 1px;
+    scroll-margin-bottom: calc(var(--dock-h) + 24px);
+}
+
+.ai-search.docked {
+    padding-bottom: 8px;
+}

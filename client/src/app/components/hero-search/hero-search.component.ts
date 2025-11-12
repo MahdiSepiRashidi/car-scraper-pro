@@ -32,12 +32,14 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
 
   private readonly MOBILE_TEXT = 'Ready when you are';
   private readonly DESKTOP_TEXT = '✨ Ask me anything about deals and offers! Ready when you are. ';
+  private mo?: MutationObserver;
 
   @ViewChild('barRef') barRef!: ElementRef<HTMLDivElement>;
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
   @ViewChild('oldRef') oldRef!: ElementRef<HTMLElement>;
   @ViewChild('wizardAnchor') wizardAnchor!: ElementRef<HTMLDivElement>;
+  @ViewChild('bottomRef') bottomRef!: ElementRef<HTMLDivElement>;
 
   query = '';
   isListening = false;
@@ -70,10 +72,19 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     this.updateHeights();
 
     if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
+
+    if (isPlatformBrowser(this._platformId) && this.historyEl?.nativeElement) {
+      this.mo = new MutationObserver(() => this.scrollToBottom());
+      this.mo.observe(this.historyEl.nativeElement, { childList: true, subtree: true });
+
+      window.addEventListener('load', () => this.scrollToBottom());
+    }
+
   }
 
   ngOnDestroy(): void {
     this.stopTypingLoop();
+    this.mo?.disconnect();
   }
 
   @HostListener('window:resize')
@@ -233,11 +244,14 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   }
 
   private scrollToBottom(): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    const el = this.bottomRef?.nativeElement;
+    if (!el) return;
+
     queueMicrotask(() => {
-      const list = this.historyEl?.nativeElement;
-      if (!list) return;
-      const last = list.lastElementChild as HTMLElement | null;
-      (last ?? list).scrollIntoView({ behavior: 'smooth', block: 'end' });
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'end', inline: 'nearest' });
+      });
     });
   }
 
