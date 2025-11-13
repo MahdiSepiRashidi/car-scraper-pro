@@ -17,7 +17,7 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
 # Install system dependencies, Chrome, Nginx, PostgreSQL client
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --fix-missing\
     wget gnupg unzip fonts-liberation libasound2 \
     libatk-bridge2.0-0 libatk1.0-0 libcups2 libdrm2 libgbm1 libgtk-3-0 \
     libnspr4 libnss3 libx11-6 libxcomposite1 libxdamage1 libxext6 \
@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y \
  && apt-get update && apt-get install -y google-chrome-stable \
  && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update && apt-get install -y certbot python3-certbot-nginx
+RUN apt-get update && apt-get install -y --fix-missing certbot python3-certbot-nginx
 
 # Install Python dependencies
 COPY requirements.txt .
