@@ -280,7 +280,7 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
                     .message-text {
                         margin: 0;
                         width: 100%;
-                        font-size: clamp(12px, 1.6vw, 14px);
+                        font-size: 16px;
                         line-height: 1.45;
                     }
 
@@ -407,6 +407,8 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
         &.docked {
             padding-bottom: calc(var(--dock-h) + 24px);
+            // width: min(960px, calc(100% - 32px));
+            // margin: 0 auto;
 
             .bar {
                 position: fixed;
@@ -480,6 +482,14 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
     .ai-search .bar {
         width: 70%;
         margin-left: 15%;
+    }
+
+    .ai-search {
+        &.docked {
+            // padding-bottom: calc(var(--dock-h) + 24px);
+            width: min(960px, calc(100% - 32px));
+            margin: 0 auto;
+        }
     }
 
     .ai-search .old-school .app-car-wizard {
@@ -678,4 +688,38 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
 .ai-search.docked {
     padding-bottom: 8px;
+}
+
+.message-bubble {
+    display: inline-flex;
+    align-items: flex-start;
+    justify-content: center;
+    max-width: calc(100% - var(--avatar) - var(--gap) - 8px);
+    padding: var(--padY) var(--padX);
+    border-radius: .7rem;
+    line-height: 1.4;
+    min-height: 1.6rem;
+    text-align: left;
+
+    &.user {
+        background: linear-gradient(to right, #06b6d4, #3b82f6);
+        color: #fff;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, .1);
+    }
+
+    &.agent {
+        background: linear-gradient(to right, #faf5ff, #fdf2f8);
+        color: #1f2937;
+        border: 1px solid rgba(216, 180, 254, .5);
+    }
+
+    .message-text {
+        margin: 0;
+        width: 100%;
+        font-size: 16px;
+        line-height: 1.45;
+
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
 }
