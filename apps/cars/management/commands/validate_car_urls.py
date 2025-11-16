@@ -1,0 +1,152 @@
+"""
+Management command to validate car listing URLs and mark 404s as unavailable.
+"""
+import time
+import logging
+from django.core.management.base import BaseCommand
+from django.db.models import Q
+from apps.cars.models import Car
+import requests
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+logger = logging.getLogger(__name__)
+
+
+class Command(BaseCommand):
+    help = 'Validate car listing URLs and mark 404/removed cars as unavailable'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--limit',
+            type=int,
+            default=None,
+            help='Limit number of cars to check'
+        )
+        parser.add_argument(
+            '--platform',
+            type=str,
+            help='Only check specific platform (dubizzle, opensooq, sooqcars)'
+        )
+        parser.add_argument(
+            '--brand',
+            type=str,
+            help='Only check specific brand'
+        )
+        parser.add_argument(
+            '--model',
+            type=str,
+            help='Only check specific model'
+        )
+        parser.add_argument(
+            '--workers',
+            type=int,
+            default=10,
+            help='Number of concurrent workers (default: 10)'
+        )
+        parser.add_argument(
+            '--timeout',
+            type=int,
+            default=10,
+            help='Request timeout in seconds (default: 10)'
+        )
+
+    def handle(self, *args, **options):
+        # Build queryset
+        queryset = Car.objects.filter(is_available=True, is_deleted=False)
+
+        if options['platform']:
+            queryset = queryset.filter(platform__name__icontains=options['platform'])
+
+        if options['brand']:
+            queryset = queryset.filter(brand__name__icontains=options['brand'])
+
+        if options['model']:
+            queryset = queryset.filter(model__name__icontains=options['model'])
+
+        if options['limit']:
+            queryset = queryset[:options['limit']]
+
+        total = queryset.count()
+        self.stdout.write(f"Validating {total} car URLs...")
+
+        # Validate URLs concurrently
+        deprecated_cars = []
+        valid_cars = []
+        error_cars = []
+
+        workers = options['workers']
+        timeout = options['timeout']
+
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            future_to_car = {
+                executor.submit(self._check_url, car.listing_url, timeout): car
+                for car in queryset
+            }
+
+            for i, future in enumerate(as_completed(future_to_car), 1):
+                car = future_to_car[future]
+                try:
+                    status_code = future.result()
+
+                    if status_code == 404:
+                        deprecated_cars.append(car)
+                        self.stdout.write(
+                            self.style.WARNING(
+                                f"[{i}/{total}] 404 - {car.brand.name} {car.model.name} ({car.id})"
+                            )
+                        )
+                    elif status_code == 200:
+                        valid_cars.append(car)
+                        if i % 100 == 0:
+                            self.stdout.write(f"[{i}/{total}] Checked...")
+                    else:
+                        error_cars.append((car, status_code))
+                        self.stdout.write(
+                            self.style.ERROR(
+                                f"[{i}/{total}] Status {status_code} - {car.id}"
+                            )
+                        )
+
+                except Exception as e:
+                    error_cars.append((car, str(e)))
+                    logger.error(f"Error checking car {car.id}: {e}")
+
+        # Mark deprecated cars as unavailable
+        if deprecated_cars:
+            self.stdout.write(f"\nMarking {len(deprecated_cars)} cars as unavailable...")
+            for car in deprecated_cars:
+                car.is_available = False
+                car.save(update_fields=['is_available'])
+
+        # Print summary
+        self.stdout.write(f"\n{'=' * 60}")
+        self.stdout.write(self.style.SUCCESS(f"✓ Validation Complete"))
+        self.stdout.write(f"{'=' * 60}")
+        self.stdout.write(f"Total checked:      {total}")
+        self.stdout.write(self.style.SUCCESS(f"Valid (200):        {len(valid_cars)}"))
+        self.stdout.write(self.style.WARNING(f"Deprecated (404):   {len(deprecated_cars)}"))
+        self.stdout.write(self.style.ERROR(f"Errors:             {len(error_cars)}"))
+
+        if deprecated_cars:
+            self.stdout.write(f"\n{len(deprecated_cars)} cars marked as unavailable.")
+
+    def _check_url(self, url: str, timeout: int) -> int:
+        """
+        Check if URL is accessible.
+
+        Returns:
+            int: HTTP status code
+        """
+        try:
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            }
+            response = requests.head(url, headers=headers, timeout=timeout, allow_redirects=True)
+            return response.status_code
+        except requests.exceptions.Timeout:
+            return -1  # Timeout
+        except requests.exceptions.ConnectionError:
+            return -2  # Connection error
+        except Exception as e:
+            logger.error(f"Error checking URL {url}: {e}")
+            return -3  # Other error

@@ -6,7 +6,6 @@ import { HowItWorkComponent } from './components/how-it-works/how-it-works.compo
 import { LoginComponent } from './components/account/login/login.component';
 import { RegisterComponent } from './components/account/register/register.component';
 import { AnalysisComponent } from './components/analysis/analysis.component';
-import { CarWizardComponent } from './components/car-wizard/car-wizard.component';
 
 export const routes: Routes = [
     { path: '', component: HomeComponent },
@@ -16,6 +15,5 @@ export const routes: Routes = [
     { path: 'account/login', component: LoginComponent },
     { path: 'account/register', component: RegisterComponent },
     { path: 'analysis', component: AnalysisComponent },
-    { path: 'car-wizard', component: CarWizardComponent },
     { path: '**', redirectTo: '' },
 ];

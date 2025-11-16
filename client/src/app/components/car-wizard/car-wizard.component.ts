@@ -216,85 +216,6 @@ export class CarWizardComponent {
     this.handleStepChange(ps);
   }
 
-
-  getCarMakes(): void {
-    this._carService.getCararMakes(this.ctx).subscribe({
-      next: (res) => {
-        if (res && res.makes && res.makes.length > 0) {
-          this.make = res;
-          this.makesLoaded = true;
-        } else {
-          this.toast('No car found.');
-        }
-        this.makesLoaded = true;
-      },
-      error: (err) => {
-        console.error('Error loading car makes:', err);
-        this.toast('Failed to load car makes.');
-        this.makesLoaded = true;
-      }
-    });
-  }
-
-  getCarBodyTypes(makeValue: string): void {
-    this._carService.getCarBodyTypes(makeValue, this.ctx).subscribe({
-      next: (res) => {
-        if (res && res.body_types && res.body_types.length > 0) {
-          this.bodyTypesApi = res.body_types;
-        } else {
-          this.bodyTypesApi = [];
-          this.toast('No car found.');
-        }
-      },
-      error: (err) => {
-        console.error('Error loading body types:', err);
-        this.toast('Failed to load body types.');
-        this.bodyTypesApi = [];
-        this.typesApi = [];
-        this.bodyCountsApi = {};
-      }
-    });
-  }
-
-  getCarModels(makeValue: string, bodyTypeValue: string): void {
-    this._carService.getCarModels(makeValue, bodyTypeValue, this.ctx).subscribe({
-      next: (res) => {
-        if (res && res.models && res.models.length > 0) {
-          this.modelsTypeApi = res.models;
-        } else {
-          this.modelsTypeApi = [];
-          this.toast('No car found.');
-        }
-      },
-      error: (err) => {
-        console.error('Error loading models:', err);
-        this.toast('Failed to load models.');
-        this.modelsTypeApi = [];
-      }
-    });
-  }
-
-  getCarYears(makeValue: string, bodyTypeValue: string, modelValue: string): void {
-    this._carService.getCarYears(makeValue, bodyTypeValue, modelValue, this.ctx).subscribe({
-      next: (res) => {
-        if (res && res.years && res.years.length > 0) {
-          this.yearsTypeApi = res.years;
-          this.computeYearBuckets(this.yearsTypeApi);
-          this.stepYears.controls['years'].setValue([]);
-        } else {
-          this.yearsTypeApi = [];
-          this.toast('No car found.');
-        }
-      },
-      error: (err) => {
-        console.error('Error loading years:', err);
-        this.toast('Failed to load years.');
-        this.yearsTypeApi = [];
-        this.yearsCountApi = {};
-      }
-    });
-  }
-
   canNext(): boolean {
     switch (this.currentStep) {
       case 1: return !!this.role;
@@ -307,6 +228,63 @@ export class CarWizardComponent {
       case 8: return this.yearsValue.length > 0;
       default: return false;
     }
+  }
+
+  getCarMakes(): void {
+    this._carService.getCararMakes(this.ctx).subscribe({
+      next: (res) => {
+        if (res) {
+          this.make = res;
+          this.makesLoaded = true;
+        }
+        this.makesLoaded = true;
+      },
+      error: (err) => {
+        console.error('Error loading car makes:', err);
+        this.makesLoaded = true;
+      }
+    });
+  }
+
+  getCarBodyTypes(makeValue: string): void {
+    this._carService.getCarBodyTypes(makeValue, this.ctx).subscribe({
+      next: (res) => {
+        this.bodyTypesApi = res.body_types;
+      },
+      error: (err) => {
+        console.error('Error loading body types:', err);
+        this.toast('Failed to load body types. Please try again.');
+        this.bodyTypesApi = [];
+        this.typesApi = [];
+        this.bodyCountsApi = {};
+      }
+    });
+  }
+
+  getCarModels(makeValue: string, bodyTypeValue: string): void {
+    this._carService.getCarModels(makeValue, bodyTypeValue, this.ctx).subscribe({
+      next: (res) => {
+        // console.log('[MODELS RESPONSE]', res);
+        this.modelsTypeApi = res.models;
+      }
+    });
+  }
+
+  getCarYears(makeValue: string, bodyTypeValue: string, modelValue: string): void {
+    this._carService.getCarYears(makeValue, bodyTypeValue, modelValue, this.ctx).subscribe({
+      next: (res) => {
+        // console.log('[YEARS RESPONSE]', res);
+        this.yearsTypeApi = res?.years ?? [];
+        this.computeYearBuckets(this.yearsTypeApi);
+        this.stepYears.controls['years'].setValue([]);
+      },
+      error: (err) => {
+        console.error('Error loading years:', err);
+        this.toast('Failed to load years. Please try again.');
+        this.yearsTypeApi = [];
+        this.yearsCountApi = {};
+      }
+    });
   }
 
   getYearCount(y: string | number): number {

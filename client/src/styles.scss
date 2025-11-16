@@ -18,6 +18,10 @@ body {
     overflow-x: hidden;
 }
 
+body {
+    scrollbar-gutter: stable both-edges;
+}
+
 .hide-vertical-scroll {
     overflow-y: hidden !important;
 }

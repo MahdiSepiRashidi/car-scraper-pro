@@ -95,11 +95,14 @@
     background: transparent !important;
 }
 
+/* شفاف باشه، ولی وقتی مخفیه هیچ ایونتی نگیره و اصلاً رندر نشه */
 ::ng-deep ngx-spinner .overlay {
     background: transparent !important;
     pointer-events: none !important;
+    /* ⬅️ مهم */
 }
 
+/* وقتی خود کامپوننت اسپینر hidden می‌شود، اوورلی را حتماً off کن */
 ::ng-deep ngx-spinner[style*="display: none"] .overlay,
 ::ng-deep ngx-spinner[aria-hidden="true"] .overlay {
     display: none !important;

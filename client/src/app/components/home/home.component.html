@@ -1,13 +1,28 @@
-<div class="home-wrap">
+<div class="home-wrap" [class.locked]="!showWizard">
     <app-header></app-header>
-
-    <div class="div-hero-title">
-        <h1 class="hero-title">
-            Your AI agent that hunts, verifies, negotiates, and secures the best deal,
-            while you save time, money, and energy.
-        </h1>
-    </div>
-
-
     <app-hero-search></app-hero-search>
+
+    <section class="old-school" [class.compact]="!showWizard">
+        <div class="old-school__container">
+
+            <header class="old-school-header" aria-live="polite">
+                <img src="assets/images/icon-old-school.png" alt="Old-school icon" class="oldschool-icon" />
+                <div class="oldschool-text">
+                    <h2 class="title">Feeling old school? Click here to do it yourself</h2>
+                </div>
+            </header>
+
+            <div class="old-school-cta" [class.hidden]="ctaHidden" [attr.aria-hidden]="ctaHidden">
+                <button class="cta-btn" type="button" (click)="revealWizard()" aria-label="Start the old-school flow">
+                    <span class="cta-label">Start the old-school flow</span>
+                </button>
+            </div>
+
+            <div id="wizard-anchor" #wizardAnchor class="wizard-anchor" aria-hidden="true"></div>
+
+            <div *ngIf="showWizard">
+                <app-car-wizard [enabled]="true" (carsSelected)="onCarsSelected($event)"></app-car-wizard>
+            </div>
+        </div>
+    </section>
 </div>

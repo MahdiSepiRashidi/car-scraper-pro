@@ -95,9 +95,6 @@
             },
             "development": {
               "buildTarget": "car-scraper:build:development"
-            },
-            "local": {
-              "buildTarget": "car-scraper:build:local"
             }
           },
           "defaultConfiguration": "development"

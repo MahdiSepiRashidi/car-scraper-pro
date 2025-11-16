@@ -1,56 +1,13 @@
 <section class="hero">
     <div class="hero-inner">
-        <form class="ai-search" role="search" (ngSubmit)="onSubmit()" [class.docked]="history().length > 0"
-            [style.--dock-h.px]="dockH" [style.--old-h.px]="oldH">
+        <h1 class="hero-title">
+            Your AI agent that hunts, verifies, negotiates, and secures the best deal,
+            while you save time, money, and energy.
+        </h1>
 
-            @if (history().length > 0) {
-            <div class="my-box">
-                <div class="scroll-box" #historyEl>
-                    @for (b of history(); track $index) {
-                    <div class="message" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
-                        @if (b.role === 'agent') {
-                        <div class="avatar-icon"><img src="assets/images/icon-ai-hero-search.png" alt=""></div>
-                        }
-                        <div class="message-bubble" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
-                            <p class="message-text">{{ b.text }}</p>
-                            <span class="message-time" [class.user]="b.role === 'user'"
-                                [class.agent]="b.role === 'agent'"></span>
-
-                            @if (b.role === 'agent' && b.meta?.has_results && b.meta?.cars?.length) {
-                            <div class="result-cards">
-                                @for (c of b.meta!.cars!; track $index) {
-                                <a [href]="c.url" target="_blank" class="card" rel="noopener noreferrer">
-                                    <div class="title">{{ c.car_make }} {{ c.model }} ({{ c.year }})</div>
-                                    <div class="price">{{ c.price.amount }} {{ c.price.currency }}</div>
-                                    <div class="location">{{ c.city }} • {{ c.platform }}</div>
-                                </a>
-                                }
-                            </div>
-                            }
-                        </div>
-                        @if (b.role === 'user') {
-                        <div class="user-icon"><img src="assets/images/user-icon.png" alt=""></div>
-                        }
-                    </div>
-                    }
-
-                    @if (loading()) {
-                    <div class="message agent">
-                        <div class="avatar-icon"><img src="assets/images/icon-ai-hero-search.png" alt=""></div>
-                        <div class="message-bubble agent">
-                            <p class="message-text">Thinking...</p>
-                        </div>
-                    </div>
-                    }
-
-                    <div #bottomRef class="bottom-sentinel" aria-hidden="true"></div>
-                </div>
-            </div>
-            }
-
-            <div class="bar" #barRef [class.loading]="loading()" [attr.aria-busy]="loading()"
-                [class.listening]="isListening" tabindex="0" (click)="focusSearch()" (keydown.enter)="focusSearch()"
-                aria-label="Ask BoomDeal">
+        <form class="ai-search" role="search" (ngSubmit)="onSubmit()">
+            <div class="bar" [class.loading]="loading()" [attr.aria-busy]="loading()" [class.listening]="isListening"
+                tabindex="0" (click)="focusSearch()" (keydown.enter)="focusSearch()" aria-label="Ask BoomDeal">
                 <div class="left">
                     <img class="avatar" src="assets/images/icon-ai-hero-search.png" alt="AI Agent" />
                 </div>
@@ -64,47 +21,74 @@
                 </button>
 
                 <button type="submit" class="icon-btn go" aria-label="Go" [disabled]="loading()">
-                    @if (!loading()) { <span class="arrow">➜</span> } @else { <span class="spinner-mini"
-                        aria-hidden="true"></span> }
+                    @if (!loading()) {
+                    <span class="arrow">➜</span>
+                    } @else {
+                    <span class="spinner-mini" aria-hidden="true"></span>
+                    }
                 </button>
 
                 @if (loading()) {
-                <div class="typing-dots inbar" aria-hidden="true"><span></span><span></span><span></span></div>
-                }
-
-                @if (history().length > 0) {
-                <button type="button" class="reset-btn" aria-label="بستن گفتگو و بازگشت به حالت اولیه"
-                    (click)="resetChat($event)">
-                    <span>✕</span>
-                </button>
+                <div class="typing-dots inbar" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
                 }
             </div>
 
-            @if (history().length === 0) {
-            <section #oldRef class="old-school">
-                <header class="old-school-header" aria-live="polite">
-                    <img src="assets/images/icon-old-school.png" alt="Old-school icon" class="oldschool-icon" />
-                    <div class="oldschool-text">
-                        <h2 class="title">Feeling old school? Click here to do it yourself</h2>
+            @if (history().length > 0) {
+            <div class="my-box">
+                <div class="scroll-box" #historyEl>
+                    @for (b of history(); track $index) {
+                    <div class="message" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
+                        @if (b.role === 'agent') {
+                        <div class="avatar-icon">
+                            <img src="assets/images/icon-ai-hero-search.png" alt="">
+                        </div>
+                        }
+
+                        <div class="message-bubble" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
+                            <p class="message-text">{{ b.text }}</p>
+
+                            <span class="message-time" [class.user]="b.role === 'user'"
+                                [class.agent]="b.role === 'agent'">
+                            </span>
+
+                            @if (b.role === 'agent' && b.meta?.has_results && b.meta?.cars?.length) {
+                            <div class="result-cards">
+                                @for (c of b.meta!.cars!; track $index) {
+                                <a [href]="c.url" target="_blank" class="card" rel="noopener noreferrer">
+                                    <div class="title">{{ c.car_make }} {{ c.model }} ({{ c.year }})</div>
+                                    <div class="price">{{ c.price.amount }} {{ c.price.currency }}</div>
+                                    <div class="location">{{ c.city }} • {{ c.platform }}</div>
+                                </a>
+                                }
+                            </div>
+                            }
+                        </div>
+
+                        @if (b.role === 'user') {
+                        <div class="user-icon">
+                            <img src="assets/images/user-icon.png" alt="">
+                        </div>
+                        }
                     </div>
-                </header>
+                    }
 
-                <div class="old-school-cta" [class.hidden]="ctaHidden" [attr.aria-hidden]="ctaHidden">
-                    <button class="cta-btn" type="button" aria-label="Start the old-school flow"
-                        (click)="revealWizard()">
-                        <span class="cta-label">Start the old-school flow</span>
-                    </button>
+                    @if (loading()) {
+                    <div class="message agent">
+                        <div class="avatar-wrapper">
+                            <div class="avatar-icon">
+                                <img src="assets/images/icon-ai-hero-search.png" alt="">
+                            </div>
+                        </div>
+                        <div class="message-bubble agent">
+                            <p class="message-text">Thinking...</p>
+                        </div>
+                    </div>
+                    }
                 </div>
-
-                <div id="wizard-anchor" #wizardAnchor class="wizard-anchor" aria-hidden="true"></div>
-
-                <div *ngIf="showWizard" class="app-car-wizard">
-                    <app-car-wizard [enabled]="true" (carsSelected)="onWizardSelected($event)">
-                    </app-car-wizard>
-                </div>
-            </section>
+            </div>
             }
-
         </form>
     </div>
 </section>

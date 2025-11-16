@@ -9,7 +9,7 @@ Uses ADK InMemorySessionService for proper state management.
 import logging
 import uuid
 from typing import Dict, Any
-from asgiref.sync import sync_to_async
+from asgiref.sync import sync_to_async, async_to_sync
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -45,7 +45,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
     """
 
     @action(detail=False, methods=['post'], url_path='message', permission_classes=[AllowAny])
-    async def send_message(self, request):
+    def send_message(self, request):
         """
         Process user message with multi-agent system using ADK sessions.
 
@@ -83,9 +83,8 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
         logger.info(f"Processing message for conversation {conversation_id}: {message[:100]}")
 
         try:
-            # Process message with ADK (proper async/await pattern)
-            # Django 4.2+ supports async views natively
-            agent_result = await process_message_adk(
+            # Process message with ADK (wrap async call for WSGI compatibility)
+            agent_result = async_to_sync(process_message_adk)(
                 user_message=message,
                 conversation_id=conversation_id,
                 user_id=str(request.user.id) if request.user.is_authenticated else "anonymous"
@@ -156,8 +155,8 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                     search_params = CarSearchParams(**params)
                     logger.info(f"Executing query with params: {search_params.model_dump()}")
 
-                    # Execute query via Query Agent's function (wrap sync DB call)
-                    query_result = await sync_to_async(execute_car_query)(**search_params.model_dump())
+                    # Execute query via Query Agent's function (direct call in sync context)
+                    query_result = execute_car_query(**search_params.model_dump())
 
                     # Update response with results
                     response_data["has_results"] = query_result["status"] == "success"
