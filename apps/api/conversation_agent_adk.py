@@ -7,6 +7,7 @@ import time
 import uuid
 import logging
 from typing import Dict, Any, Optional
+from asgiref.sync import sync_to_async
 from google.adk.agents import Agent
 from google.adk.sessions import InMemorySessionService
 from google.adk.runners import InMemoryRunner
@@ -157,16 +158,21 @@ YOUR TASK:
 2. Extract/infer brand from message if mentioned
 3. Return structured decision"""
 
-    # Call Gemini with structured output
+    # Call Gemini with structured output (wrap sync call in sync_to_async)
     try:
-        response = decision_client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=[{"role": "user", "parts": [{"text": system_prompt}]}],
-            config={
-                "response_mime_type": "application/json",
-                "response_json_schema": ConversationDecision.model_json_schema()
-            }
-        )
+        # Wrap the synchronous Gemini API call for use in async context
+        @sync_to_async
+        def call_gemini():
+            return decision_client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=[{"role": "user", "parts": [{"text": system_prompt}]}],
+                config={
+                    "response_mime_type": "application/json",
+                    "response_json_schema": ConversationDecision.model_json_schema()
+                }
+            )
+
+        response = await call_gemini()
 
         # Parse response into Pydantic model
         decision = ConversationDecision.model_validate_json(response.text)

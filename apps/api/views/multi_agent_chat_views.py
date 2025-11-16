@@ -8,8 +8,8 @@ Uses ADK InMemorySessionService for proper state management.
 """
 import logging
 import uuid
-import asyncio
 from typing import Dict, Any
+from asgiref.sync import sync_to_async
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -45,7 +45,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
     """
 
     @action(detail=False, methods=['post'], url_path='message', permission_classes=[AllowAny])
-    def send_message(self, request):
+    async def send_message(self, request):
         """
         Process user message with multi-agent system using ADK sessions.
 
@@ -83,23 +83,12 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
         logger.info(f"Processing message for conversation {conversation_id}: {message[:100]}")
 
         try:
-            # Process message with ADK (async call in sync context)
-            # Use nest_asyncio to handle nested event loops
-            import nest_asyncio
-            nest_asyncio.apply()
-
-            try:
-                loop = asyncio.get_event_loop()
-            except RuntimeError:
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-
-            agent_result = loop.run_until_complete(
-                process_message_adk(
-                    user_message=message,
-                    conversation_id=conversation_id,
-                    user_id=str(request.user.id) if request.user.is_authenticated else "anonymous"
-                )
+            # Process message with ADK (proper async/await pattern)
+            # Django 4.2+ supports async views natively
+            agent_result = await process_message_adk(
+                user_message=message,
+                conversation_id=conversation_id,
+                user_id=str(request.user.id) if request.user.is_authenticated else "anonymous"
             )
 
             logger.info(f"Agent result: ready_to_query={agent_result.get('ready_to_query')}, "
@@ -167,8 +156,8 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                     search_params = CarSearchParams(**params)
                     logger.info(f"Executing query with params: {search_params.model_dump()}")
 
-                    # Execute query via Query Agent's function
-                    query_result = execute_car_query(**search_params.model_dump())
+                    # Execute query via Query Agent's function (wrap sync DB call)
+                    query_result = await sync_to_async(execute_car_query)(**search_params.model_dump())
 
                     # Update response with results
                     response_data["has_results"] = query_result["status"] == "success"
