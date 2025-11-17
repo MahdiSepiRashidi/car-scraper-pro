@@ -2,7 +2,7 @@
     <app-header></app-header>
     <app-hero-search></app-hero-search>
 
-    <section class="old-school" [class.compact]="!showWizard">
+    <section class="old-school" [class.compact]="!showWizard" *ngIf="!heroSearch || heroSearch.history().length === 0">
         <div class="old-school__container">
 
             <header class="old-school-header" aria-live="polite">
