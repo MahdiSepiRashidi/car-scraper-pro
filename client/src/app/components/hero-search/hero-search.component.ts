@@ -5,9 +5,14 @@ import {
   ChangeDetectorRef, signal, OnDestroy
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
 import { ChatService } from '../../services/chat.service';
+import { CarService } from '../../services/car.service';
 import { Bubble } from '../../models/types';
+import { AnalysisResponse } from '../../models/car-response-model';
+import { AutoCheckDialogComponent } from '../analysis/auto-check-dialog/auto-check-dialog.component';
 
 @Component({
   selector: 'app-hero-search',
@@ -19,10 +24,13 @@ import { Bubble } from '../../models/types';
 })
 export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   private readonly _chatService = inject(ChatService);
+  private readonly _carService = inject(CarService);
+  private readonly _router = inject(Router);
   private readonly _platformId = inject(PLATFORM_ID);
   private readonly _zone = inject(NgZone);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly dialog = inject(MatDialog);
   private readonly MOBILE_TEXT = 'Ready when you are';
   private readonly DESKTOP_TEXT = '✨ Ask me anything about deals and offers! Ready when you are. ';
 
@@ -85,6 +93,28 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     this.pushUser(q);
     this.query = '';
     this.callApi(q);
+  }
+
+  exitChat() {
+    this.history.set([]);
+    this.loading.set(false);
+    this.query = '';
+    this.cdr.markForCheck();
+  }
+
+  navigateToFullListings(analysisData: AnalysisResponse) {
+    this._carService.setCurrentData(analysisData);
+    if (isPlatformBrowser(this._platformId)) {
+      window.open('/analysis', '_blank');
+    }
+  }
+
+  openNegotiateDialog(analysisData: AnalysisResponse) {
+    this._carService.setCurrentData(analysisData);
+    this.dialog.open(AutoCheckDialogComponent, {
+      width: '420px',
+      panelClass: 'bd-dialog',
+    });
   }
 
   private safeUpdateIsMobile() {

@@ -1,5 +1,6 @@
 import { Component, OnInit, PLATFORM_ID, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -29,14 +30,12 @@ import { AutoCheckDialogComponent } from './auto-check-dialog/auto-check-dialog.
 export class AnalysisComponent implements OnInit {
   private readonly _carService = inject(CarService);
   private readonly _platformId = inject(PLATFORM_ID);
+  private readonly _route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
 
   readonly Math = Math;
 
   analysisData: AnalysisResponse | undefined;
-
-  selectedIndex = 0;
-  dealsUnlocked = false;
 
   page = 1;
   pageSize = 8;
@@ -45,6 +44,11 @@ export class AnalysisComponent implements OnInit {
     if (isPlatformBrowser(this._platformId)) {
       const dataStr = sessionStorage.getItem('analysis_data');
       if (dataStr) this.analysisData = JSON.parse(dataStr);
+
+      const openDialogParam = this._route.snapshot.queryParamMap.get('openDialog');
+      if (openDialogParam === 'true') {
+        setTimeout(() => this.openAutoCheckDialog(), 100);
+      }
     }
   }
 
@@ -65,12 +69,6 @@ export class AnalysisComponent implements OnInit {
 
   prevPage(): void {
     if (this.page > 1) this.page--;
-  }
-
-  goToDealsTab(): void {
-    this.dealsUnlocked = true;
-    this.selectedIndex = 1;
-    this.page = 1;
   }
 
   openAutoCheckDialog(): void {

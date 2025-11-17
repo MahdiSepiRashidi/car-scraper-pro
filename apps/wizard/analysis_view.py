@@ -63,7 +63,7 @@ class SearchAnalysisView(APIView):
 
         queryset = queryset.order_by("price")
         three_months_ago = now() - timedelta(days=90)
-        past_3_months_cars = queryset.filter(created_at__gte=three_months_ago)
+        past_3_months_cars = queryset.filter(posted_at__gte=three_months_ago)
 
         prices = [car.price for car in past_3_months_cars if car.price is not None]
         mileages = [car.mileage or 0 for car in past_3_months_cars]

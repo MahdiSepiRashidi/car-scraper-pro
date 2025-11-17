@@ -1,4 +1,4 @@
-import { CarResponse } from "./car-response-model";
+import { CarResponse, AnalysisResponse } from "./car-response-model";
 
 export interface ChatRequest {
     message: string;
@@ -22,4 +22,5 @@ export interface ChatResponse {
     has_results: boolean;
     cars?: CarResponse[];
     total_count?: number;
+    analysis_data?: AnalysisResponse | null;
 }

@@ -2,6 +2,7 @@
 Chat API serializers.
 """
 from rest_framework import serializers
+from apps.wizard.search_serlizers import SearchAnalysisResponseSerializer
 
 
 class ChatMessageRequestSerializer(serializers.Serializer):
@@ -26,3 +27,4 @@ class ChatMessageResponseSerializer(serializers.Serializer):
     has_results = serializers.BooleanField()
     cars = CarResultSerializer(many=True, required=False, allow_null=True)
     total_count = serializers.IntegerField(required=False, allow_null=True)
+    analysis_data = serializers.DictField(required=False, allow_null=True)
