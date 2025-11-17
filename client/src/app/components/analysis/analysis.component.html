@@ -2,87 +2,223 @@
     <app-header />
 
     <div class="wrapper">
-        <h2 class="market">Market Analysis</h2>
+        <mat-tab-group [(selectedIndex)]="selectedIndex" class="bd-tabs" animationDuration="300ms" [disableRipple]="true">
 
-        <div class="deals-tab">
-            <div class="deals-grid">
-                @for (d of pagedDeals; track $index) {
-                <article class="deal-card">
-                    <div class="media">
-                        @if (d.images && d.images.length > 0) {
-                        <img class="car-img" [src]="d.images[0]" [alt]="d.title" />
-                        } @else {
-                        <img class="car-img" src="assets/images/show-deal-icon.png" alt="{{d.car_make}} {{d.model}}" />
+            <!-- Analysis -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <span class="tab-label" style="display: none;"></span>
+                </ng-template>
+
+                <h1 class="market">Market Analysis</h1>
+
+                <div class="main-content">
+                    <div class="analysis-wrapper">
+
+                        <div class="top-info">
+                            <p class="about">About your selected car:</p>
+
+                            <div class="about-list">
+                                <div class="row">
+                                    <img class="i" src="assets/images/doc.png" alt="">
+                                    <div class="txt">
+                                        <span class="label">Total active car ads:</span>
+                                        <span class="val">{{ analysisData?.total_active_ads }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <img class="i" src="assets/images/alarm.png" alt="">
+                                    <div class="txt">
+                                        <span class="label">Average time to sell:</span>
+                                        <span class="val">(15) days</span>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <img class="i" src="assets/images/dollar.png" alt="">
+                                    <div class="txt">
+                                        <span class="label">Average Price sold:</span>
+                                        <span class="val">{{ analysisData?.past_3_months_stats?.average_price }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <img class="i" src="assets/images/sell.png" alt="">
+                                    <div class="txt">
+                                        <span class="label">Car ads in Last 3 months:</span>
+                                        <span class="val">{{ analysisData?.past_3_months_stats?.total_listings }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="center-stats">
+                            <div class="mw-stats mileage">
+                                <span class="range">Mileage Range in Last 3 months</span>
+                                <div class="card-container">
+                                    <article class="mw-card min">
+                                        <header>Min</header>
+                                        <strong>{{ analysisData?.past_3_months_stats?.mileage_range?.min }}
+                                            <span>km</span></strong>
+                                    </article>
+                                    <article class="mw-card avg">
+                                        <header>Average</header>
+                                        <strong>{{ analysisData?.past_3_months_stats?.mileage_range?.middle }}
+                                            <span>km</span></strong>
+                                    </article>
+                                    <article class="mw-card max">
+                                        <header>Max</header>
+                                        <strong>{{ analysisData?.past_3_months_stats?.mileage_range?.max }}
+                                            <span>km</span></strong>
+                                    </article>
+                                </div>
+                            </div>
+
+                            <div class="mw-stats price">
+                                <span class="range">Price Range in Last 3 months</span>
+                                <div class="card-container">
+                                    <article class="mw-card min">
+                                        <header>Min</header>
+                                        <strong>{{ analysisData?.past_3_months_stats?.price_range?.min }}
+                                            <span>OM</span></strong>
+                                    </article>
+                                    <article class="mw-card avg">
+                                        <header>Average</header>
+                                        <strong>{{ analysisData?.past_3_months_stats?.price_range?.middle }}
+                                            <span>OM</span></strong>
+                                    </article>
+                                    <article class="mw-card max">
+                                        <header>Max</header>
+                                        <strong>{{ analysisData?.past_3_months_stats?.price_range?.max }}
+                                            <span>OM</span></strong>
+                                    </article>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bottom-colors">
+                            <div class="colors-step">
+                                <span class="title">Light</span>
+                                <div class="grid-2x2">
+                                    <div class="sq item-1"></div>
+                                    <div class="sq item-3"></div>
+                                    <div class="sq item-2"></div>
+                                    <div class="sq item-4"></div>
+                                </div>
+                                <div class="count"><img src="assets/images/car.png" alt=""><span>10 cars</span></div>
+                            </div>
+
+                            <div class="colors-step">
+                                <span class="title">Colorful</span>
+                                <div class="grid-2x2">
+                                    <div class="sq item-5"></div>
+                                    <div class="sq item-7"></div>
+                                    <div class="sq item-6"></div>
+                                    <div class="sq item-8"></div>
+                                </div>
+                                <div class="count"><img src="assets/images/car.png" alt=""><span>3 cars</span></div>
+                            </div>
+
+                            <div class="colors-step">
+                                <span class="title">Dark</span>
+                                <div class="grid-2x2">
+                                    <div class="sq item-9"></div>
+                                    <div class="sq item-11"></div>
+                                    <div class="sq item-10"></div>
+                                    <div class="sq item-12"></div>
+                                </div>
+                                <div class="count"><img src="assets/images/car.png" alt=""><span>20 cars</span></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="actions">
+                        <button class="analysis" (click)="openListingsInNewTab()">Just show me the listings</button>
+                        <button class="check pulse" (click)="openAutoCheckDialog()">
+                            <span class="spark"></span>
+                            Let BoomDeal's agent handle it
+                        </button>
+                    </div>
+                </div>
+            </mat-tab>
+
+            <!-- ShowDeals -->
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <span class="tab-label" style="display: none;"></span>
+                </ng-template>
+
+                <div class="deals-tab">
+                    <h2 class="market">Market Analysis</h2>
+                    <div class="deals-grid">
+                        @for (d of pagedDeals; track $index) {
+                        <article class="deal-card">
+                            <div class="media" style="height: 200px;">
+                                @if (d.images && d.images.length > 0) {
+                                <img class="car-img" [src]="d.images[0]" [alt]="d.title" style="width: 100%; height: 100%; object-fit: cover;" />
+                                } @else {
+                                <img class="car-img" src="assets/images/show-deal-icon.png" alt="{{d.car_make}} {{d.model}}" style="width: 100%; height: 100%; object-fit: contain;" />
+                                }
+                            </div>
+                            <div class="body">
+                                <div class="price">OMR {{ d.price.amount | number:'1.0-0' }}</div>
+                                <h3 class="title">{{ d.car_make }} {{ d.model }} {{ d.trim }} {{ d.year }}</h3>
+
+                                <ul class="meta">
+                                    <li>
+                                        <img class="i" src="assets/images/icon-date.png" alt="">
+                                        <span>{{ d.year }}</span>
+                                    </li>
+                                    <li>
+                                        <img class="i" src="assets/images/icon-gasoline.png" alt="">
+                                        <span>{{ d.fuel }}</span>
+                                    </li>
+                                </ul>
+                                <div class="place-time">
+                                    <div class="place">Al Maabilah, Muscat</div>
+                                    <div class="time">{{ d.posted_at | date }}</div>
+                                </div>
+                                <div class="deal-actions">
+                                    <a class="btn wa" href="javascript:void(0)">
+                                        <img class="icon" src="assets/images/icon-whatsapp.png" alt="">
+                                    </a>
+                                    <a class="btn call" href="javascript:void(0)">
+                                        <img class="icon" src="assets/images/icon-phone.png" alt="">
+                                        Call
+                                    </a>
+                                    <a class="btn details" [href]="d.url" rel="noopener noreferrer" target="_blank">
+                                        <img class="icon-details" src="assets/images/icon-details.png" alt="">
+                                        More Details
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
                         }
+                    </div>
 
-                        @if (d.is_best_deal) {
-                        <span class="flag verified">
-                            <img class="i verified" src="assets/images/new-logo-header.png" alt="">
-                            RECOMMENDED
+                    <div class="pager modern">
+                        <button class="page-pill prev" [disabled]="page===1" (click)="prevPage()"
+                            aria-label="Previous page">
+                            <img class="arrow" src="assets/images/icon-left.png" alt=""><span class="label">Previous
+                                page</span>
+                        </button>
+                        <button class="page-pill next" [disabled]="page===totalPages" (click)="nextPage()"
+                            aria-label="Next page">
+                            <span class="label">Next page</span><img class="arrow" src="assets/images/icon-right.png"
+                                alt="">
+                        </button>
+
+                        <span class="page-info">
+                            {{ (page - 1) * pageSize + 1 }}–{{ Math.min(page * pageSize, analysisData?.cars?.length!)
+                            }}
+                            of {{ analysisData?.cars?.length }}
                         </span>
-                        }
                     </div>
-                    <div class="body">
-                        <div class="price">OMR {{ d.price.amount | number:'1.0-0' }}</div>
-                        <h3 class="title">{{ d.car_make }} {{ d.model }} {{ d.trim }} {{ d.year }}</h3>
+                </div>
+            </mat-tab>
 
-                        <ul class="meta">
-                            <li>
-                                <img class="i" src="assets/images/icon-date.png" alt="">
-                                <span>{{ d.year }}</span>
-                            </li>
-                            <li>
-                                <img class="i" src="assets/images/icon-gasoline.png" alt="">
-                                <span>{{ d.fuel }}</span>
-                            </li>
-                        </ul>
-                        <div class="place-time">
-                            <div class="place">Al Maabilah, Muscat</div>
-                            <div class="time">{{ d.posted_at | date }}</div>
-                        </div>
-                        <div class="deal-actions">
-                            <a class="btn wa" href="javascript:void(0)">
-                                <img class="icon" src="assets/images/icon-whatsapp.png" alt="">
-                            </a>
-                            <a class="btn call" href="javascript:void(0)">
-                                <img class="icon" src="assets/images/icon-phone.png" alt="">
-                                Call
-                            </a>
-                            <a class="btn details" [href]="d.url" rel="noopener noreferrer" target="_blank">
-                                <img class="icon-details" src="assets/images/icon-details.png" alt="">
-                                More Details
-                            </a>
-                        </div>
-                    </div>
-                </article>
-                }
-            </div>
-
-            <div class="pager modern">
-                <button class="page-pill prev" [disabled]="page===1" (click)="prevPage()"
-                    aria-label="Previous page">
-                    <img class="arrow" src="assets/images/icon-left.png" alt=""><span class="label">Previous
-                        page</span>
-                </button>
-                <button class="page-pill next" [disabled]="page===totalPages" (click)="nextPage()"
-                    aria-label="Next page">
-                    <span class="label">Next page</span><img class="arrow" src="assets/images/icon-right.png"
-                        alt="">
-                </button>
-
-                <span class="page-info">
-                    {{ (page - 1) * pageSize + 1 }}–{{ Math.min(page * pageSize, analysisData?.cars?.length!)
-                    }}
-                    of {{ analysisData?.cars?.length }}
-                </span>
-            </div>
-        </div>
-
-        <div class="actions">
-            <button class="check pulse" (click)="openAutoCheckDialog()">
-                <span class="spark"></span>
-                Let BoomDeal's agent handle it
-            </button>
-        </div>
+        </mat-tab-group>
     </div>
 </section>

@@ -37,8 +37,19 @@ export class AnalysisComponent implements OnInit {
 
   analysisData: AnalysisResponse | undefined;
 
+  selectedIndex = 0;
+  dealsUnlocked = false;
+
   page = 1;
   pageSize = 8;
+
+  constructor() {
+    const tabParam = this._route.snapshot.queryParamMap.get('tab');
+    if (tabParam === 'deals') {
+      this.selectedIndex = 1;
+      this.dealsUnlocked = true;
+    }
+  }
 
   ngOnInit(): void {
     if (isPlatformBrowser(this._platformId)) {
@@ -69,6 +80,12 @@ export class AnalysisComponent implements OnInit {
 
   prevPage(): void {
     if (this.page > 1) this.page--;
+  }
+
+  openListingsInNewTab(): void {
+    if (isPlatformBrowser(this._platformId)) {
+      window.open('/analysis?tab=deals', '_blank');
+    }
   }
 
   openAutoCheckDialog(): void {
