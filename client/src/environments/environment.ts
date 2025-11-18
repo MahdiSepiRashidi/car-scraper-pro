@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost/api/v1/',
-  photoUrl: 'http://localhost/api/',
+  apiUrl: 'http://a/api/v1/',
+  photoUrl: 'http://a/api/',
 };
