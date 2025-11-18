@@ -17,7 +17,7 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-change-this-in-production'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ["boomdeal.net", "www.boomdeal.net", "localhost"]
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'boomdeal.net,www.boomdeal.net,localhost').split(',')
 
 # Application definition
 DJANGO_APPS = [

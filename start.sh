@@ -11,10 +11,6 @@ if [ -f entry.py ]; then
   python manage.py shell < entry.py &
 fi
 
-
-celery -A carscraperpro worker -l debug -Q default,scraping,data_processing,maintenance &
-celery -A carscraperpro beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler &
-
 service nginx start
 service nginx reload
 
