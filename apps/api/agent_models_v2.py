@@ -30,7 +30,7 @@ class ConversationDecision(BaseModel):
         description="User's role if known (buyer or seller)"
     )
     ready_to_query: bool = Field(
-        description="Whether we have enough info to query database (user_role + brand minimum)"
+        description="Whether we have ALL required info to query database (user_role + brand + model + body_type + year). Must have ALL 5 fields."
     )
     missing_critical_fields: List[str] = Field(
         default_factory=list,

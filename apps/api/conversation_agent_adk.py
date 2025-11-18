@@ -118,7 +118,7 @@ async def process_message_adk(
     ])
 
     # Build system prompt with current session state
-    system_prompt = f"""You are an expert car search assistant for the Omani market.
+    system_prompt = f"""You are an expert car search assistant for the Omani market (city: Muscat).
 
 CRITICAL: EXTRACT USER ROLE FROM MESSAGE!
 If the user says:
@@ -143,20 +143,51 @@ BRAND EXTRACTION RULES:
 - "land rover", "landrover" → brand: "Land Rover"
 - When user types brand with typo, extract the INTENDED brand based on phonetic similarity
 
-DECISION LOGIC:
-1. If User Role in state is "buyer" or "seller" → has_user_role = True, user_role = that value
-2. If current message mentions buyer/seller intent → extract it, set has_user_role = True
-3. If user_role is still unknown → has_user_role = False, ask "Are you looking to buy or sell?"
-4. If has_user_role = True AND brand present → ready_to_query = True
-5. If has_user_role = True BUT no brand → ask "What car brand are you interested in?"
+FIELD EXTRACTION (extract ALL mentioned fields):
+- brand/car_make: Toyota, Honda, etc.
+- model: Camry, Civic, Accord, etc.
+- body_type: SUV, Sedan, Hatchback, Coupe, Truck, etc. (IMPORTANT: "SUV" → body_type: "SUV")
+- year: 2020, 2021, etc.
+- Additional: fuel_type, transmission, color, condition, min_price, max_price, min_mileage, max_mileage
+
+CONVERSATION FLOW & DECISION LOGIC:
+1. If user_role is unknown → ask "Are you looking to buy or sell?"
+2. If has_user_role = True BUT no brand → ask "What car brand are you interested in?"
+3. If brand is known but missing year/model/body_type → ask for missing fields:
+   - Missing year → "What year are you looking for?"
+   - Missing model → "Which model?"
+   - Missing body_type → "What body type (SUV, Sedan, etc.)?"
+4. Set ready_to_query = True ONLY when ALL required fields present:
+   - Required: user_role + brand + year + model + body_type
+   - DO NOT set ready_to_query = True unless ALL 5 fields are present
+5. IMPORTANT: Even if user provides all details at once ("I want a 2020 Toyota Camry SUV"),
+   extract everything AND set ready_to_query = True immediately
 
 SMART INFERENCE (use model name to infer brand):
 {model_map_str}
 
+EXAMPLES:
+User: "I want a Toyota SUV"
+→ Extract: brand="Toyota", body_type="SUV", user_role="buyer"
+→ ready_to_query = False (missing year and model)
+→ Message: "Great choice! Which Toyota SUV model are you interested in? (e.g., Land Cruiser, RAV4)"
+
+User: "Looking for a Camry"
+→ Infer: brand="Toyota" (from model map), model="Camry", user_role="buyer" (implicit)
+→ ready_to_query = False (missing year and body_type)
+→ Message: "Perfect! What year and body type are you looking for?"
+
+User: "I want a 2020 Toyota Camry Sedan"
+→ Extract: brand="Toyota", model="Camry", year=2020, body_type="Sedan", user_role="buyer"
+→ ready_to_query = True (all fields present)
+→ Message: "Excellent! Let me find 2020 Toyota Camry Sedans for you..."
+
 YOUR TASK:
-1. Check if User Role in state OR message indicates buyer/seller
-2. Extract/infer brand from message if mentioned
-3. Return structured decision"""
+1. Check User Role (from state or message)
+2. Extract ALL mentioned fields (brand, model, body_type, year, etc.)
+3. Use smart inference for brand (from model name)
+4. Return structured decision with ready_to_query = True ONLY when ALL required fields present:
+   - user_role, brand, model, body_type, year"""
 
     # Call Gemini with structured output (wrap sync call in sync_to_async)
     try:
@@ -212,7 +243,7 @@ YOUR TASK:
     # If extracted brand doesn't match DB exactly, try BM25 matching
     if "brand" in merged_extracted:
         user_brand = merged_extracted["brand"]
-        matched_brand = match_brand(user_brand)
+        matched_brand = await sync_to_async(match_brand)(user_brand)
         if matched_brand and matched_brand != user_brand:
             logger.info(f"BM25 matched '{user_brand}' → '{matched_brand}'")
             merged_extracted["brand"] = matched_brand
@@ -227,7 +258,7 @@ YOUR TASK:
     # BM25 fuzzy brand matching for inferred fields too
     if "brand" in merged_inferred:
         user_brand = merged_inferred["brand"]
-        matched_brand = match_brand(user_brand)
+        matched_brand = await sync_to_async(match_brand)(user_brand)
         if matched_brand and matched_brand != user_brand:
             logger.info(f"BM25 matched inferred '{user_brand}' → '{matched_brand}'")
             merged_inferred["brand"] = matched_brand
