@@ -34,6 +34,8 @@ export class HomeComponent implements AfterViewInit {
   private _carService = inject(CarService);
   private _router = inject(Router);
 
+  @ViewChild(HeroSearchComponent) heroSearch!: HeroSearchComponent;
+
   showWizard = false;
   ctaHidden = false;
 
