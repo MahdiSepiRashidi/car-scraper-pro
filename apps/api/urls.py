@@ -14,6 +14,7 @@ from apps.api.views.auth_views import CustomTokenObtainPairView
 from apps.api.views import (BrandViewSet, CarViewSet, SearchViewSet,
                             StatsViewSet, ChatViewSet)
 from apps.api.views.multi_agent_chat_views import MultiAgentChatViewSet
+from apps.api.views import landing_wizard
 
 # Create router and register viewsets
 router = DefaultRouter()
@@ -33,6 +34,11 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/login", CustomTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    
+    # Landing wizard endpoints
+    path("landing/wizard/body-types/", landing_wizard.get_body_types, name="wizard_body_types"),
+    path("landing/wizard/models/", landing_wizard.get_models, name="wizard_models"),
+    path("landing/wizard/years/", landing_wizard.get_years, name="wizard_years"),
 ]
 
 # Available endpoints:

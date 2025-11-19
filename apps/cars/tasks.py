@@ -361,3 +361,124 @@ def generate_data_quality_report():
         error_msg = f"Failed to generate data quality report: {str(e)}"
         logger.error(error_msg, exc_info=True)
         return {'success': False, 'error': error_msg}
+
+
+@shared_task
+def generate_operations_report():
+    """
+    Generate operations report showing scraper and deprecator status.
+    
+    Reports:
+    - Each scraper: status, cars scraped, success rate, errors
+    - Deprecator: status, cars deprecated
+    
+    Runs every 3 hours.
+    """
+    try:
+        logger.info("Generating operations report")
+        
+        from django_celery_results.models import TaskResult
+        from apps.scrapers.models import ScrapingJob
+        from datetime import timedelta
+        
+        report = {
+            'generated_at': timezone.now().isoformat(),
+            'scrapers': {},
+            'deprecator': {},
+            'summary': {}
+        }
+        
+        # Get scraping jobs from last 24 hours
+        cutoff = timezone.now() - timedelta(hours=24)
+        
+        # 1. Scraper Status
+        scraper_platforms = ['Dubizzle', 'OpenSooq', 'SooqCars']
+        
+        for platform_name in scraper_platforms:
+            jobs = ScrapingJob.objects.filter(
+                platform__name=platform_name,
+                created_at__gte=cutoff
+            ).order_by('-created_at')
+            
+            latest_job = jobs.first()
+            total_jobs = jobs.count()
+            
+            if latest_job:
+                report['scrapers'][platform_name] = {
+                    'status': latest_job.status,
+                    'last_run': latest_job.created_at.isoformat(),
+                    'cars_found': latest_job.cars_found or 0,
+                    'cars_saved': latest_job.cars_saved or 0,
+                    'pages_scraped': latest_job.pages_scraped or 0,
+                    'success_rate': f"{(latest_job.cars_saved / latest_job.cars_found * 100) if latest_job.cars_found else 0:.1f}%",
+                    'errors': latest_job.errors_count or 0,
+                    'runs_today': total_jobs
+                }
+            else:
+                report['scrapers'][platform_name] = {
+                    'status': 'NO_RUNS',
+                    'last_run': None,
+                    'cars_found': 0,
+                    'cars_saved': 0,
+                    'runs_today': 0
+                }
+        
+        # 2. Deprecator Status (from cleanup_old_cars task)
+        cleanup_tasks = TaskResult.objects.filter(
+            task_name='apps.cars.tasks.cleanup_old_cars',
+            date_done__gte=cutoff
+        ).order_by('-date_done')
+        
+        latest_cleanup = cleanup_tasks.first()
+        
+        if latest_cleanup and latest_cleanup.status == 'SUCCESS':
+            try:
+                import json
+                result_data = json.loads(latest_cleanup.result) if isinstance(latest_cleanup.result, str) else latest_cleanup.result
+                report['deprecator'] = {
+                    'status': 'SUCCESS',
+                    'last_run': latest_cleanup.date_done.isoformat() if latest_cleanup.date_done else None,
+                    'cars_deprecated': result_data.get('cars_deactivated', 0),
+                    'runs_today': cleanup_tasks.count()
+                }
+            except:
+                report['deprecator'] = {
+                    'status': latest_cleanup.status,
+                    'last_run': latest_cleanup.date_done.isoformat() if latest_cleanup.date_done else None,
+                    'cars_deprecated': 0,
+                    'runs_today': cleanup_tasks.count()
+                }
+        else:
+            report['deprecator'] = {
+                'status': 'NO_RUNS',
+                'last_run': None,
+                'cars_deprecated': 0,
+                'runs_today': 0
+            }
+        
+        # 3. Summary
+        total_cars_scraped = sum(s.get('cars_saved', 0) for s in report['scrapers'].values())
+        total_cars_deprecated = report['deprecator'].get('cars_deprecated', 0)
+        active_scrapers = sum(1 for s in report['scrapers'].values() if s.get('status') != 'NO_RUNS')
+        
+        report['summary'] = {
+            'total_cars_scraped_24h': total_cars_scraped,
+            'total_cars_deprecated_24h': total_cars_deprecated,
+            'active_scrap': active_scrapers,
+            'total_scrapers': len(scraper_platforms)
+        }
+        
+        logger.info(
+            f"Operations report: {total_cars_scraped} cars scraped, "
+            f"{total_cars_deprecated} deprecated, {active_scrapers}/{len(scraper_platforms)} scrapers active"
+        )
+        
+        return {
+            'success': True,
+            'report': report
+        }
+    
+    except Exception as e:
+        error_msg = f"Failed to generate operations report: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return {'success': False, 'error': error_msg}

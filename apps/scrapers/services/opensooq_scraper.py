@@ -72,6 +72,7 @@ class OpenSooqScraper(BaseScraper):
         options.add_argument("--headless")
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--single-process")  # Reduce memory usage
         options.add_argument("--disable-gpu")
         options.add_argument("--disable-logging")
         options.add_argument("--log-level=3")
@@ -81,7 +82,8 @@ class OpenSooqScraper(BaseScraper):
         service = Service(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
         driver.implicitly_wait(10)
-        driver.set_page_load_timeout(30)
+        driver.set_page_load_timeout(90)  # Increased for stability
+        driver.set_script_timeout(30)  # Add script timeout
         return driver
 
     def cleanup(self) -> None:
