@@ -104,8 +104,9 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
 
   navigateToFullListings(analysisData: AnalysisResponse) {
     this._carService.setCurrentData(analysisData);
+    // Navigate to deals tab instead of analysis overview
     if (isPlatformBrowser(this._platformId)) {
-      window.open('/analysis', '_blank');
+      window.open('/analysis?tab=deals', '_blank');
     }
   }
 
