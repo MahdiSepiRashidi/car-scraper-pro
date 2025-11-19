@@ -10,6 +10,26 @@ from apps.cars.models import Car
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+def get_makes(request):
+    """Get available car makes/brands."""
+    # Base queryset
+    queryset = Car.objects.filter(is_available=True)
+    
+    # Get distinct brands
+    makes = queryset.values_list('brand__name', flat=True).distinct().order_by('brand__name')
+    makes = [m for m in makes if m]  # Remove nulls
+    
+    # Format response to match frontend expectation
+    makes_list = [{'value': m, 'label': m} for m in makes]
+    
+    return Response({
+        'makes': makes_list,
+        'count': len(makes_list)
+    })
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def get_body_types(request):
     """Get available body types filtered by brand and role."""
     car_make = request.GET.get('car_make', '').strip()

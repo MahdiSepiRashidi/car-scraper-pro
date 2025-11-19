@@ -36,6 +36,7 @@ urlpatterns = [
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     
     # Landing wizard endpoints
+    path("landing/wizard/makes/", landing_wizard.get_makes, name="wizard_makes"),
     path("landing/wizard/body-types/", landing_wizard.get_body_types, name="wizard_body_types"),
     path("landing/wizard/models/", landing_wizard.get_models, name="wizard_models"),
     path("landing/wizard/years/", landing_wizard.get_years, name="wizard_years"),
