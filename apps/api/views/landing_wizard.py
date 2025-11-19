@@ -24,8 +24,8 @@ def get_body_types(request):
             Q(brand__name__iexact=car_make) | Q(brand__slug__iexact=car_make)
         )
     
-    # Get distinct body types
-    body_types = queryset.values_list('body_type', flat=True).distinct().order_by('body_type')
+    # Get distinct body types (body_type is ForeignKey to BodyType model)
+    body_types = queryset.values_list('body_type__name', flat=True).distinct().order_by('body_type__name')
     body_types = [bt for bt in body_types if bt]  # Remove nulls
     
     return Response({
