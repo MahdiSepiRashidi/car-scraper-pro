@@ -258,6 +258,13 @@ class DubizzleScraper(BaseScraper):
         options.add_argument("--disable-gpu")
         options.add_argument("--window-size=1920,1080")
 
+        # Performance: Block images and media to speed up loading
+        prefs = {
+            "profile.managed_default_content_settings.images": 2,
+            "profile.default_content_setting_values.media_stream": 2,
+        }
+        options.add_experimental_option("prefs", prefs)
+
         # User agent
         options.add_argument(
             "--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
@@ -282,13 +289,16 @@ class DubizzleScraper(BaseScraper):
         service = Service(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
 
-        # Execute script to hide webdriver property
-        driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-
-        # Set timeouts with increased values to handle slow loading pages
+        # Set timeouts - reduced script timeout to fail faster
         driver.implicitly_wait(10)
-        driver.set_page_load_timeout(60)  # Increased from 30 to 60 seconds
-        driver.set_script_timeout(45)  # Added script timeout
+        driver.set_page_load_timeout(60)
+        driver.set_script_timeout(30)
+
+        # Execute script with try-catch to avoid timeout
+        try:
+            driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+        except Exception:
+            pass
 
         return driver
 
