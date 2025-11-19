@@ -69,7 +69,7 @@ ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_
 # Step 4: Rebuild images
 echo -e "\n${YELLOW}[4/6] Rebuilding Docker images (this takes ~10 minutes)...${NC}"
 START_TIME=$(date +%s)
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE build --no-cache"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE build"
 END_TIME=$(date +%s)
 BUILD_TIME=$((END_TIME - START_TIME))
 echo -e "${GREEN}Build completed in ${BUILD_TIME} seconds${NC}"
