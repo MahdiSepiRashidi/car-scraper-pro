@@ -42,6 +42,7 @@ class CarListSerializer(serializers.ModelSerializer):
     age_in_years = serializers.SerializerMethodField()
     location_display = serializers.SerializerMethodField()
     featured_badge = serializers.SerializerMethodField()
+    body_type_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Car
@@ -67,6 +68,7 @@ class CarListSerializer(serializers.ModelSerializer):
             'is_featured',
             'posted_at',
             'view_count',
+            'body_type_name',
         ]
         read_only_fields = ['id', 'view_count']
 
@@ -108,6 +110,10 @@ class CarListSerializer(serializers.ModelSerializer):
         if obj.location:
             parts.append(obj.location)
         return ', '.join(parts) if parts else None
+
+    def get_body_type_name(self, obj):
+        """Return the body type name."""
+        return obj.body_type.name if obj.body_type else None
 
     def get_featured_badge(self, obj):
         """Determine if car should display featured badge."""

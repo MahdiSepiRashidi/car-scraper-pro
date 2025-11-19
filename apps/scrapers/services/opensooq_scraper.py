@@ -165,7 +165,8 @@ class OpenSooqScraper(BaseScraper):
                 return None
 
             # Check for minimum required fields
-            required_fields = ['title', 'brand', 'price', "body_type"]
+            # body_type removed from required fields - now determined from dictionary
+            required_fields = ['title', 'brand', 'price']
             missing_fields = [field for field in required_fields if not mapped_data.get(field)]
 
             if missing_fields:
@@ -271,8 +272,7 @@ class OpenSooqScraper(BaseScraper):
                                 value = value_el.get_text(strip=True)
                                 key = key.replace(" ", "_").lower()
                                 print("MOFO1", key, value)
-                                if key=="body_type":
-                                    car[key] = value.lower()
+                                # body_type extraction removed - now determined from dictionary
 
 
                 except (json.JSONDecodeError, AttributeError, KeyError) as e:
@@ -642,8 +642,7 @@ class OpenSooqScraper(BaseScraper):
                             key = key_el.get_text(strip=True)
                             value = value_el.get_text(strip=True)
                             key.replace(" ", "_").lower()
-                            if key=="body_type":
-                                car_data[key] = value.lower()
+                            # body_type extraction removed - now determined from dictionary
 
                 if car_data.get('title'):
                     cars.append(car_data)

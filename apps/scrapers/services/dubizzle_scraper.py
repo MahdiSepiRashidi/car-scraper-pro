@@ -223,16 +223,9 @@ class DubizzleScraper(BaseScraper):
             elif mapped_data.get('external_id') and not mapped_data.get('id'):
                 mapped_data['id'] = mapped_data['external_id']
 
-            req = requests.get(mapped_data["url"])
-            soup_detail = BeautifulSoup(req.content, "html.parser")
-
-            body_type_span = soup_detail.find("span", string="Body Type")
-
-            if body_type_span and body_type_span.find_next_sibling("span"):
-                value = body_type_span.find_next_sibling("span").text
-                mapped_data["body_type"] = value.lower()
-
-
+            # Body type is now determined from dictionary, not scraped
+            # See apps.scrapers.utils.body_type_lookup for implementation
+            
             # لاگ نهایی
             self.logger.info(f"FINAL DATA: {len(mapped_data)} fields")
             self.logger.info(f"Has title: {bool(mapped_data.get('title'))}")
