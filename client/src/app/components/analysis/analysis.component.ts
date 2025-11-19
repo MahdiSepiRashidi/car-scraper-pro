@@ -89,9 +89,16 @@ export class AnalysisComponent implements OnInit {
   }
 
   openAutoCheckDialog(): void {
-    this.dialog.open(AutoCheckDialogComponent, {
+    const dialogRef = this.dialog.open(AutoCheckDialogComponent, {
       width: '420px',
       panelClass: 'bd-dialog',
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result === 'show_deals') {
+        this.selectedIndex = 1;
+        this.dealsUnlocked = true;
+      }
     });
   }
 }
