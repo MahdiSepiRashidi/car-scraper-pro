@@ -39,6 +39,7 @@ class CarListSerializer(serializers.ModelSerializer):
     model_name = serializers.CharField(source='model.name', read_only=True)
     price_formatted = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()  # Add images array for frontend
     age_in_years = serializers.SerializerMethodField()
     location_display = serializers.SerializerMethodField()
     featured_badge = serializers.SerializerMethodField()
@@ -64,6 +65,7 @@ class CarListSerializer(serializers.ModelSerializer):
             'city',
             'location_display',
             'primary_image',
+            'images',  # Add to fields list
             'featured_badge',
             'is_featured',
             'posted_at',
