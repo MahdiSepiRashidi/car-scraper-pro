@@ -97,6 +97,11 @@ class CarListSerializer(serializers.ModelSerializer):
 
         return None
 
+    def get_images(self, obj):
+        """Get array of all image URLs for compatibility with frontend."""
+        images = obj.car_images.all()[:5]  # Limit to first 5 images
+        return [img.image_url for img in images if img.image_url]
+
     def get_age_in_years(self, obj):
         """Calculate car age from current year."""
         if obj.year:
