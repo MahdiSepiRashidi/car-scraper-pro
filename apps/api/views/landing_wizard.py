@@ -54,9 +54,9 @@ def get_models(request):
             Q(brand__name__iexact=car_make) | Q(brand__slug__iexact=car_make)
         )
     
-    # Filter by body type only if not undefined
+    # Filter by body type only if not undefined (body_type is ForeignKey)
     if body_type:
-        queryset = queryset.filter(body_type__iexact=body_type)
+        queryset = queryset.filter(body_type__name__iexact=body_type)
     
     # Get distinct models
     models = queryset.values_list('model__name', flat=True).distinct().order_by('model__name')
@@ -91,9 +91,9 @@ def get_years(request):
             Q(brand__name__iexact=car_make) | Q(brand__slug__iexact=car_make)
         )
     
-    # Filter by body type only if not undefined
+    # Filter by body type only if not undefined (body_type is ForeignKey)
     if body_type:
-        queryset = queryset.filter(body_type__iexact=body_type)
+        queryset = queryset.filter(body_type__name__iexact=body_type)
     
     # Filter by model only if not undefined
     if model:
