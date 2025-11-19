@@ -129,7 +129,7 @@ LOGGING = {
             'filename': BASE_DIR / 'logs' / 'django.log',
             'maxBytes': 50 * 1024 * 1024,  # 50 MB
             'backupCount': 5,
-            'formatter': 'json',
+            'formatter': 'verbose',
         },
         'error_file': {
             'level': 'ERROR',
@@ -189,21 +189,21 @@ SCRAPING_CONFIG.update({
 
 # Error tracking with Sentry (optional)
 SENTRY_DSN = os.getenv('SENTRY_DSN')
-if SENTRY_DSN:
-    import sentry_sdk
-    from sentry_sdk.integrations.django import DjangoIntegration
-    from sentry_sdk.integrations.celery import CeleryIntegration
+# if SENTRY_DSN:
+#     import sentry_sdk
+#     from sentry_sdk.integrations.django import DjangoIntegration
+#     from sentry_sdk.integrations.celery import CeleryIntegration
 
-    sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        integrations=[
-            DjangoIntegration(auto_enabling=True),
-            CeleryIntegration(monitor_beat_tasks=True),
-        ],
-        traces_sample_rate=0.1,  # Adjust based on traffic
-        send_default_pii=False,
-        environment=os.getenv('ENVIRONMENT', 'production'),
-    )
+#     sentry_sdk.init(
+#         dsn=SENTRY_DSN,
+#         integrations=[
+#             DjangoIntegration(),
+#             CeleryIntegration(monitor_beat_tasks=True),
+#         ],
+#         traces_sample_rate=0.1,  # Adjust based on traffic
+#         send_default_pii=False,
+#         environment=os.getenv('ENVIRONMENT', 'production'),
+#     )
 
 # Ensure logs directory exists
 os.makedirs(BASE_DIR / 'logs', exist_ok=True)
