@@ -41,6 +41,10 @@ def get_models(request):
     car_make = request.GET.get('car_make', '').strip()
     body_type = request.GET.get('body_type', '').strip()
     
+    # Treat 'undefined' string as empty (frontend sends this)
+    if body_type == 'undefined':
+        body_type = ''
+    
     # Base queryset
     queryset = Car.objects.filter(is_available=True)
     
@@ -50,7 +54,7 @@ def get_models(request):
             Q(brand__name__iexact=car_make) | Q(brand__slug__iexact=car_make)
         )
     
-    # Filter by body type
+    # Filter by body type only if not undefined
     if body_type:
         queryset = queryset.filter(body_type__iexact=body_type)
     
@@ -72,6 +76,12 @@ def get_years(request):
     body_type = request.GET.get('body_type', '').strip()
     model = request.GET.get('model', '').strip()
     
+    # Treat 'undefined' string as empty
+    if body_type == 'undefined':
+        body_type = ''
+    if model == 'undefined':
+        model = ''
+    
     # Base queryset
     queryset = Car.objects.filter(is_available=True, year__isnull=False)
     
@@ -81,11 +91,11 @@ def get_years(request):
             Q(brand__name__iexact=car_make) | Q(brand__slug__iexact=car_make)
         )
     
-    # Filter by body type
+    # Filter by body type only if not undefined
     if body_type:
         queryset = queryset.filter(body_type__iexact=body_type)
     
-    # Filter by model
+    # Filter by model only if not undefined
     if model:
         queryset = queryset.filter(model__name__iexact=model)
     
