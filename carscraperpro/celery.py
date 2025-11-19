@@ -67,7 +67,6 @@ app.conf.update(
             "kwargs": {"days_old": 30},
         },
     },
-    beat_schedule_timezone=settings.TIME_ZONE,
     enable_utc=True,
     worker_log_format="[%(asctime)s: %(levelname)s/%(processName)s] %(message)s",
     worker_task_log_format="[%(asctime)s: %(levelname)s/%(processName)s][%(task_name)s(%(task_id)s)] %(message)s",
