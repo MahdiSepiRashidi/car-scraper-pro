@@ -1,0 +1,47 @@
+name: Server Cleanup
+
+on:
+  schedule:
+    # Run daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Clean up server resources
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: 54.38.212.94
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 2222
+          script: |
+            echo "=== Checking disk space ==="
+            df -h /
+            
+            DISK_USAGE=$(df -h / | tail -1 | awk '{print $5}' | sed 's/%//')
+            echo "Disk usage: ${DISK_USAGE}%"
+            
+            if [ "$DISK_USAGE" -gt 80 ]; then
+              echo "=== Disk usage above 80%, cleaning up ==="
+              
+              echo "=== Removing unused Docker resources ==="
+              docker system prune -af --volumes
+              
+              echo "=== Cleaning apt cache ==="
+              apt-get clean
+              
+              echo "=== After cleanup ==="
+              df -h /
+            else
+              echo "=== Disk usage OK, no cleanup needed ==="
+            fi
+            
+            echo "=== Killing stuck Docker builds ==="
+            pkill -f "docker.*build" || true
+            
+            echo "=== Container status ==="
+            docker ps -a

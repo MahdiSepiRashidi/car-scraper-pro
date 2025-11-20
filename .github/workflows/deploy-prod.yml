@@ -1,0 +1,54 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    
+    steps:
+      - name: Deploy to production server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: 54.38.212.94
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 2222
+          script_stop: true
+          command_timeout: 25m
+          script: |
+            set -e
+            
+            echo "=== Killing stuck builds ==="
+            pkill -f "docker.*build.*boomdeal-prod" || true
+            sleep 2
+            
+            echo "=== Deploying to production ==="
+            cd /root/boomdeal-prod
+            
+            echo "=== Pulling latest code ==="
+            git fetch origin
+            git checkout master
+            git pull origin master
+            
+            echo "=== Stopping containers ==="
+            docker-compose -f docker-compose.yaml down || true
+            
+            echo "=== Building images ==="
+            docker-compose -f docker-compose.yaml build --pull --force-rm
+            
+            echo "=== Starting containers ==="
+            docker-compose -f docker-compose.yaml up -d
+            
+            echo "=== Waiting for services ==="
+            sleep 15
+            
+            echo "=== Checking health ==="
+            curl -f -k https://boomdeal.net/api/v1/landing/wizard/makes?city=Muscat || echo "Warning: Health check failed"
+            
+            echo "=== Deployment complete ==="
+            docker ps --filter "name=boomdeal"
