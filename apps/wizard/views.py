@@ -165,9 +165,10 @@ class WizardViewSet(viewsets.ViewSet):
         models_with_counts = (
             cars_qs.values(name=F("model__name"))
             .annotate(
-                value=Lower("model__name"),                                                                   count=Count("id", distinct=True),
+                value=Lower("model__name"),
+                count=Count("id", distinct=True),
             )
-            .order_by("model__name", "-count")
+            .order_by("-count")
         )
 
         resp = ModelResponseSerializer({"models": models_with_counts})
