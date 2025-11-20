@@ -1028,3 +1028,122 @@ def normalize_phone_number(phone_text: str, country_code: str = 'OM') -> Optiona
             return '+' + cleaned
 
     return None
+
+
+# =============================================================================
+# BRAND NORMALIZATION UTILITIES
+# =============================================================================
+
+class BrandMapper:
+    """
+    Utility class for normalizing brand names to canonical forms.
+    
+    This prevents duplicate brand entries like 'mercedes', 'mercedes benz', 
+    and 'mercedes-benz' from being created separately.
+    """
+    
+    # Canonical brand name mapping
+    BRAND_MAPPING = {
+        # Mercedes-Benz variations
+        'mercedes': 'mercedes-benz',
+        'mercedes benz': 'mercedes-benz',
+        'mercedes-benz': 'mercedes-benz',
+        'mercedesbenz': 'mercedes-benz',
+        
+        # Land Rover variations
+        'land': 'land-rover',
+        'land rover': 'land-rover',
+        'land-rover': 'land-rover',
+        'landrover': 'land-rover',
+        
+        # Range Rover (it's a Land Rover model, not a separate brand)
+        'range rover': 'land-rover',
+        'range-rover': 'land-rover',
+        'rangerover': 'land-rover',
+        
+        # BMW variations
+        'bmw': 'bmw',
+        'b m w': 'bmw',
+        'b.m.w': 'bmw',
+        'b.m.w.': 'bmw',
+        
+        # Volkswagen variations
+        'volkswagen': 'volkswagen',
+        'vw': 'volkswagen',
+        'volks wagen': 'volkswagen',
+        
+        # Chevrolet variations
+        'chevrolet': 'chevrolet',
+        'chevy': 'chevrolet',
+        
+        # GMC variations
+        'gmc': 'gmc',
+        'g m c': 'gmc',
+        'g.m.c': 'gmc',
+        
+        # Mitsubishi variations
+        'mitsubishi': 'mitsubishi',
+        'mitsubushi': 'mitsubishi',
+        
+        # Jaguar variations
+        'jaguar': 'jaguar',
+        'jag': 'jaguar',
+        
+        # Alfa Romeo variations
+        'alfa romeo': 'alfa-romeo',
+        'alfa-romeo': 'alfa-romeo',
+        'alfaromeo': 'alfa-romeo',
+        
+        # Aston Martin variations
+        'aston martin': 'aston-martin',
+        'aston-martin': 'aston-martin',
+        'astonmartin': 'aston-martin',
+        
+        # Rolls Royce variations
+        'rolls royce': 'rolls-royce',
+        'rolls-royce': 'rolls-royce',
+        'rollsroyce': 'rolls-royce',
+    }
+    
+    @staticmethod
+    def normalize(brand_name: str) -> str:
+        """Normalize a brand name to a consistent format."""
+        if brand_name is None:
+            raise ValueError("Brand name cannot be None")
+        
+        if not brand_name or not brand_name.strip():
+            return ""
+        
+        # Convert to lowercase and strip
+        normalized = brand_name.lower().strip()
+        
+        # Replace multiple spaces with single space
+        normalized = re.sub(r'\s+', ' ', normalized)
+        
+        # Replace spaces with hyphens
+        normalized = normalized.replace(' ', '-')
+        
+        # Remove any special characters except hyphens
+        normalized = re.sub(r'[^a-z0-9\-]', '', normalized)
+        
+        # Remove multiple consecutive hyphens
+        normalized = re.sub(r'-+', '-', normalized)
+        
+        # Remove leading/trailing hyphens
+        normalized = normalized.strip('-')
+        
+        return normalized
+    
+    @staticmethod
+    def get_canonical_name(brand_name: str) -> str:
+        """Get the canonical brand name for any variation."""
+        if not brand_name or not brand_name.strip():
+            return ""
+        
+        # First normalize the input
+        normalized = BrandMapper.normalize(brand_name)
+        
+        # Check if we have a canonical mapping
+        canonical = BrandMapper.BRAND_MAPPING.get(normalized, normalized)
+        
+        return canonical

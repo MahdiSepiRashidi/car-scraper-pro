@@ -367,7 +367,24 @@
   background: transparent;
 }
 
+::ng-deep .bd-tabs .mat-mdc-tab-header {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  visibility: hidden !important;
+  overflow: hidden !important;
+}
+
+::ng-deep .bd-tabs .mat-mdc-tab-labels {
+  display: none !important;
+}
+
+::ng-deep .bd-tabs mat-tab-header {
+  display: none !important;
+}
+
 .bd-tabs .mat-mdc-tab-header {
+  display: none !important;
   border-bottom: none;
   margin-bottom: 14px;
 }

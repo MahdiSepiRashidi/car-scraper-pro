@@ -60,6 +60,7 @@ export class CarWizardComponent {
   private _snackBar = inject(MatSnackBar);
   private _carService = inject(CarService);
   private _platformId = inject(PLATFORM_ID);
+  private lastCtxKey = '';
 
   readonly Math = Math;
 
@@ -143,6 +144,35 @@ export class CarWizardComponent {
       : undefined;
   }
 
+  private ctxKey(): string {
+    return JSON.stringify({
+      role: this.role ?? null,
+      country: this.selectedCountryCode ?? null,
+      city: this.selectedCities[0] ?? null,
+      category: this.category ?? null,
+      make: this.makesValue[0] ?? null,
+      body: this.typesValue[0] ?? null,
+      model: this.modelsValue[0] ?? null,
+    });
+  }
+
+  private invalidate(reason?: string) {
+    this.makesLoaded = false;
+    this.make = undefined;
+
+    this.bodyTypesApi = [];
+    this.modelsTypeApi = [];
+    this.yearsTypeApi = [];
+    this.bodyCountsApi = {};
+    this.modelsCountApi = {};
+    this.yearsCountApi = {};
+
+    this.stepMake.controls['makes'].setValue([]);
+    this.stepTypes.controls['types'].setValue([]);
+    this.stepModels.controls['models'].setValue([]);
+    this.stepYears.controls['years'].setValue([]);
+  }
+
   sortedBodyTypes(): string[] {
     const items = (this.typesApi.length ? this.typesApi : (this.types ?? []));
     const counts = this.typesApi.length ? this.bodyCountsApi : this.bodyCounts;
@@ -161,15 +191,9 @@ export class CarWizardComponent {
       ? (this.citiesByCountry[this.selectedCountryCode] || [])
       : [];
   }
+
   isCitySelected(c: string) {
     return this.selectedCities.length === 1 && this.selectedCities[0] === c;
-  }
-  toggleCity(c: string) {
-    this.selectedCities = [c];
-    this.makesLoaded = false;
-    this.make = undefined;
-    this.maxUnlocked = Math.max(this.maxUnlocked, 4);
-    this.next();
   }
 
   hasAnySelection() { return this.summaryItems().length > 0; }
@@ -279,16 +303,39 @@ export class CarWizardComponent {
   private handleStepChange(nextStep: number) {
     this.currentStep = nextStep;
 
-    if (nextStep === 5 && !this.makesLoaded && isPlatformBrowser(this._platformId)) {
-      this.getCarMakes();
+    const key = this.ctxKey();
+
+    if (nextStep === 5 && isPlatformBrowser(this._platformId)) {
+      if (!this.makesLoaded || key !== this.lastCtxKey) {
+        this.getCarMakes();
+      }
     }
 
-    // if (nextStep === 8 && isPlatformBrowser(this._platformId)) {
-    //   const make = this.makesValue[0];
-    //   const body = this.typesValue[0];
-    //   const model = this.modelsValue[0];
-    //   if (make && body && model) this.getCarYears(make, body, model);
-    // }
+    if (nextStep === 6) {
+      const make = this.makesValue[0];
+      if (make) {
+        this.getCarBodyTypes(make);
+      }
+    }
+
+    if (nextStep === 7) {
+      const make = this.makesValue[0];
+      const body = this.typesValue[0];
+      if (make && body) {
+        this.getCarModels(make, body);
+      }
+    }
+
+    if (nextStep === 8) {
+      const make = this.makesValue[0];
+      const body = this.typesValue[0];
+      const model = this.modelsValue[0];
+      if (make && body && model) {
+        this.getCarYears(make, body, model);
+      }
+    }
+
+    this.lastCtxKey = key;
   }
 
   toggleMakeApi(m: Make): void {
@@ -467,7 +514,33 @@ export class CarWizardComponent {
   }
 
   confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
-  selectRole(r: Role) { this.role = r; this.maxUnlocked = Math.max(this.maxUnlocked, 2); this.next(); }
-  selectCountry(code: CountryCode) { this.selectedCountryCode = code; this.countryConfirmed = true; this.makesLoaded = false; this.make = undefined; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
-  pickCars() { this.category = 'cars'; this.maxUnlocked = Math.max(this.maxUnlocked, 4); this.next(); }
+
+  selectRole(r: Role) {
+    this.role = r;
+    this.invalidate('role changed');
+    this.maxUnlocked = Math.max(this.maxUnlocked, 2);
+    this.next();
+  }
+
+  selectCountry(code: CountryCode) {
+    this.selectedCountryCode = code;
+    this.countryConfirmed = true;
+    this.invalidate('country changed');
+    this.maxUnlocked = Math.max(this.maxUnlocked, 3);
+    this.next();
+  }
+
+  toggleCity(c: string) {
+    this.selectedCities = [c];
+    this.invalidate('city changed');
+    this.maxUnlocked = Math.max(this.maxUnlocked, 4);
+    this.next();
+  }
+
+  pickCars() {
+    this.category = 'cars';
+    this.invalidate('category changed');
+    this.maxUnlocked = Math.max(this.maxUnlocked, 4);
+    this.next();
+  }
 }

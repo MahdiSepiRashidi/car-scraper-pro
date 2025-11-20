@@ -72,6 +72,7 @@ class OpenSooqScraper(BaseScraper):
         options.add_argument("--headless")
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--single-process")  # Reduce memory usage
         options.add_argument("--disable-gpu")
         options.add_argument("--disable-logging")
         options.add_argument("--log-level=3")
@@ -81,7 +82,8 @@ class OpenSooqScraper(BaseScraper):
         service = Service(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
         driver.implicitly_wait(10)
-        driver.set_page_load_timeout(30)
+        driver.set_page_load_timeout(90)  # Increased for stability
+        driver.set_script_timeout(30)  # Add script timeout
         return driver
 
     def cleanup(self) -> None:
@@ -165,7 +167,8 @@ class OpenSooqScraper(BaseScraper):
                 return None
 
             # Check for minimum required fields
-            required_fields = ['title', 'brand', 'price', "body_type"]
+            # body_type removed from required fields - now determined from dictionary
+            required_fields = ['title', 'brand', 'price']
             missing_fields = [field for field in required_fields if not mapped_data.get(field)]
 
             if missing_fields:
@@ -271,8 +274,7 @@ class OpenSooqScraper(BaseScraper):
                                 value = value_el.get_text(strip=True)
                                 key = key.replace(" ", "_").lower()
                                 print("MOFO1", key, value)
-                                if key=="body_type":
-                                    car[key] = value.lower()
+                                # body_type extraction removed - now determined from dictionary
 
 
                 except (json.JSONDecodeError, AttributeError, KeyError) as e:
@@ -642,8 +644,7 @@ class OpenSooqScraper(BaseScraper):
                             key = key_el.get_text(strip=True)
                             value = value_el.get_text(strip=True)
                             key.replace(" ", "_").lower()
-                            if key=="body_type":
-                                car_data[key] = value.lower()
+                            # body_type extraction removed - now determined from dictionary
 
                 if car_data.get('title'):
                     cars.append(car_data)

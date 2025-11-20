@@ -143,6 +143,10 @@ class WizardViewSet(viewsets.ViewSet):
         platforms = (
             data.get("platforms", "").split(",") if data.get("platforms") else None
         )
+        
+        # Treat 'undefined' string as empty (frontend sends this)
+        if body_type == 'undefined':
+            body_type = ''
 
         cars_qs = Car.objects.select_related(
             "model", "brand", "body_type", "platform"                                                 )
@@ -188,6 +192,12 @@ class WizardViewSet(viewsets.ViewSet):
         model = data["model"]
         city = data["city"]
         platforms = data["platforms"]
+        
+        # Treat 'undefined' string as empty
+        if body_type == 'undefined':
+            body_type = ''
+        if model == 'undefined':
+            model = ''
 
         if platforms:
             qs = qs.filter(platform__name__in=platforms)

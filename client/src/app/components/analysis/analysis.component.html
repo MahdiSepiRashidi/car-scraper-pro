@@ -2,12 +2,12 @@
     <app-header />
 
     <div class="wrapper">
-        <mat-tab-group [(selectedIndex)]="selectedIndex" class="bd-tabs" animationDuration="300ms">
+        <mat-tab-group [(selectedIndex)]="selectedIndex" class="bd-tabs" animationDuration="300ms" [disableRipple]="true">
 
             <!-- Analysis -->
             <mat-tab>
                 <ng-template mat-tab-label>
-                    <span class="tab-label">Analysis</span>
+                    <span class="tab-label" style="display: none;"></span>
                 </ng-template>
 
                 <h1 class="market">Market Analysis</h1>
@@ -135,10 +135,10 @@
                     </div>
 
                     <div class="actions">
-                        <button class="analysis" (click)="goToDealsTab()">Just show me the listings</button>
+                        <button class="analysis" (click)="openListingsInNewTab()">Just show me the listings</button>
                         <button class="check pulse" (click)="openAutoCheckDialog()">
                             <span class="spark"></span>
-                            Let BoomDeal’s agent handle it
+                            Let BoomDeal's agent handle it
                         </button>
                     </div>
                 </div>
@@ -147,7 +147,7 @@
             <!-- ShowDeals -->
             <mat-tab>
                 <ng-template mat-tab-label>
-                    <span class="tab-label">Best Deals</span>
+                    <span class="tab-label" style="display: none;"></span>
                 </ng-template>
 
                 <div class="deals-tab">
@@ -155,15 +155,11 @@
                     <div class="deals-grid">
                         @for (d of pagedDeals; track $index) {
                         <article class="deal-card">
-                            <div class="media">
-                                <img class="car-img" src="assets/images/show-deal-icon.png"
-                                    alt="{{d.car_make}} {{d.model}}" />
-
-                                @if (d.is_best_deal) {
-                                <span class="flag verified">
-                                    <img class="i verified" src="assets/images/new-logo-header.png" alt="">
-                                    RECOMMENDED
-                                </span>
+                            <div class="media" style="height: 200px;">
+                                @if (d.images && d.images.length > 0) {
+                                <img class="car-img" [src]="d.images[0]" [alt]="d.title" style="width: 100%; height: 100%; object-fit: cover;" />
+                                } @else {
+                                <img class="car-img" src="assets/images/show-deal-icon.png" alt="{{d.car_make}} {{d.model}}" style="width: 100%; height: 100%; object-fit: contain;" />
                                 }
                             </div>
                             <div class="body">
@@ -175,10 +171,6 @@
                                         <img class="i" src="assets/images/icon-date.png" alt="">
                                         <span>{{ d.year }}</span>
                                     </li>
-                                    <!-- <li>
-                                        <img class="i" src="assets/images/icon-road.png" alt="">
-                                        <span>{{ d.mileage | number }} km</span>
-                                    </li> -->
                                     <li>
                                         <img class="i" src="assets/images/icon-gasoline.png" alt="">
                                         <span>{{ d.fuel }}</span>

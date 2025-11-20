@@ -39,9 +39,11 @@ class CarListSerializer(serializers.ModelSerializer):
     model_name = serializers.CharField(source='model.name', read_only=True)
     price_formatted = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()  # Add images array for frontend
     age_in_years = serializers.SerializerMethodField()
     location_display = serializers.SerializerMethodField()
     featured_badge = serializers.SerializerMethodField()
+    body_type_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Car
@@ -63,10 +65,12 @@ class CarListSerializer(serializers.ModelSerializer):
             'city',
             'location_display',
             'primary_image',
+            'images',  # Add to fields list
             'featured_badge',
             'is_featured',
             'posted_at',
             'view_count',
+            'body_type_name',
         ]
         read_only_fields = ['id', 'view_count']
 
@@ -93,6 +97,11 @@ class CarListSerializer(serializers.ModelSerializer):
 
         return None
 
+    def get_images(self, obj):
+        """Get array of all image URLs for compatibility with frontend."""
+        images = obj.car_images.all()[:5]  # Limit to first 5 images
+        return [img.image_url for img in images if img.image_url]
+
     def get_age_in_years(self, obj):
         """Calculate car age from current year."""
         if obj.year:
@@ -108,6 +117,10 @@ class CarListSerializer(serializers.ModelSerializer):
         if obj.location:
             parts.append(obj.location)
         return ', '.join(parts) if parts else None
+
+    def get_body_type_name(self, obj):
+        """Return the body type name."""
+        return obj.body_type.name if obj.body_type else None
 
     def get_featured_badge(self, obj):
         """Determine if car should display featured badge."""

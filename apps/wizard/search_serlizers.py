@@ -21,6 +21,10 @@ class Past3MonthsStatsSerializer(serializers.Serializer):
 
 
 class CarLandingResponseSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    images = serializers.SerializerMethodField()
+    location = serializers.CharField(allow_null=True)
     body_condition = serializers.CharField(source='condition', allow_null=True)
     body_type = serializers.CharField(source='body_type.name', allow_null=True)
     car_license = serializers.CharField(default=None)
@@ -51,6 +55,7 @@ class CarLandingResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Car
         fields = [
+            'id', 'title', 'images', 'location',
             'body_condition', 'body_type', 'car_license', 'car_make', 'category', 'city',
             'condition', 'engine_size_cc', 'exterior_color', 'fuel', 'insurance',
             'interior_color', 'kilometers', 'model', 'neighborhood', 'number_of_seats',
@@ -72,6 +77,11 @@ class CarLandingResponseSerializer(serializers.ModelSerializer):
             "amount": float(obj.price) if obj.price else 0,
             "currency": obj.currency or ""
         }
+
+    def get_images(self, obj):
+        if obj.images and isinstance(obj.images, list):
+            return obj.images
+        return []
 
 class SearchAnalysisRequestSerializer(serializers.Serializer):
     role = serializers.CharField()

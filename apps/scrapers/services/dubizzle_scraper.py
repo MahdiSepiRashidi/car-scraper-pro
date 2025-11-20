@@ -193,7 +193,13 @@ class DubizzleScraper(BaseScraper):
                 car_data.update(html_data)
                 self.logger.debug(f"Extracted {len(html_data)} fields from HTML")
 
-            
+            # Method 4: Extract images from page (without loading them)
+            if 'images' not in car_data or not car_data['images']:
+                images = self._extract_images_from_html(soup)
+                if images:
+                    car_data['images'] = images
+                    self.logger.debug(f"Extracted {len(images)} images from HTML")
+
             # لاگ داده خام
             self.logger.info(f"RAW DATA keys before mapping: {list(car_data.keys())}")
 
@@ -223,16 +229,9 @@ class DubizzleScraper(BaseScraper):
             elif mapped_data.get('external_id') and not mapped_data.get('id'):
                 mapped_data['id'] = mapped_data['external_id']
 
-            req = requests.get(mapped_data["url"])
-            soup_detail = BeautifulSoup(req.content, "html.parser")
-
-            body_type_span = soup_detail.find("span", string="Body Type")
-
-            if body_type_span and body_type_span.find_next_sibling("span"):
-                value = body_type_span.find_next_sibling("span").text
-                mapped_data["body_type"] = value.lower()
-
-
+            # Body type is now determined from dictionary, not scraped
+            # See apps.scrapers.utils.body_type_lookup for implementation
+            
             # لاگ نهایی
             self.logger.info(f"FINAL DATA: {len(mapped_data)} fields")
             self.logger.info(f"Has title: {bool(mapped_data.get('title'))}")
@@ -261,9 +260,17 @@ class DubizzleScraper(BaseScraper):
         # Basic options
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--single-process")  # Reduce memory usage
         options.add_argument("--disable-blink-features=AutomationControlled")
         options.add_argument("--disable-gpu")
         options.add_argument("--window-size=1920,1080")
+
+        # Performance: Block images and media to speed up loading
+        prefs = {
+            "profile.managed_default_content_settings.images": 2,
+            "profile.default_content_setting_values.media_stream": 2,
+        }
+        options.add_experimental_option("prefs", prefs)
 
         # User agent
         options.add_argument(
@@ -289,13 +296,16 @@ class DubizzleScraper(BaseScraper):
         service = Service(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
 
-        # Execute script to hide webdriver property
-        driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-
-        # Set timeouts with increased values to handle slow loading pages
+        # Set timeouts - increased page load for stability
         driver.implicitly_wait(10)
-        driver.set_page_load_timeout(60)  # Increased from 30 to 60 seconds
-        driver.set_script_timeout(45)  # Added script timeout
+        driver.set_page_load_timeout(90)  # Increased for slower pages
+        driver.set_script_timeout(30)
+
+        # Execute script with try-catch to avoid timeout
+        try:
+            driver.execute_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+        except Exception:
+            pass
 
         return driver
 
@@ -382,3 +392,34 @@ class DubizzleScraper(BaseScraper):
             'description': 'div[aria-label="Description"] span',
             'image': 'img[aria-label="Image"]',
         }
+
+    def _extract_images_from_html(self, soup: BeautifulSoup) -> List[str]:
+        """Extract image URLs from page HTML without loading images."""
+        images = []
+
+        # Try multiple selectors for car images
+        image_selectors = [
+            'img[data-testid*="image"]',
+            'img[alt*="car" i]',
+            'picture img',
+            'div[class*="gallery"] img',
+            'div[class*="image"] img',
+            '.swiper-slide img',
+        ]
+
+        for selector in image_selectors:
+            img_tags = soup.select(selector)
+            for img in img_tags:
+                # Try different attribute names
+                src = (img.get('src') or
+                      img.get('data-src') or
+                      img.get('data-lazy-src') or
+                      img.get('srcset', '').split(',')[0].split()[0])
+
+                if src and src.startswith('http') and src not in images:
+                    images.append(src)
+
+            if images:
+                break
+
+        return images[:20]  # Limit to first 20 images

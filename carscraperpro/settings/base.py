@@ -14,10 +14,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-change-this-in-production')
 
+# Google API Key for multi-agent chat
+GOOGLE_API_KEY = os.getenv('GOOGLE_API_KEY', '')
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ["boomdeal.net", "www.boomdeal.net", "localhost"]
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'boomdeal.net,www.boomdeal.net,test.boomdeal.net,localhost,54.38.212.94').split(',')
 
 # Application definition
 DJANGO_APPS = [
@@ -163,6 +166,19 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+    'x-skip-loading',
+]
 
 # Redis configuration
 REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379')

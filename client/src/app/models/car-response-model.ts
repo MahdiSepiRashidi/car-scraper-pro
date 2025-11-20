@@ -13,6 +13,7 @@ export interface AnalysisResponse {
     category: string[] | undefined;
     past_3_months_stats: MonthsStats;
     total_active_ads: number;
+    recommended_cars?: CarResponse[];
     cars: CarResponse[];
 }
 
@@ -48,6 +49,10 @@ export interface CarSearchResponse {
 }
 
 export interface CarResponse {
+    id?: number;
+    title?: string;
+    images?: string[];
+    location?: string;
     body_condition: string;
     body_type: string;
     car_license: string;
@@ -74,6 +79,8 @@ export interface CarResponse {
     year: number;
     platform: string;
     is_best_deal: boolean;
+    average_price?: number;
+    discount_percentage?: number;
 }
 
 export interface Kilometers {

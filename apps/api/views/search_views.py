@@ -174,7 +174,7 @@ class SearchViewSet(viewsets.ViewSet):
 
         body_type = params.get('body_type')
         if body_type:
-            queryset = queryset.filter(body_type__iexact=body_type)
+            queryset = queryset.filter(body_type__name__iexact=body_type)
 
         color = params.get('color')
         if color:
