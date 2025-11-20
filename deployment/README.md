@@ -1,42 +1,32 @@
 # Deployment Guide
 
+## Quick Start
+
+Deploy to test or production with one command:
+
+```bash
+# Test server
+./deployment/deploy.sh test test-env
+
+# Production server
+./deployment/deploy.sh prod master
+```
+
+## How It Works
+
+The project uses Docker multi-stage builds:
+1. **Frontend**: Angular compiled to static files (baked into image at build time)
+2. **Backend**: Django + Celery workers
+3. **Services**: PostgreSQL, Redis, Nginx
+
+**CRITICAL**: Frontend is compiled at BUILD time. Changes require full rebuild, not just restart.
+
 ## Build Optimizations
 
-### Docker Build Speed Improvements
-**Problem:** Initial builds took 3.8 hours due to sending 810MB context to Docker.
-
-**Solution:**
-1. **Enhanced .dockerignore** - Excluded heavy folders:
-   - `client/node_modules/` (already built in separate stage)
-   - `client/dist/` (rebuilt during build)
-   - `staticfiles/` (collected during build)
-   - `logs/` and `backups/` (not needed in container)
-   - `.venv/` (local Python environment)
-   
-2. **Single Image Build** - Modified docker-compose to build once, reuse 3x:
-   - `web` service builds the image
-   - `celery_worker` and `celery_beat` reuse same image
-   - Saves ~20 minutes per deployment
-
-**Result:** Build time reduced from 3.8 hours to ~10 minutes.
-
-## Deployment Scripts
-
-### Test Server
-```bash
-./deployment/deploy_test.sh
-```
-- Deploys to test.boomdeal.net:8080
-- Branch: test-env
-- Uses docker-compose.test.yaml
-
-### Production Server
-```bash
-./deployment/deploy_production.sh
-```
-- Deploys to boomdeal.net
-- Branch: master
-- Uses docker-compose.yaml
+Build time reduced from 3.8 hours to ~10 minutes:
+- Enhanced .dockerignore (excludes node_modules, logs, backups)
+- Single image build reused by web, celery_worker, celery_beat
+- Proper layer caching
 
 ## Server Access
 
@@ -46,19 +36,39 @@
 - Test: `/root/boomdeal-test`
 - Prod: `/root/boomdeal-prod`
 
-## Common Issues
+## Branch Strategy
 
-### Issue: Container has old code after git pull
-**Solution:** Rebuild image, don't just restart
+- `master` → Production (https://boomdeal.net)
+- `test-env` → Test server (http://test.boomdeal.net:8080)
+- `feature/*` → Local development
+
+## Environment Configuration
+
+Each environment uses different Angular build configs:
+- `environment.local.ts` → Local dev
+- `environment.test.ts` → Test server
+- `environment.prod.ts` → Production
+
+Set in `.env` file:
 ```bash
-docker-compose -f docker-compose.test.yaml build web
-docker-compose -f docker-compose.test.yaml up -d
+ANGULAR_ENV=test  # or prod
+NGINX=default_test  # or default
 ```
 
-### Issue: Port conflicts
-**Test uses:** 8080 (web), 5433 (db), 6380 (redis)
-**Prod uses:** 80/443 (web), 5432 (db), 6379 (redis)
+## Common Issues
 
-### Issue: Disk space
-Check before deploy: `df -h /`
-Clean if needed: `docker system prune -af`
+### Frontend shows old version
+**Cause**: Docker images not rebuilt
+**Fix**: Use deploy.sh script (includes rebuild with --no-cache)
+
+### API 404 errors
+**Cause**: Wrong API URLs in environment files
+**Fix**: Verify `apiUrl` includes `/v1/`, then rebuild
+
+### Disk space errors
+**Cause**: Docker layers filling disk
+**Fix**: `docker system prune -af && apt-get clean`
+
+### Port conflicts
+- Test: 8080 (web), 5433 (db), 6380 (redis)
+- Prod: 80/443 (web), 5432 (db), 6379 (redis)
