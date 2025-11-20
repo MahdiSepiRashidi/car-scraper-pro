@@ -131,6 +131,7 @@ class DjangoCarRepository:
         try:
             qs = self._build_queryset(query)
             qs = qs.select_related('brand', 'model', 'platform', 'body_type')
+            qs = qs.prefetch_related('car_images')  # Prefetch images for efficiency
             
             # Limit to 100 for performance
             qs = qs[:100]
@@ -180,6 +181,11 @@ class CarAdapter:
     @property
     def city(self):
         return getattr(self._car, 'city', '') or getattr(self._car, 'location', '') or ""
+    
+    @property
+    def car_images(self):
+        """Return related car images."""
+        return self._car.car_images
 
 
 class PriceAdapter:

@@ -3,10 +3,12 @@ server {
     listen 8080;
     server_name localhost test.boomdeal.net;
 
-    # Serve static icons
+    # Serve static icons (MUST be before /api/ to avoid proxy)
     location /api/static/icons/ {
         alias /usr/share/nginx/html/icons/;
         autoindex on;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
     }
 
     # Proxy landing pages to Django backend
@@ -16,6 +18,13 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Health check endpoint
+    location /health/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
     }
 
     # Proxy API requests to Django backend
