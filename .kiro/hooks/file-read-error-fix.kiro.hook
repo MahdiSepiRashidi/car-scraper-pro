@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "File Read Error Prevention",
+  "description": "Monitors Python files for file reading operations and provides guidance on proper error handling to prevent file read errors",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "**/*.py"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Review the modified Python files for file reading operations (open(), read(), with open, etc.). Check for:\n1. Missing try-except blocks around file operations\n2. Files being opened without proper existence checks\n3. Missing file.close() calls or lack of context managers\n4. Incorrect file paths or missing path validation\n5. Encoding issues when reading files\n\nIf you find any file reading operations without proper error handling, suggest fixes such as:\n- Using try-except blocks with FileNotFoundError, IOError, PermissionError\n- Using pathlib.Path.exists() or os.path.exists() before reading\n- Using context managers (with open()) to ensure files are properly closed\n- Adding proper encoding parameters\n- Validating file paths before attempting to read\n\nProvide specific code suggestions to fix any identified issues."
+  }
+}

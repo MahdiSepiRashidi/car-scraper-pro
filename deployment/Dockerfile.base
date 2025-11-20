@@ -1,0 +1,31 @@
+# Boomdeal Base Image - Contains all system dependencies
+# Build once per month or when system packages change
+# Usage: docker build -f Dockerfile.base -t boomdeal-base:$(date +%Y%m%d) .
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Install ALL 273 system packages in one layer
+RUN apt-get update && apt-get install -y --fix-missing \
+   wget gnupg unzip fonts-liberation libasound2 \
+   libatk-bridge2.0-0 libatk1.0-0 libcups2 libdrm2 libgbm1 libgtk-3-0 \
+   libnspr4 libnss3 libx11-6 libxcomposite1 libxdamage1 libxext6 \
+   libxfixes3 libxrandr2 libxrender1 xdg-utils postgresql-client \
+   nginx \
+&& wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor > /etc/apt/keyrings/google.gpg \
+&& echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google.gpg] http://dl.google.com/linux/chrome/deb/ stable main" \
+    > /etc/apt/sources.list.d/google-chrome.list \
+&& apt-get update && apt-get install -y google-chrome-stable \
+&& rm -rf /var/lib/apt/lists/*
+
+# Optional: Pre-install common Python packages that rarely change
+# COPY requirements-base.txt .
+# RUN pip install --no-cache-dir -r requirements-base.txt
+
+LABEL maintainer="boomdeal"
+LABEL version="20251120"
+LABEL description="Base image with system dependencies for Boomdeal"

@@ -5,10 +5,18 @@ WORKDIR /client
 COPY client/package*.json ./
 RUN npm install
 COPY client/ .
+
+# CACHE-BUSTING: Force rebuild when ANGULAR_ENV changes
 ARG ANGULAR_ENV
-RUN npm run build -- --configuration=${ANGULAR_ENV}
+RUN echo "Building for environment: ${ANGULAR_ENV}" > /tmp/build-env.txt && \
+    npm run build -- --configuration=${ANGULAR_ENV}
 
 # ======== FINAL IMAGE (NGINX + BACKEND + CHROME) ========
+# Use base image with pre-installed system packages (build base image separately)
+# To use base image: uncomment next line and comment python:3.12-slim
+# FROM boomdeal-base:20251120
+
+# For now, keep using python:3.12-slim (comment this when using base image)
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -16,7 +24,7 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install system dependencies, Chrome, Nginx, PostgreSQL client
+# Install system dependencies (skip this when using base image)
 RUN apt-get update && apt-get install -y --fix-missing\
     wget gnupg unzip fonts-liberation libasound2 \
     libatk-bridge2.0-0 libatk1.0-0 libcups2 libdrm2 libgbm1 libgtk-3-0 \
