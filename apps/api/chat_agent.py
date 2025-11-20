@@ -236,6 +236,12 @@ Response:"""
             # Format results - ALWAYS return top 20
             car_summaries = []
             for car in cars[:20]:
+                # Get images from related CarImage objects
+                images = []
+                if hasattr(car, 'car_images'):
+                    car_images = car.car_images.all()[:3]  # Get first 3 images
+                    images = [img.image_url for img in car_images if img.image_url]
+                
                 car_summaries.append({
                     "id": str(car.id),
                     "brand": car.car_make,
@@ -246,7 +252,8 @@ Response:"""
                     "platform": car.platform,
                     "url": car.url,
                     "city": car.city,
-                    "title": f"{car.car_make} {car.model} {car.year}"
+                    "title": f"{car.car_make} {car.model} {car.year}",
+                    "images": images
                 })
             
             # Generate message based on ACTUAL database count
