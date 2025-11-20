@@ -13,7 +13,7 @@ export class CarService {
   private _http = inject(HttpClient);
   private _platformId = inject(PLATFORM_ID);
 
-  private readonly _baseApiUrl = environment.apiUrl.replace('/v1/', '/') + 'landing/';
+  private readonly _baseApiUrl = environment.apiUrl + 'landing/';
 
   dataSig = signal<AnalysisResponse | null>(null);
 
