@@ -197,7 +197,7 @@ if SENTRY_DSN:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         integrations=[
-            DjangoIntegration(auto_enabling=True),
+            DjangoIntegration(),
             CeleryIntegration(monitor_beat_tasks=True),
         ],
         traces_sample_rate=0.1,  # Adjust based on traffic
