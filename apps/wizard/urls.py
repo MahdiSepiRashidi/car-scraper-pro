@@ -5,7 +5,7 @@ from apps.wizard import analysis_view
 
 from .views import WizardViewSet
 
-router = DefaultRouter()
+router = DefaultRouter(trailing_slash=False)
 router.register(r"landing/wizard", WizardViewSet, basename="wizard")
 
 urlpatterns = router.urls + [
