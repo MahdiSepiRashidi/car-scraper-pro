@@ -48,7 +48,7 @@ urlpatterns = [
     ),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     path("api/", include("apps.api.urls")),
-    path("api/", include("apps.wizard.urls")),
+    path("api/v1/", include("apps.wizard.urls")),
     path("api/auth/register", register),
     path("api/auth/login", login),
 ]
