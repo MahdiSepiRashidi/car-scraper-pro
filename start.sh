@@ -6,10 +6,7 @@ set -e
 echo "Running migrations..."
 python manage.py migrate --noinput
 
-if [ -f entry.py ]; then
-  echo "Running entry.py..."
-  python manage.py shell < entry.py &
-fi
+# entry.py removed - no longer needed
 
 service nginx start
 service nginx reload
