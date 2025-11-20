@@ -17,7 +17,7 @@ class MakeOptionSerializer(serializers.Serializer):
 
     def get_logo_url(self, make: str) -> str:
         normalized = make["name"].lower().replace(" ", "-")
-        logo_dir = f"/static/icons/{normalized}.png"
+        logo_dir = f"/api/static/icons/{normalized}.png"
         return logo_dir
 
 
