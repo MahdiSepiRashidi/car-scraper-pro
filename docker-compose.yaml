@@ -11,6 +11,7 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+    restart: always
     logging:
       driver: "json-file"
       options:
@@ -43,6 +44,7 @@ services:
     depends_on:
       - db
       - redis
+    restart: always
     logging:
       driver: "json-file"
       options:

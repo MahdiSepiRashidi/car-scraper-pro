@@ -61,6 +61,19 @@ server {
     # Optional: improve security headers
     add_header X-Frame-Options SAMEORIGIN;
     add_header X-Content-Type-Options nosniff;
+
+    # --- Performance Optimization ---
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+    gzip_min_length 1000;
+
+    # Cache static files for 1 day
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
+        root /usr/share/nginx/html;
+        expires 1d;
+        add_header Cache-Control "public, no-transform";
+        try_files $uri $uri/ /index.html;
+    }
 }
 
 
