@@ -236,12 +236,14 @@ Response:"""
             # Format results - ALWAYS return top 20
             car_summaries = []
             for car in cars[:20]:
-                # Get images from related CarImage objects
+                # Get images from Car.images JSONField
                 images = []
-                if hasattr(car, 'car_images'):
-                    car_images = car.car_images.all()[:3]  # Get first 3 images
-                    images = [img.image_url for img in car_images if img.image_url]
-                
+                if hasattr(car, '_car') and hasattr(car._car, 'images'):
+                    # CarAdapter wraps the actual Car model in _car
+                    db_images = car._car.images
+                    if db_images and isinstance(db_images, list):
+                        images = db_images[:3]  # Get first 3 images
+
                 car_summaries.append({
                     "id": str(car.id),
                     "brand": car.car_make,
