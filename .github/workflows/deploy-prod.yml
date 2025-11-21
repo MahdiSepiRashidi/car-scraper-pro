@@ -23,11 +23,7 @@ jobs:
           script: |
             set -e
             
-            echo "=== Killing stuck builds ==="
-            pkill -f "docker.*build.*boomdeal-prod" || true
-            sleep 2
-            
-            echo "=== Deploying to production ==="
+            echo "=== Deploying to production server ==="
             cd /root/boomdeal-prod
             
             echo "=== Updating .env configuration ==="
