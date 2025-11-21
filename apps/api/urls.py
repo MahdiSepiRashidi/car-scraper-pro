@@ -12,7 +12,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from apps.api.views.auth_views import CustomTokenObtainPairView
 
 from apps.api.views import (BrandViewSet, CarViewSet, SearchViewSet,
-                            StatsViewSet, ChatViewSet)
+                            StatsViewSet, ChatViewSet, MultiAgentChatViewSet)
 from apps.api.views import landing_wizard
 
 # Create router and register viewsets
@@ -24,6 +24,7 @@ router.register(r"brands", BrandViewSet, basename="brand")
 router.register(r"search", SearchViewSet, basename="search")
 router.register(r"stats", StatsViewSet, basename="stats")
 router.register(r"chat", ChatViewSet, basename="chat")
+router.register(r"agent-chat", MultiAgentChatViewSet, basename="agent-chat")
 
 # URL patterns
 urlpatterns = [
