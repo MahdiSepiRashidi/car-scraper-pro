@@ -30,6 +30,9 @@ jobs:
             echo "=== Deploying to production ==="
             cd /root/boomdeal-prod
             
+            echo "=== Logging into Registry ==="
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
             echo "=== Pulling latest code ==="
             git fetch origin
             git checkout master
@@ -38,9 +41,9 @@ jobs:
             echo "=== Stopping containers ==="
             docker-compose -f docker-compose.yaml down || true
             
-            echo "=== Building images ==="
-            docker-compose -f docker-compose.yaml build --pull --force-rm
-            
+            echo "=== Pulling latest image ==="
+            docker-compose -f docker-compose.yaml pull
+
             echo "=== Starting containers ==="
             docker-compose -f docker-compose.yaml up -d
             

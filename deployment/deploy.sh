@@ -66,13 +66,10 @@ ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && git fetch origin && git che
 echo -e "\n${YELLOW}[3/6] Stopping containers...${NC}"
 ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE down"
 
-# Step 4: Rebuild images
-echo -e "\n${YELLOW}[4/6] Rebuilding Docker images (this takes ~10 minutes)...${NC}"
-START_TIME=$(date +%s)
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE build --pull --force-rm"
-END_TIME=$(date +%s)
-BUILD_TIME=$((END_TIME - START_TIME))
-echo -e "${GREEN}Build completed in ${BUILD_TIME} seconds${NC}"
+# Step 4: Pull Docker images
+echo -e "\n${YELLOW}[4/6] Pulling Docker images...${NC}"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE pull"
+echo -e "${GREEN}Pull completed${NC}"
 
 # Step 5: Start containers
 echo -e "\n${YELLOW}[5/6] Starting containers...${NC}"
