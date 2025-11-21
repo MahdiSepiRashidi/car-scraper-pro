@@ -28,8 +28,8 @@ class ModelOptionSerializer(serializers.Serializer):
 
 
 class ModelsRequestQueryParams(serializers.Serializer):
-    car_make = serializers.CharField(required=False, allow_blank=True)
-    body_type = serializers.CharField(required=False, allow_blank=True)
+    car_make = serializers.CharField(required=True)
+    body_type = serializers.CharField(required=True)
     city: str = serializers.CharField(required=False)  # type:ignore
     platforms: str = serializers.CharField(required=False)  # type:ignore
 
