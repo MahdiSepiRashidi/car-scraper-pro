@@ -185,6 +185,10 @@ class CarDataProcessor:
             'raw_data_source_id': raw_data.id
         })
 
+        # Log images data for debugging
+        images_in_data = car_data.get('images', [])
+        self.logger.info(f"Images in extracted data: {len(images_in_data) if isinstance(images_in_data, list) else 'not a list'}")
+
         return car_data
 
     def _find_existing_car(self, platform, external_id) -> Optional[Car]:
@@ -206,7 +210,9 @@ class CarDataProcessor:
         car.save()
 
         # Handle images separately with bulk operations
-        self._handle_images(car, data.get('images'))
+        images_data = data.get('images')
+        self.logger.info(f"Processing images for car {car.id}: {images_data}")
+        self._handle_images(car, images_data)
 
         # Calculate data quality score
         car.calculate_data_quality_score()
