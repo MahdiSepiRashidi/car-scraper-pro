@@ -12,13 +12,16 @@ class ChatMessageRequestSerializer(serializers.Serializer):
 
 class CarResultSerializer(serializers.Serializer):
     id = serializers.IntegerField()
-    car_make = serializers.CharField()
+    brand = serializers.CharField()  # Changed from car_make to match chat_agent output
     model = serializers.CharField()
     year = serializers.IntegerField()
-    price = serializers.DictField()
+    price = serializers.FloatField()  # Changed from DictField to match chat_agent output
+    currency = serializers.CharField()
     platform = serializers.CharField()
     url = serializers.URLField()
     city = serializers.CharField(allow_blank=True)
+    title = serializers.CharField()
+    images = serializers.ListField(child=serializers.URLField(), required=False, allow_null=True)
 
 
 class ChatMessageResponseSerializer(serializers.Serializer):
