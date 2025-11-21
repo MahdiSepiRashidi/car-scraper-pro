@@ -707,18 +707,10 @@ class BaseScraper(ABC):
                 self.logger.error(f"   Traceback: {traceback.format_exc()}")
                 return False
 
-            # 8.  
-            self.logger.info(f"\n  Step 8: Verification")
-            try:
-                saved_record = RawCarData.objects.get(id=raw_car_record.id) #TODO: why should id be set manually and lose indexing optimizations??
-                self.logger.info(f" Record verified in database")
-                self.logger.info(f"   - ID: {saved_record.id}")
-                self.logger.info(f"   - External ID: {saved_record.external_id}")
-                self.logger.info(f"   - Platform: {saved_record.platform.name}")
-                self.logger.info(f"   - Has raw_data: {bool(saved_record.raw_data)}")
-                self.logger.info(f"   - Has extracted_fields: {bool(saved_record.extracted_fields)}")
-            except Exception as e:
-                self.logger.error(f" Verification failed: {e}")
+            # 8. Verification (Skipped for performance)
+            # We trust save() raised no exception.
+            # self.logger.info(f"\n  Step 8: Verification")
+            # ...
 
             self.logger.info("=" * 80)
             self.logger.info(" END: _save_raw_car_data - SUCCESS")

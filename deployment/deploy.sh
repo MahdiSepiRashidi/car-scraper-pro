@@ -47,8 +47,10 @@ echo -e "${GREEN}Deploying to $SERVER server${NC}"
 echo -e "${GREEN}Branch: $BRANCH${NC}"
 echo -e "${GREEN}========================================${NC}"
 
-# Step 1: Check disk space
-echo -e "\n${YELLOW}[1/6] Checking disk space...${NC}"
+# Step 1: Pre-flight Checks (Disk, RAM, CPU)
+echo -e "\n${YELLOW}[1/6] Running pre-flight checks...${NC}"
+
+# Check Disk Space
 ssh -p $REMOTE_PORT $REMOTE_HOST "df -h | grep -E '(Filesystem|/$)'"
 DISK_USAGE=$(ssh -p $REMOTE_PORT $REMOTE_HOST "df -h / | tail -1 | awk '{print \$5}' | sed 's/%//'")
 
@@ -57,6 +59,21 @@ if [ "$DISK_USAGE" -gt 85 ]; then
     ssh -p $REMOTE_PORT $REMOTE_HOST "docker system prune -af && apt-get clean"
     echo -e "${GREEN}Cleanup complete${NC}"
 fi
+
+# Check RAM Usage
+echo "Checking Memory..."
+MEM_FREE=$(ssh -p $REMOTE_PORT $REMOTE_HOST "free -m | awk '/Mem:/ { print \$7 }'")
+if [ "$MEM_FREE" -lt 500 ]; then
+    echo -e "${RED}Warning: Less than 500MB RAM available ($MEM_FREE MB). Deployment might be risky.${NC}"
+    # We don't exit, but we warn. The new pull-based deploy is low-memory, so it should be fine.
+else
+    echo -e "${GREEN}Memory OK ($MEM_FREE MB available)${NC}"
+fi
+
+# Check CPU Load
+echo "Checking CPU Load..."
+LOAD=$(ssh -p $REMOTE_PORT $REMOTE_HOST "cat /proc/loadavg | awk '{print \$1}'")
+echo -e "${GREEN}Current Load: $LOAD${NC}"
 
 # Step 2: Pull latest code
 echo -e "\n${YELLOW}[2/6] Pulling latest code from $BRANCH...${NC}"

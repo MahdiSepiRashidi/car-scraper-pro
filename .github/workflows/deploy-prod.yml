@@ -30,6 +30,9 @@ jobs:
             echo "=== Deploying to production ==="
             cd /root/boomdeal-prod
             
+            echo "=== Updating .env configuration ==="
+            echo "${{ secrets.ENV_FILE_PROD }}" > .env
+
             echo "=== Logging into Registry ==="
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 

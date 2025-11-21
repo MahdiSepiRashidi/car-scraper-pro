@@ -307,6 +307,9 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                     # Build analysis response
                     analysis_data = {
                         **search_request,
+                        "car_make": search_request.get("car_makes"),
+                        "model": search_request.get("models"),
+                        "body_type": search_request.get("body_types"),
                         "past_3_months_stats": past_3_months_stats,
                         "total_active_ads": queryset.count(),
                         "recommended_cars": recommended_cars,

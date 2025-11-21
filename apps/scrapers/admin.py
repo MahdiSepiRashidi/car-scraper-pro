@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 
 from .models import Platform, ScrapingJob, RawCarData
+from .tasks import run_platform_scraper
 from django.db import models
 from django.db.models import Sum
 
@@ -150,7 +151,7 @@ class PlatformAdmin(admin.ModelAdmin):
         # This would integrate with Celery tasks in a real implementation
         count = 0
         for platform in queryset.filter(is_active=True):
-            # TODO: Trigger Celery task for scraping
+            run_platform_scraper.delay(platform.name)
             count += 1
 
         self.message_user(

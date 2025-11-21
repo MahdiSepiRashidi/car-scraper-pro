@@ -87,3 +87,34 @@ def run_scrapers():
                 f"No scraper implementation found for platform: {platform.name}"
             )
         scrapper.run_scraping()
+
+
+@shared_task
+def run_platform_scraper(platform_name: str):
+    """
+    Run scraper for a specific platform by name.
+    """
+    try:
+        platform = Platform.objects.get(name=platform_name)
+        config = ScrapingConfig.from_platform(platform)
+        
+        platform_name_normalized = platform.name.lower()
+        scraper = None
+        
+        if "dubizzle" in platform_name_normalized:
+            scraper = DubizzleScraper(config)
+        elif "opensooq" in platform_name_normalized:
+            scraper = OpenSooqScraper(config)
+        elif "sooqcars" in platform_name_normalized:
+            scraper = SooqCarsScraper(config)
+        else:
+            logger.error(f"No scraper implementation found for platform: {platform_name}")
+            return
+
+        scraper.run_scraping()
+        
+    except Platform.DoesNotExist:
+        logger.error(f"Platform {platform_name} not found")
+    except Exception as e:
+        logger.error(f"Error running scraper for {platform_name}: {e}")
+

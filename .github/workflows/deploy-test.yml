@@ -30,6 +30,9 @@ jobs:
             echo "=== Deploying to test server ==="
             cd /root/boomdeal-test
             
+            echo "=== Updating .env configuration ==="
+            echo "${{ secrets.ENV_FILE_TEST }}" > .env
+
             echo "=== Logging into Registry ==="
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
