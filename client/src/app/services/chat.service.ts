@@ -19,7 +19,7 @@ export class ChatService {
     const body: ChatRequest = { message, conversation_id };
     const headers = new HttpHeaders({ 'X-Skip-Loading': '1' });
 
-    return this._http.post<ChatResponse>(`${this._baseApiUrl}agent-chat/message/`, body, { headers })
+    return this._http.post<ChatResponse>(`${this._baseApiUrl}chat/message/`, body, { headers })
       .pipe(map(res => {
         if (res.conversation_id !== this._conversations.id) {
           this._conversations.id = res.conversation_id;
