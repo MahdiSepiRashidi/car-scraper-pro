@@ -24,7 +24,7 @@ router.register(r"brands", BrandViewSet, basename="brand")
 router.register(r"search", SearchViewSet, basename="search")
 router.register(r"stats", StatsViewSet, basename="stats")
 router.register(r"chat", ChatViewSet, basename="chat")
-router.register(r"agent-chat", MultiAgentChatViewSet, basename="agent-chat")
+
 
 # URL patterns
 urlpatterns = [
