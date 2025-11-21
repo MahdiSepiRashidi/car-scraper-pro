@@ -187,6 +187,18 @@ class CarAdapter:
         """Return related car images."""
         return self._car.car_images
 
+    @property
+    def image_url(self):
+        """Get the main image URL or first image from list."""
+        if getattr(self._car, 'main_image_url', None):
+            return self._car.main_image_url
+        
+        images = getattr(self._car, 'images', [])
+        if images and isinstance(images, list) and len(images) > 0:
+            return images[0]
+            
+        return None
+
 
 class PriceAdapter:
     """Adapter for price object."""
