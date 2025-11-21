@@ -1,0 +1,74 @@
+# Deployment Guide
+
+## Quick Start
+
+Deploy to test or production with one command:
+
+```bash
+# Test server
+./deployment/deploy.sh test test-env
+
+# Production server
+./deployment/deploy.sh prod master
+```
+
+## How It Works
+
+The project uses Docker multi-stage builds:
+1. **Frontend**: Angular compiled to static files (baked into image at build time)
+2. **Backend**: Django + Celery workers
+3. **Services**: PostgreSQL, Redis, Nginx
+
+**CRITICAL**: Frontend is compiled at BUILD time. Changes require full rebuild, not just restart.
+
+## Build Optimizations
+
+Build time reduced from 3.8 hours to ~10 minutes:
+- Enhanced .dockerignore (excludes node_modules, logs, backups)
+- Single image build reused by web, celery_worker, celery_beat
+- Proper layer caching
+
+## Server Access
+
+**SSH:** `ssh -p 2222 root@54.38.212.94`
+
+**Paths:**
+- Test: `/root/boomdeal-test`
+- Prod: `/root/boomdeal-prod`
+
+## Branch Strategy
+
+- `master` → Production (https://boomdeal.net)
+- `test-env` → Test server (http://test.boomdeal.net:8080)
+- `feature/*` → Local development
+
+## Environment Configuration
+
+Each environment uses different Angular build configs:
+- `environment.local.ts` → Local dev
+- `environment.test.ts` → Test server
+- `environment.prod.ts` → Production
+
+Set in `.env` file:
+```bash
+ANGULAR_ENV=test  # or prod
+NGINX=default_test  # or default
+```
+
+## Common Issues
+
+### Frontend shows old version
+**Cause**: Docker images not rebuilt
+**Fix**: Use deploy.sh script (includes rebuild with --no-cache)
+
+### API 404 errors
+**Cause**: Wrong API URLs in environment files
+**Fix**: Verify `apiUrl` includes `/v1/`, then rebuild
+
+### Disk space errors
+**Cause**: Docker layers filling disk
+**Fix**: `docker system prune -af && apt-get clean`
+
+### Port conflicts
+- Test: 8080 (web), 5433 (db), 6380 (redis)
+- Prod: 80/443 (web), 5432 (db), 6379 (redis)

@@ -29,12 +29,7 @@ services:
         max-file: "3"
 
   web:
-    build:
-      context: .
-      args:
-        NGINX: ${NGINX}
-        ANGULAR_ENV: ${ANGULAR_ENV}
-    image: boomdeal:latest
+    image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal
     env_file: .env
     environment:
@@ -59,7 +54,7 @@ services:
         max-file: "3"
 
   celery_worker:
-    image: boomdeal:latest
+    image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal-worker
     env_file: .env
     environment:
@@ -76,7 +71,7 @@ services:
         max-file: "3"
 
   celery_beat:
-    image: boomdeal:latest
+    image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal-beat
     env_file: .env
     environment:

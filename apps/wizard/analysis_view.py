@@ -110,9 +110,9 @@ class SearchAnalysisView(APIView):
             "total_active_ads": queryset.count(),
             "cars": [
                 CarLandingResponseSerializer(
-                    car
+                    car, context={'request': request}
                 ).data
-                for car in queryset.order_by("is_best_deal")
+                for car in queryset.order_by("-is_best_deal", "price")
             ]
         }
 

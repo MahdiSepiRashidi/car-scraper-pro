@@ -93,11 +93,11 @@
             "production": {
               "buildTarget": "car-scraper:build:production"
             },
-            "development": {
-              "buildTarget": "car-scraper:build:development"
+            "local": {
+              "buildTarget": "car-scraper:build:local"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "local"
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n"

@@ -1,0 +1,57 @@
+name: Deploy to Test Server
+
+on:
+  push:
+    branches:
+      - test-env
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    
+    steps:
+      - name: Deploy to test server
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: 54.38.212.94
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 2222
+          script_stop: true
+          command_timeout: 25m
+          script: |
+            set -e
+            
+            echo "=== Killing stuck builds ==="
+            pkill -f "docker.*build.*boomdeal-test" || true
+            sleep 2
+            
+            echo "=== Deploying to test server ==="
+            cd /root/boomdeal-test
+            
+            echo "=== Logging into Registry ==="
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            echo "=== Pulling latest code ==="
+            git fetch origin
+            git checkout test-env
+            git pull origin test-env
+            
+            echo "=== Stopping containers ==="
+            docker-compose -f docker-compose.test.yaml down || true
+            
+            echo "=== Pulling latest image ==="
+            docker-compose -f docker-compose.test.yaml pull
+
+            echo "=== Starting containers ==="
+            docker-compose -f docker-compose.test.yaml up -d
+            
+            echo "=== Waiting for services ==="
+            sleep 15
+            
+            echo "=== Checking health ==="
+            curl -f http://test.boomdeal.net:8080/api/v1/landing/wizard/makes?city=Muscat || echo "Warning: Health check failed"
+            
+            echo "=== Deployment complete ==="
+            docker ps --filter "name=boomdeal-test"
