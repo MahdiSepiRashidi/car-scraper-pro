@@ -36,9 +36,12 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    location /api/static/icons/ {
+    # Use ^~ to prevent regex matching from catching icon PNGs
+    location ^~ /api/static/icons/ {
         alias /usr/share/nginx/html/icons/;
-        autoindex on;
+        expires 1d;
+        add_header Cache-Control "public, no-transform";
+        add_header Content-Type image/png;
     }
     
     location /static/ {
@@ -67,8 +70,8 @@ server {
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
     gzip_min_length 1000;
 
-    # Cache static files for 1 day
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
+    # Cache static files for 1 day (exclude png/jpg/jpeg handled by icons location)
+    location ~* \.(js|css|ico|svg)$ {
         root /usr/share/nginx/html;
         expires 1d;
         add_header Cache-Control "public, no-transform";
