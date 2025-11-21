@@ -111,12 +111,24 @@ class WizardViewSet(viewsets.ViewSet):
 
         # Combine results
         body_types_list = list(with_body_type)
+
+        # If there are NULL body_types, add them to existing "other" or create new entry
         if without_body_type_count > 0:
-            body_types_list.append({
-                'label': 'other',
-                'value': 'other',
-                'count': without_body_type_count
-            })
+            # Check if "other" already exists
+            other_exists = any(bt['label'].lower() == 'other' for bt in body_types_list)
+            if other_exists:
+                # Add NULL count to existing "other"
+                for bt in body_types_list:
+                    if bt['label'].lower() == 'other':
+                        bt['count'] += without_body_type_count
+                        break
+            else:
+                # Create new "other" entry
+                body_types_list.append({
+                    'label': 'other',
+                    'value': 'other',
+                    'count': without_body_type_count
+                })
 
         body_types_with_counts = sorted(body_types_list, key=lambda x: x['count'], reverse=True)
 
