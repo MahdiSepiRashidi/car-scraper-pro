@@ -1,6 +1,6 @@
 """
 OpenSooq scraper implementation with complete JSON-LD and HTML extraction.
-Uses Selenium + JSON-LD parsing approach.
+Uses requests + BeautifulSoup approach (no Selenium/ChromeDriver needed).
 """
 import json
 import logging
@@ -8,18 +8,10 @@ import re
 import time
 from typing import Any, Dict, List, Optional
 
+import requests
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.utils import timezone
-from rest_framework.compat import requests
-from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
-from webdriver_manager.chrome import ChromeDriverManager
 
 from apps.common.exceptions import ScrapingError
 from apps.common.utils import clean_text
@@ -31,7 +23,7 @@ from .base_scraper import BaseScraper, ScrapingConfig
 
 class OpenSooqScraper(BaseScraper):
     """
-    OpenSooq scraper using Selenium WebDriver and JSON-LD extraction.
+    OpenSooq scraper using requests + BeautifulSoup and JSON-LD extraction.
     """
 
     def __init__(self, config: ScrapingConfig = None):
@@ -59,49 +51,28 @@ class OpenSooqScraper(BaseScraper):
         self.current_page_cars = []
 
     def initialize(self) -> None:
-        """Initialize WebDriver and other resources."""
+        """Initialize requests session."""
         try:
-            self.driver = self._setup_chrome_driver()
-            self.logger.info("OpenSooq scraper initialized successfully")
+            self.session = requests.Session()
+            self.session.headers.update({
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+                'Accept-Language': 'en-US,en;q=0.5',
+            })
+            self.logger.info("OpenSooq scraper initialized successfully (using requests)")
         except Exception as e:
             raise ScrapingError(f"Failed to initialize OpenSooq scraper: {e}")
 
-    def _setup_chrome_driver(self) -> webdriver.Chrome:
-        """Setup Chrome WebDriver with minimal options."""
-        options = Options()
-        options.add_argument("--headless")
-        options.add_argument("--no-sandbox")
-        options.add_argument("--disable-dev-shm-usage")
-        options.add_argument("--single-process")
-        options.add_argument("--disable-gpu")
-        options.add_argument("--disable-logging")
-        options.add_argument("--log-level=3")
-        options.add_argument("--silent")
-        options.add_experimental_option('excludeSwitches', ['enable-logging'])
-
-        # Use webdriver_manager to automatically install matching driver
-        try:
-            service = Service(ChromeDriverManager().install())
-        except Exception as e:
-            self.logger.warning(f"Failed to install driver with manager: {e}. Trying default.")
-            service = Service() # Fallback to system driver
-
-        driver = webdriver.Chrome(service=service, options=options)
-        driver.implicitly_wait(10)
-        driver.set_page_load_timeout(90)
-        driver.set_script_timeout(30)
-        return driver
-
     def cleanup(self) -> None:
-        """Cleanup WebDriver resources."""
-        if self.driver:
+        """Cleanup session resources."""
+        if hasattr(self, 'session') and self.session:
             try:
-                self.driver.quit()
+                self.session.close()
                 self.logger.info("OpenSooq scraper cleaned up successfully")
             except Exception as e:
                 self.logger.warning(f"Error during cleanup: {e}")
             finally:
-                self.driver = None
+                self.session = None
 
     def extract_listing_urls(self, page_num: int) -> List[str]:
         """Extract cars from page using JSON-LD."""
@@ -113,13 +84,12 @@ class OpenSooqScraper(BaseScraper):
                 page_url = f"{self.config.base_url}{separator}page={page_num}"
 
             self.logger.info(f"Processing OpenSooq page {page_num}: {page_url}")
-            self.driver.get(page_url)
 
-            WebDriverWait(self.driver, 10).until(
-                EC.presence_of_element_located((By.TAG_NAME, "body"))
-            )
+            # Use requests instead of Selenium
+            response = self.session.get(page_url, timeout=self.config.request_timeout)
+            response.raise_for_status()
 
-            self.current_page_cars = self._extract_cars_from_current_page()
+            self.current_page_cars = self._extract_cars_from_current_page(response.text)
             dummy_urls = [f"opensooq_car_{i}" for i in range(len(self.current_page_cars))]
 
             self.logger.info(f"Found {len(self.current_page_cars)} cars on page {page_num}")
@@ -159,7 +129,6 @@ class OpenSooqScraper(BaseScraper):
             # Apply field mapping
             try:
                 mapped_data = self.field_mapper.map_fields(car_data)
-                print("HELLNAH", mapped_data)
             except Exception as e:
                 self.logger.error(f"Field mapping failed for car {index}: {e}")
                 return None
@@ -201,12 +170,15 @@ class OpenSooqScraper(BaseScraper):
             self.logger.debug(traceback.format_exc())
             return None
 
-    def _extract_cars_from_current_page(self) -> List[Dict[str, Any]]:
+    def _extract_cars_from_current_page(self, html_text: str) -> List[Dict[str, Any]]:
         """
-        Extract all cars from current OpenSooq page using JSON-LD structured data.
+        Extract all cars from OpenSooq page HTML using JSON-LD structured data.
+
+        Args:
+            html_text: Raw HTML content from the page
         """
         try:
-            soup = BeautifulSoup(self.driver.page_source, 'html.parser')
+            soup = BeautifulSoup(html_text, 'html.parser')
 
             # Try JSON-LD extraction first (most reliable)
             cars_from_json_ld = self._parse_json_ld_cars(soup)
