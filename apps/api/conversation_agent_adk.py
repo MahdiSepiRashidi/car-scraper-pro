@@ -8,11 +8,7 @@ import uuid
 import logging
 from typing import Dict, Any, Optional
 from asgiref.sync import sync_to_async
-from google.adk.agents import Agent
-from google.adk.sessions import InMemorySessionService
-from google.adk.runners import InMemoryRunner
 from google.adk.events import Event, EventActions
-from google.genai.types import Content, Part
 
 from apps.api.agent_models_v2 import (
     ConversationDecision,
@@ -20,19 +16,20 @@ from apps.api.agent_models_v2 import (
     infer_brand_from_model
 )
 from apps.api.brand_matcher import match_brand
+from apps.api.redis_session_service import RedisSessionService
 
 logger = logging.getLogger(__name__)
 
-# Global session service (in-memory for local testing)
+# Global session service using Redis (works across multiple workers)
 _session_service = None
 _decision_agent = None
 
 def get_session_service():
-    """Get or create the global InMemorySessionService."""
+    """Get or create the global RedisSessionService."""
     global _session_service
     if _session_service is None:
-        _session_service = InMemorySessionService()
-        logger.info("InMemorySessionService created")
+        _session_service = RedisSessionService()
+        logger.info("RedisSessionService created (production mode)")
     return _session_service
 
 
