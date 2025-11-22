@@ -101,11 +101,11 @@ class CarFilter(django_filters.FilterSet):
 
     def filter_body_type(self, queryset, name, value):
         """
-        Custom filter for body type to handle 'other' category correctly.
-        'other' should include both explicit 'other' and NULL values.
+        Custom filter for body type.
         """
-        if value.lower() == 'other':
-            return queryset.filter(Q(body_type__name__iexact='other') | Q(body_type__isnull=True))
+        if value.lower() in ('other', 'unknown'):
+            # Only match the exact body type, don't include NULL
+            return queryset.filter(body_type__name__iexact=value)
         return queryset.filter(body_type__name__iexact=value)
 
     def filter_search(self, queryset, name, value):

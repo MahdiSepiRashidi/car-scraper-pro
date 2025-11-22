@@ -399,7 +399,7 @@ class SearchViewSet(viewsets.ViewSet):
             'fuel_types': self._get_filter_options(all_cars, 'fuel_type'),
             'transmissions': self._get_filter_options(all_cars, 'transmission'),
             'conditions': self._get_filter_options(all_cars, 'condition'),
-            'body_types': self._get_filter_options(all_cars, 'body_type'),
+            'body_types': self._get_filter_options(all_cars, 'body_type__name'),
             'colors': self._get_filter_options(all_cars, 'color'),
             'locations': self._get_filter_options(all_cars, 'city'),
             'platforms': self._get_filter_options(all_cars, 'platform__name'),
