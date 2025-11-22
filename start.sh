@@ -7,6 +7,9 @@ echo "Running migrations..."
 python manage.py migrate --noinput
 
 echo "Starting Gunicorn..."
+# entry.py removed - no longer needed
+
+# Nginx is handled by the separate nginx container or service, not here.
 # Using --timeout 120 to handle slow responses on overloaded server
 # Using --workers 3 (2 * CPU + 1 is standard, assuming 1 CPU for small instance)
 # Using --worker-class gthread to handle concurrent requests better
