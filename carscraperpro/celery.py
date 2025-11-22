@@ -76,6 +76,16 @@ app.conf.update(
             "options": {"queue": "maintenance", "priority": 3},
             "kwargs": {"days_old": 30},
         },
+        "generate-data-quality-report": {
+            "task": "apps.cars.tasks.generate_data_quality_report",
+            "schedule": 86400.0,  # daily
+            "options": {"queue": "maintenance", "priority": 2},
+        },
+        "generate-operations-report": {
+            "task": "apps.cars.tasks.generate_operations_report",
+            "schedule": 86400.0,  # daily
+            "options": {"queue": "maintenance", "priority": 2},
+        },
     },
     enable_utc=True,
     worker_log_format="[%(asctime)s: %(levelname)s/%(processName)s] %(message)s",
