@@ -48,7 +48,11 @@ class SearchAnalysisView(APIView):
             query = Q()
             body_types = filters["body_types"]
             for body_type in body_types:
-                query |= Q(body_type__name__icontains=body_type)
+                if body_type.lower() == 'other':
+                    # Include both body_type='other' AND body_type=NULL
+                    query |= Q(body_type__name__icontains='other') | Q(body_type__isnull=True)
+                else:
+                    query |= Q(body_type__name__icontains=body_type)
             queryset = queryset.filter(query)
         if filters.get("year"):
             queryset = queryset.filter(year__in=filters["year"])
