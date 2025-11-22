@@ -167,7 +167,6 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         "role": agent_result.get("user_role", "buyer"),
                         "car_makes": car_makes,
                         "city": "Muscat",  # Hardcoded as per requirement
-                        "platforms": ["sooqcars", "dubicars", "carswitch"]  # Default platforms
                     }
 
                     # Add optional fields
