@@ -6,7 +6,7 @@ from typing import List
 
 from celery import shared_task
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Count, Avg
 from django.utils import timezone
 
 from apps.cars.services.car_data_processor import CarDataProcessor
@@ -357,13 +357,21 @@ def generate_data_quality_report():
             'fuel_type', 'transmission', 'condition', 'location'
         ]
 
+        # Fields that are numeric (can't compare to empty string)
+        numeric_fields = ['year', 'price', 'mileage']
+        # Fields that are text/string
+        text_fields = ['fuel_type', 'transmission', 'condition', 'location']
+
         for field in important_fields:
             # Count non-null, non-empty values
             if field in ['brand', 'model']:
                 # Foreign key fields
                 count = cars.filter(**{f'{field}__isnull': False}).count()
+            elif field in numeric_fields:
+                # Numeric fields - only check for null
+                count = cars.exclude(**{f'{field}__isnull': True}).count()
             else:
-                # Regular fields
+                # Text fields - check for null and empty string
                 count = cars.exclude(**{f'{field}__isnull': True}).exclude(**{field: ''}).count()
 
             percentage = (count / total_cars) * 100
@@ -377,7 +385,6 @@ def generate_data_quality_report():
         avg_quality_score = sum(quality_scores) / len(quality_scores) if quality_scores else 0
 
         # Platform comparison
-        from django.db.models import Avg
         platform_stats = cars.values('platform__name').annotate(
             car_count=Count('id'),
             avg_quality=Avg('data_quality_score')
