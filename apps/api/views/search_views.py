@@ -428,6 +428,9 @@ class SearchViewSet(viewsets.ViewSet):
         Returns aggregated options for categorical filters
         with car counts for each option.
         """
+        # Values to exclude from filter options
+        excluded_values = {'other', 'unknown', 'null', 'none', ''}
+
         if slug_field:
             options = queryset.values(field, slug_field).annotate(
                 count=Count('id')
@@ -439,7 +442,8 @@ class SearchViewSet(viewsets.ViewSet):
                     'slug': item[slug_field],
                     'count': item['count']
                 }
-                for item in options if item[field]
+                for item in options
+                if item[field] and item[field].lower() not in excluded_values
             ]
         else:
             options = queryset.values(field).annotate(
@@ -451,5 +455,6 @@ class SearchViewSet(viewsets.ViewSet):
                     'value': item[field],
                     'count': item['count']
                 }
-                for item in options if item[field]
+                for item in options
+                if item[field] and item[field].lower() not in excluded_values
             ]
