@@ -260,21 +260,8 @@ class OpenSooqScraper(BaseScraper):
                                 if car and self._is_valid_car_data(car):
                                     cars.append(car)
 
-                    for car in cars:
-                        req = requests.get(car["url"])
-                        soup = BeautifulSoup(req.content, "html.parser")
-                        info_li = soup.select("#PostViewInformation > ul > li")
+                        # Removed debug code that was making extra requests
 
-                        print("MOFO",car["url"])
-                        for li in info_li:
-                            key_el = li.find("p")
-                            value_el = li.find("a") or li.find("span")  # fallback if no <a>
-                            if key_el and value_el:
-                                key = key_el.get_text(strip=True)
-                                value = value_el.get_text(strip=True)
-                                key = key.replace(" ", "_").lower()
-                                print("MOFO1", key, value)
-                                # body_type extraction removed - now determined from dictionary
 
 
                 except (json.JSONDecodeError, AttributeError, KeyError) as e:
@@ -632,19 +619,8 @@ class OpenSooqScraper(BaseScraper):
                     else:
                         car_data['url'] = href
 
-                    req = requests.get(car_data["url"])
-                    soup = BeautifulSoup(req.content, "html.parser")
-                    info_li = soup.select("#PostViewInformation > ul > li")
+                    # Removed debug code that was resetting car_data and making extra requests
 
-                    car_data = {}
-                    for li in info_li:
-                        key_el = li.find("p")
-                        value_el = li.find("a") or li.find("span")  # fallback if no <a>
-                        if key_el and value_el:
-                            key = key_el.get_text(strip=True)
-                            value = value_el.get_text(strip=True)
-                            key.replace(" ", "_").lower()
-                            # body_type extraction removed - now determined from dictionary
 
                 if car_data.get('title'):
                     cars.append(car_data)

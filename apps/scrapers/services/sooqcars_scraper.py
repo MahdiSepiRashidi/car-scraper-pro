@@ -185,8 +185,12 @@ class SooqCarsScraper(BaseScraper):
                 index = int(listing_url.split("_")[-1])
                 if 0 <= index < len(self.current_page_cars):
                     car_data = self.current_page_cars[index]
-                    detailed_data = self.get_car_detailed_data(car_data["id"])
-                    car_data.update(detailed_data)
+                    try:
+                        detailed_data = self.get_car_detailed_data(car_data["id"])
+                        car_data.update(detailed_data)
+                    except Exception as e:
+                        self.logger.warning(f"Failed to fetch detailed data for car {car_data.get('id')}: {e}")
+                        # Continue with API data only
 
                     mapped_data = self.field_mapper.map_fields(car_data)
 
