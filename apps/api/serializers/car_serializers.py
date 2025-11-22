@@ -80,8 +80,16 @@ class CarListSerializer(serializers.ModelSerializer):
 
     def get_primary_image(self, obj):
         """Get primary image URL or first available image."""
-        primary_image = obj.car_images.filter(is_primary=True).first()
+        # First check the JSONField (used by scrapers)
+        if obj.images and len(obj.images) > 0:
+            url = obj.images[0]
+            return {
+                'url': url,
+                'thumbnail_url': url.replace('.jpg', '_thumb.jpg') if url and '.jpg' in url else url
+            }
 
+        # Fallback to CarImage model
+        primary_image = obj.car_images.filter(is_primary=True).first()
         if primary_image:
             return {
                 'url': primary_image.image_url,
@@ -99,7 +107,12 @@ class CarListSerializer(serializers.ModelSerializer):
 
     def get_images(self, obj):
         """Get array of all image URLs for compatibility with frontend."""
-        images = obj.car_images.all()[:5]  # Limit to first 5 images
+        # First check the JSONField (used by scrapers)
+        if obj.images and len(obj.images) > 0:
+            return obj.images[:5]  # Limit to first 5 images
+
+        # Fallback to CarImage model
+        images = obj.car_images.all()[:5]
         return [img.image_url for img in images if img.image_url]
 
     def get_age_in_years(self, obj):
