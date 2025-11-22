@@ -123,8 +123,9 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 inferred = session_state.get("inferred_fields", {})
                 merged_fields = {**extracted, **inferred}
 
-                # Check all 5 required fields
-                required_fields = ["brand", "model", "body_type", "year"]
+
+                # Check minimum required fields (only brand and user_role are truly required)
+                required_fields = ["brand"]  # Model, body_type, year are optional
                 has_all_fields = all(
                     field in merged_fields and merged_fields[field]
                     for field in required_fields
