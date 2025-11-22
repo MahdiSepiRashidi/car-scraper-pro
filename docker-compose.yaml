@@ -29,26 +29,22 @@ services:
         max-file: "3"
 
   web:
-    build:
-      context: .
     image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal
     env_file: .env
     environment:
       - DJANGO_SETTINGS_MODULE=carscraperpro.settings.production
+    command: sh ./start.sh
+    volumes:
+      - .:/app
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
     ports:
-      - "80:80"
-      - "443:443"
+      - "80:8000"
     depends_on:
       - db
       - redis
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/api/health/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    restart: always
+    restart: unless-stopped
     logging:
       driver: "json-file"
       options:
@@ -56,14 +52,12 @@ services:
         max-file: "3"
 
   celery_worker:
-    build:
-      context: .
     image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal-worker
     env_file: .env
     environment:
       - DJANGO_SETTINGS_MODULE=carscraperpro.settings.production
-    command: ["./wait-for-postgres.sh", "celery", "-A", "carscraperpro", "worker", "-l", "INFO", "-Q", "default,scraping,data_processing,maintenance"]
+    command: [ "./wait-for-postgres.sh", "celery", "-A", "carscraperpro", "worker", "-l", "INFO", "-Q", "default,scraping,data_processing,maintenance" ]
     depends_on:
       - db
       - redis
@@ -75,14 +69,12 @@ services:
         max-file: "3"
 
   celery_beat:
-    build:
-      context: .
     image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal-beat
     env_file: .env
     environment:
       - DJANGO_SETTINGS_MODULE=carscraperpro.settings.production
-    command: ["./wait-for-postgres.sh", "celery", "-A", "carscraperpro", "beat", "-l", "INFO", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"]
+    command: [ "./wait-for-postgres.sh", "celery", "-A", "carscraperpro", "beat", "-l", "INFO", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler" ]
     depends_on:
       - db
       - redis
