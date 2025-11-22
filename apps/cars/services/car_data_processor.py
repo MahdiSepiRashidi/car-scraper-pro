@@ -95,14 +95,13 @@ class CarDataProcessor:
                 # Use cleaned data from validation
                 cleaned_data = validation_result.cleaned_data
 
-                # Validate images presence
+                # Validate images presence (but don't reject - mark unavailable instead)
                 images = cleaned_data.get('images', []) or [cleaned_data.get('main_image')]
                 images = [img for img in images if img]  # Filter out None/empty values
                 
-                if not images:
-                    self.logger.warning(f"Skipping car creation/update for {raw_data.id}: No images found")
-                    raw_data.mark_processing_failed(["No images found"])
-                    return None
+                has_images = len(images) > 0
+                if not has_images:
+                    self.logger.warning(f"Car {raw_data.id} has no images - will mark as unavailable")
 
                 # Get or create brand and model
                 brand = self.brand_manager.get_or_create_brand(cleaned_data.get('brand', ''))
@@ -141,11 +140,11 @@ class CarDataProcessor:
 
                 if existing_car:
                     # Update existing car
-                    car = self._update_existing_car(existing_car, cleaned_data, raw_data)
+                    car = self._update_existing_car(existing_car, cleaned_data, raw_data, has_images)
                     self.logger.info(f"Updated existing car ID: {car.id}")
                 else:
                     # Create new car
-                    car = self._create_new_car(cleaned_data, brand, model,body_type, raw_data)
+                    car = self._create_new_car(cleaned_data, brand, model,body_type, raw_data, has_images)
                     self.logger.info(f"Created new car ID: {car.id}")
 
                 # Process images
@@ -214,9 +213,9 @@ class CarDataProcessor:
 
     @transaction.atomic
     def _create_new_car(self, data: Dict[str, Any], brand: Brand, model: CarModel,body_type:BodyType,
-                        raw_data: RawCarData) -> Car:
+                        raw_data: RawCarData, has_images: bool = True) -> Car:
         """Create a new Car instance from processed data with PostgreSQL optimization."""
-        car_fields = self._prepare_car_fields(data, brand, model,body_type, raw_data)
+        car_fields = self._prepare_car_fields(data, brand, model,body_type, raw_data, has_images)
 
         # Use bulk_create for better performance when creating multiple cars
         car = Car(**car_fields)
@@ -235,7 +234,7 @@ class CarDataProcessor:
         self.logger.info(f"Created new car: {car}")
         return car
 
-    def _update_existing_car(self, car: Car, data: Dict[str, Any], raw_data: RawCarData) -> Car:
+    def _update_existing_car(self, car: Car, data: Dict[str, Any], raw_data: RawCarData, has_images: bool = True) -> Car:
         updated_fields = []
 
         for field_name, new_value in data.items():
@@ -245,6 +244,11 @@ class CarDataProcessor:
                 if current_value != new_value:
                     setattr(car, field_name, new_value)
                     updated_fields.append(field_name)
+
+        # Update availability based on images
+        if car.is_available != has_images:
+            car.is_available = has_images
+            updated_fields.append('is_available')
 
         car.last_seen_at = timezone.now()
         car.scraped_at = raw_data.created_at
@@ -257,7 +261,7 @@ class CarDataProcessor:
 
         return car
 
-    def _prepare_car_fields(self, data: Dict[str, Any], brand: Brand, model: CarModel,body_type:BodyType, raw_data: RawCarData) -> Dict[
+    def _prepare_car_fields(self, data: Dict[str, Any], brand: Brand, model: CarModel,body_type:BodyType, raw_data: RawCarData, has_images: bool = True) -> Dict[
         str, Any]:
         car_fields = {
             'platform': raw_data.platform,
@@ -274,6 +278,7 @@ class CarDataProcessor:
             'posted_at': data.get('posted_at') or timezone.now(),
             'scraped_at': timezone.now(),
             'last_seen_at': timezone.now(),
+            'is_available': has_images,  # Mark unavailable if no images
         }
 
         # Fuel type mapping - بهبود شده
