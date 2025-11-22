@@ -2,7 +2,7 @@ import os
 
 from apps.cars.models import BodyType, Brand, Car, CarModel, Color
 from django.conf import settings
-from django.db.models import Case, Count, F, IntegerField, Value, When
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.db.models.functions import Lower
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -40,7 +40,6 @@ class WizardViewSet(viewsets.ViewSet):
         city = query_params.get("city", "")
 
         # Start with Car queryset and filter available cars
-        from django.db.models import Q
         cars_qs = Car.objects.filter(is_available=True, is_deleted=False)
 
         if city:
@@ -166,7 +165,13 @@ class WizardViewSet(viewsets.ViewSet):
         if car_make:
             cars_qs = cars_qs.filter(brand__name__icontains=car_make)
         if body_type:
-            cars_qs = cars_qs.filter(body_type__name__icontains=body_type)
+            # Handle 'other' body type to include both explicit 'other' and NULL values
+            if body_type.lower() == 'other':
+                cars_qs = cars_qs.filter(
+                    Q(body_type__name__icontains='other') | Q(body_type__isnull=True)
+                )
+            else:
+                cars_qs = cars_qs.filter(body_type__name__icontains=body_type)
         if city:
             cars_qs = cars_qs.filter(location__icontains=city)
         if platforms:
@@ -219,7 +224,13 @@ class WizardViewSet(viewsets.ViewSet):
         if model:
             qs = qs.filter(model__name__icontains=model)
         if body_type:
-            qs = qs.filter(body_type__name__icontains=body_type)
+            # Handle 'other' body type to include both explicit 'other' and NULL values
+            if body_type.lower() == 'other':
+                qs = qs.filter(
+                    Q(body_type__name__icontains='other') | Q(body_type__isnull=True)
+                )
+            else:
+                qs = qs.filter(body_type__name__icontains=body_type)
         if car_make:
             qs = qs.filter(brand__name__icontains=car_make)
 

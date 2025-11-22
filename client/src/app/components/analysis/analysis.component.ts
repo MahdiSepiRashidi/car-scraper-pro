@@ -1,6 +1,6 @@
 import { Component, OnInit, PLATFORM_ID, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -21,7 +21,8 @@ import { AutoCheckDialogComponent } from './auto-check-dialog/auto-check-dialog.
     MatTabsModule,
     DecimalPipe,
     MatDialogModule,
-    MatButtonModule
+    MatButtonModule,
+    RouterModule
   ],
   templateUrl: './analysis.component.html',
   styleUrls: ['./analysis.component.scss'],
