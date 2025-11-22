@@ -8,7 +8,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # IMAGE_NAME will be set dynamically in the workflow to ensure lowercase
+  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   build-and-push:
@@ -51,6 +51,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           build-args: |
             ANGULAR_ENV=${{ github.ref == 'refs/heads/master' && 'production' || 'test' }}
             NGINX=${{ github.ref == 'refs/heads/master' && 'default' || 'default_test' }}

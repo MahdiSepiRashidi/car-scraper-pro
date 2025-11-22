@@ -60,6 +60,16 @@ app.conf.update(
             "schedule": 10800.0,  # every 3 hours
             "options": {"queue": "scraping", "priority": 5},
         },
+        "scrape-sooqcars": {
+            "task": "apps.scrapers.tasks.run_sooqcars_scraper",
+            "schedule": 10800.0,  # every 3 hours
+            "options": {"queue": "scraping", "priority": 5},
+        },
+        "check-disk-health": {
+            "task": "apps.common.tasks.check_disk_health",
+            "schedule": 3600.0,  # every 1 hour
+            "options": {"queue": "default", "priority": 9},
+        },
         "cleanup-old-cars": {
             "task": "apps.cars.tasks.cleanup_old_cars",
             "schedule": 86400.0,  # daily

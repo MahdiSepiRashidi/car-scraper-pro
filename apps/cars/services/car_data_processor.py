@@ -95,6 +95,15 @@ class CarDataProcessor:
                 # Use cleaned data from validation
                 cleaned_data = validation_result.cleaned_data
 
+                # Validate images presence
+                images = cleaned_data.get('images', []) or [cleaned_data.get('main_image')]
+                images = [img for img in images if img]  # Filter out None/empty values
+                
+                if not images:
+                    self.logger.warning(f"Skipping car creation/update for {raw_data.id}: No images found")
+                    raw_data.mark_processing_failed(["No images found"])
+                    return None
+
                 # Get or create brand and model
                 brand = self.brand_manager.get_or_create_brand(cleaned_data.get('brand', ''))
                 if not brand:
@@ -103,13 +112,18 @@ class CarDataProcessor:
                     raw_data.mark_processing_failed([error_msg])
                     return None
 
-                if cleaned_data.get("body_type"):
-                    body_type, _ = BodyType.objects.get_or_create(name=cleaned_data.get("body_type", ""))
+                # Normalize and get body type
+                raw_body_type = cleaned_data.get("body_type", "")
+                normalized_body_type = self._normalize_body_type(raw_body_type)
+                
+                if normalized_body_type:
+                    body_type, _ = BodyType.objects.get_or_create(name=normalized_body_type)
                 else:
                     body_type, _ = BodyType.objects.get_or_create(name="unknown")
 
                 if not body_type:
-                    error_msg = f"Could not create or find brand: {cleaned_data.get('brand', 'Unknown')}"
+                    # Should not happen given the fallback above, but good for safety
+                    error_msg = f"Could not create or find body type: {raw_body_type}"
                     self.logger.error(error_msg)
                     raw_data.mark_processing_failed([error_msg])
                     return None
@@ -439,6 +453,32 @@ class CarDataProcessor:
 
         self.logger.info(f"Batch processing completed: {stats}")
         return stats
+
+    def _normalize_body_type(self, body_type: str) -> Optional[str]:
+        """
+        Normalize body type string to standard categories.
+        """
+        if not body_type:
+            return None
+            
+        body_type = body_type.lower().strip()
+        
+        mapping = {
+            'sedan': ['sedan', 'saloon'],
+            'suv': ['suv', '4x4', 'jeep', 'crossover', 'off-road'],
+            'coupe': ['coupe', 'coupé', 'sports'],
+            'convertible': ['convertible', 'cabriolet', 'soft top', 'hard top', 'spider', 'spyder'],
+            'hatchback': ['hatchback', 'hatch'],
+            'pickup': ['pickup', 'pick-up', 'truck', 'bakkie'],
+            'van': ['van', 'minivan', 'bus', 'mpv'],
+            'wagon': ['wagon', 'station wagon', 'estate'],
+        }
+        
+        for standard, variants in mapping.items():
+            if body_type in variants or any(v in body_type for v in variants):
+                return standard
+                
+        return 'other'
 
 
 class BrandManager:

@@ -83,17 +83,16 @@ ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && git fetch origin && git che
 echo -e "\n${YELLOW}[3/6] Stopping containers...${NC}"
 ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE down"
 
-# Step 4: Pull Docker images
-echo -e "\n${YELLOW}[4/6] Pulling Docker images...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE pull"
-echo -e "${GREEN}Pull completed${NC}"
+# Step 4: Build and Start containers
+echo -e "\n${YELLOW}[4/6] Building and Starting containers...${NC}"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE up -d --build"
 
-# Step 5: Start containers
-echo -e "\n${YELLOW}[5/6] Starting containers...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE up -d"
+# Step 6: Setup Auto-Cleanup Cron Job
+echo -e "\n${YELLOW}[6/7] Setting up daily Docker cleanup...${NC}"
+ssh -p $REMOTE_PORT $REMOTE_HOST "echo '0 4 * * * /usr/bin/docker system prune -af --filter \"until=24h\" > /dev/null 2>&1' > /etc/cron.d/docker-prune && chmod 0644 /etc/cron.d/docker-prune"
 
-# Step 6: Verify deployment
-echo -e "\n${YELLOW}[6/6] Verifying deployment...${NC}"
+# Step 7: Verify deployment
+echo -e "\n${YELLOW}[7/7] Verifying deployment...${NC}"
 sleep 10
 
 # Check if containers are running

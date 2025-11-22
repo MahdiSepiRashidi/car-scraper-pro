@@ -49,6 +49,20 @@ def run_opensooq_scraper():
 
 
 @shared_task
+def run_sooqcars_scraper():
+    """Run SooqCars scraper"""
+    config = ScrapingConfig(
+        platform_name="sooqcars",
+        base_url="https://app.sooq-cars.com/api/v2/ready-car/filters",
+        max_pages=100,
+        delay_between_requests=2.0,
+        max_retries=3,
+    )
+    scraper = SooqCarsScraper(config)
+    scraper.run_scraping()
+
+
+@shared_task
 def run_scrapers():
     """
     Runs Scrappers for all needed sites every 48 hours

@@ -6,6 +6,7 @@ from typing import List
 
 from celery import shared_task
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.cars.services.car_data_processor import CarDataProcessor
@@ -217,6 +218,46 @@ def cleanup_old_cars(days_old: int = 30):
 
     except Exception as e:
         error_msg = f"Failed to cleanup old cars: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return {'success': False, 'error': error_msg}
+
+
+@shared_task
+def cleanup_bad_data():
+    """
+    Cleanup data integrity issues.
+    1. Hide cars with no images (often mistaken for deprecated).
+    2. Normalize body types for existing cars (optional/future).
+    """
+    try:
+        logger.info("Starting bad data cleanup")
+        
+        # 1. Hide cars with no images
+        # Check for empty list or null images
+        bad_cars = Car.objects.filter(
+            is_available=True,
+            is_deleted=False
+        ).filter(
+            Q(images__isnull=True) | 
+            Q(images=[]) | 
+            Q(images__len=0)
+        )
+        
+        count = bad_cars.count()
+        
+        if count > 0:
+            bad_cars.update(is_available=False)
+            logger.info(f"Hidden {count} cars with no images")
+        else:
+            logger.info("No cars found with missing images")
+            
+        return {
+            'success': True,
+            'cars_hidden': count
+        }
+        
+    except Exception as e:
+        error_msg = f"Failed to cleanup bad data: {str(e)}"
         logger.error(error_msg, exc_info=True)
         return {'success': False, 'error': error_msg}
 

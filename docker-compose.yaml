@@ -29,6 +29,8 @@ services:
         max-file: "3"
 
   web:
+    build:
+      context: .
     image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal
     env_file: .env
@@ -54,6 +56,8 @@ services:
         max-file: "3"
 
   celery_worker:
+    build:
+      context: .
     image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal-worker
     env_file: .env
@@ -71,6 +75,8 @@ services:
         max-file: "3"
 
   celery_beat:
+    build:
+      context: .
     image: ghcr.io/mahdisepirashidi/car-scraper-pro:master
     container_name: boomdeal-beat
     env_file: .env

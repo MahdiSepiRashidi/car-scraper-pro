@@ -44,7 +44,7 @@ class CarFilter(django_filters.FilterSet):
     fuel_type = django_filters.CharFilter(field_name='fuel_type', lookup_expr='iexact')
     transmission = django_filters.CharFilter(field_name='transmission', lookup_expr='iexact')
     condition = django_filters.CharFilter(field_name='condition', lookup_expr='iexact')
-    body_type = django_filters.CharFilter(field_name='body_type', lookup_expr='iexact')
+    body_type = django_filters.CharFilter(method='filter_body_type')
     color = django_filters.CharFilter(field_name='color', lookup_expr='iexact')
 
     # Location filters
@@ -98,6 +98,15 @@ class CarFilter(django_filters.FilterSet):
             'body_type': ['exact'],
             'color': ['exact'],
         }
+
+    def filter_body_type(self, queryset, name, value):
+        """
+        Custom filter for body type to handle 'other' category correctly.
+        'other' should include both explicit 'other' and NULL values.
+        """
+        if value.lower() == 'other':
+            return queryset.filter(Q(body_type__name__iexact='other') | Q(body_type__isnull=True))
+        return queryset.filter(body_type__name__iexact=value)
 
     def filter_search(self, queryset, name, value):
         """

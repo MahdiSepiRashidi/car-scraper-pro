@@ -13,14 +13,14 @@ class Command(BaseCommand):
 
     # Known model to body type mappings
     MODEL_BODY_TYPE_MAP = {
-        # Sedans
+        # Sedans (use specific model names to avoid false matches)
         'sedan': [
             'camry', 'corolla', 'altima', 'sentra', 'maxima', 'accord', 'civic',
-            'elantra', 'sonata', 'optima', 'mazda 3', 'mazda 6', 'c-class', 'e-class',
-            's-class', 'a4', 'a6', 'a8', '3 series', '5 series', '7 series', 'is',
-            'es', 'gs', 'ls', 'passat', 'jetta', 'avalon', 'yaris', 'fusion',
-            'charger', '300', 'taurus', 'impala', 'malibu', 'cruze', 'legacy',
-            'impreza', 'lancer', 'galant', 'accent', 'rio', 'forte', 'cerato',
+            'elantra', 'sonata', 'optima', 'c-class', 'e-class',
+            's-class', 'a4', 'a6', 'a8', 'is-series', 'is series',
+            'es 350', 'gs 350', 'ls 460', 'passat', 'jetta', 'avalon', 'fusion',
+            'charger', 'taurus', 'impala', 'malibu', 'cruze', 'legacy',
+            'lancer', 'galant', 'accent', 'forte', 'cerato',
         ],
         # SUVs
         'suv': [
@@ -49,17 +49,17 @@ class Command(BaseCommand):
         ],
         # Hatchbacks
         'hatchback': [
-            'golf', 'polo', 'fit', 'jazz', 'yaris', 'corolla hatchback', 'mazda 2',
-            'focus', 'fiesta', 'i20', 'i30', 'veloster', 'rio', 'soul', 'leaf',
-            'e-golf', 'id.3', 'mini', 'cooper', 'swift', 'baleno', 'fabia',
-            'clio', 'megane', '208', '308', 'a1', 'a3', '1 series',
+            'golf', 'polo', 'fit', 'jazz', 'corolla hatchback', 'mazda 2',
+            'focus', 'fiesta', 'i20', 'i30', 'veloster', 'soul', 'leaf',
+            'e-golf', 'id.3', 'mini cooper', 'swift', 'baleno', 'fabia',
+            'clio', 'megane', 'peugeot 208', 'peugeot 308', 'a1', 'a3 hatchback',
         ],
         # Coupes
         'coupe': [
             'mustang', 'camaro', 'challenger', 'corvette', '911', 'cayman',
-            'boxster', 'tt', 'r8', 'lc', 'rc', '2 series', '4 series', '8 series',
+            'tt', 'r8', 'lc 500', 'rc 350', '2 series coupe', '4 series', '8 series',
             'm2', 'm4', 'm8', 'c-class coupe', 'e-class coupe', 'amg gt',
-            'wrx', 'brz', '86', 'supra', 'z', '370z', '350z', 'genesis coupe',
+            'wrx', 'brz', 'gt86', 'supra', '370z', '350z', 'genesis coupe',
         ],
         # Vans/Minivans
         'van': [
@@ -71,8 +71,8 @@ class Command(BaseCommand):
         # Convertibles
         'convertible': [
             'mustang convertible', 'camaro convertible', 'boxster', '911 cabriolet',
-            'z4', 'slc', 'sl', 'c-class cabriolet', 'e-class cabriolet', 'tt roadster',
-            'mx-5', 'miata', '124 spider', 'f-type',
+            'z4 roadster', 'slc', 'sl-class', 'c-class cabriolet', 'e-class cabriolet',
+            'mx-5', 'miata', '124 spider', 'f-type convertible',
         ],
         # Wagons/Estate
         'wagon': [
