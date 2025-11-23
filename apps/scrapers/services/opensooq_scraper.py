@@ -156,6 +156,20 @@ class OpenSooqScraper(BaseScraper):
             # Clean final data
             final_data = self.clean_car_data(mapped_data)
 
+            # Fetch additional images from detail page if available
+            detail_url = car_data.get('url') or mapped_data.get('listing_url')
+            if detail_url and detail_url.startswith('http'):
+                detail_images = self._fetch_detail_page_images(detail_url)
+                if detail_images:
+                    # Merge images (detail page images typically more complete)
+                    existing_images = final_data.get('images', []) or []
+                    # Combine unique images, prioritizing detail page images
+                    all_images = list(dict.fromkeys(detail_images + existing_images))
+                    final_data['images'] = all_images[:10]  # Limit to 10 images
+                    if all_images:
+                        final_data['main_image'] = all_images[0]
+                    self.logger.info(f"Enhanced car {index} with {len(detail_images)} images from detail page")
+
             self.logger.debug(
                 f"Successfully processed OpenSooq car {index}: "
                 f"{final_data.get('brand', 'Unknown')} {final_data.get('model', 'Unknown')} - "
@@ -169,6 +183,108 @@ class OpenSooqScraper(BaseScraper):
             import traceback
             self.logger.debug(traceback.format_exc())
             return None
+
+    def _fetch_detail_page_images(self, detail_url: str) -> List[str]:
+        """
+        Fetch images from OpenSooq car detail page.
+
+        Extracts all car images from the detail page gallery/carousel.
+
+        Args:
+            detail_url: URL of the car detail page
+
+        Returns:
+            List of image URLs found on the detail page
+        """
+        images = []
+
+        try:
+            # Add small delay to avoid rate limiting
+            time.sleep(0.5)
+
+            response = self.session.get(detail_url, timeout=self.config.request_timeout)
+            response.raise_for_status()
+
+            soup = BeautifulSoup(response.text, 'html.parser')
+
+            # Strategy 1: Extract from JSON-LD on detail page (most reliable)
+            json_ld_scripts = soup.find_all('script', type='application/ld+json')
+            for script in json_ld_scripts:
+                try:
+                    data = json.loads(script.string)
+                    if isinstance(data, dict):
+                        # Check for image field
+                        img_data = data.get('image', [])
+                        if isinstance(img_data, str):
+                            images.append(img_data)
+                        elif isinstance(img_data, list):
+                            images.extend([img for img in img_data if isinstance(img, str)])
+                except (json.JSONDecodeError, AttributeError):
+                    continue
+
+            # Strategy 2: Extract from Open Graph meta tags
+            og_images = soup.find_all('meta', property='og:image')
+            for meta in og_images:
+                img_url = meta.get('content')
+                if img_url and img_url.startswith('http'):
+                    images.append(img_url)
+
+            # Strategy 3: Extract from image gallery/carousel elements
+            # Common OpenSooq gallery selectors
+            gallery_selectors = [
+                'img[data-src]',  # Lazy-loaded images
+                '.gallery img',
+                '.swiper-slide img',
+                '.slider img',
+                '.carousel img',
+                '.post-media img',
+                '.listing-gallery img',
+                '[class*="gallery"] img',
+                '[class*="slider"] img',
+            ]
+
+            for selector in gallery_selectors:
+                found_imgs = soup.select(selector)
+                for img in found_imgs:
+                    # Try data-src first (lazy loading), then src
+                    img_url = img.get('data-src') or img.get('src')
+                    if img_url and img_url.startswith('http'):
+                        # Filter out tiny thumbnails and icons
+                        if 'thumbnail' not in img_url.lower() and 'icon' not in img_url.lower():
+                            images.append(img_url)
+
+            # Strategy 4: Look for image URLs in JavaScript data
+            scripts = soup.find_all('script')
+            for script in scripts:
+                if script.string:
+                    # Look for image arrays in JavaScript
+                    img_matches = re.findall(
+                        r'https?://[^\s"\'\]]+\.(?:jpg|jpeg|png|webp)',
+                        script.string,
+                        re.IGNORECASE
+                    )
+                    for img_url in img_matches:
+                        if 'opensooq' in img_url.lower() or 'cloudinary' in img_url.lower():
+                            images.append(img_url)
+
+            # Remove duplicates while preserving order
+            unique_images = list(dict.fromkeys(images))
+
+            # Filter to only high-quality images (skip very small ones based on URL patterns)
+            quality_images = [
+                img for img in unique_images
+                if not any(x in img.lower() for x in ['_xs.', '_thumb.', 'w_50', 'h_50', 'w=50', 'h=50'])
+            ]
+
+            self.logger.debug(f"Found {len(quality_images)} images on detail page: {detail_url}")
+            return quality_images[:10]  # Return max 10 images
+
+        except requests.RequestException as e:
+            self.logger.warning(f"Failed to fetch detail page images from {detail_url}: {e}")
+            return []
+        except Exception as e:
+            self.logger.warning(f"Error extracting images from detail page: {e}")
+            return []
 
     def _extract_cars_from_current_page(self, html_text: str) -> List[Dict[str, Any]]:
         """
