@@ -76,6 +76,9 @@ class SearchAnalysisView(APIView):
         if filters.get("year"):
             queryset = queryset.filter(year__in=filters["year"])
 
+        if filters.get("platforms"):
+            queryset = queryset.filter(platform__name__in=filters["platforms"])
+
         if filters.get("kilometers_min"):
             queryset = queryset.filter(mileage__gte=filters["kilometers_min"])
 
