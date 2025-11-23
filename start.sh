@@ -7,7 +7,7 @@ echo "Running migrations..."
 python manage.py migrate --noinput
 
 echo "Starting nginx..."
-nginx
+nginx -g 'daemon off;' &
 
 echo "Starting Gunicorn..."
 exec gunicorn carscraperpro.wsgi:application \
