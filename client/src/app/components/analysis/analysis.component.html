@@ -163,7 +163,12 @@
                                 }
                             </div>
                             <div class="body">
-                                <div class="price">OMR {{ d.price.amount | number:'1.0-0' }}</div>
+                                <div class="price-row">
+                                    <div class="price">OMR {{ d.price.amount | number:'1.0-0' }}</div>
+                                    @if (d.platform) {
+                                    <span class="platform-badge">{{ d.platform | titlecase }}</span>
+                                    }
+                                </div>
                                 <h3 class="title">{{ d.car_make }} {{ d.model }} {{ d.trim }} {{ d.year }}</h3>
 
                                 <ul class="meta">

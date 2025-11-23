@@ -511,10 +511,28 @@
   height: 18px;
 }
 
+.deal-card .price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .deal-card .price {
   color: #f87171;
   font-weight: 900;
   font-size: 1.12rem;
+}
+
+.deal-card .platform-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #10b981, #0ea5e9);
+  color: #fff;
+  text-transform: capitalize;
+  letter-spacing: 0.3px;
 }
 
 .deal-card .title {
