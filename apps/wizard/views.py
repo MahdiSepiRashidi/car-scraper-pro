@@ -2,7 +2,7 @@ import os
 
 from apps.cars.models import BodyType, Brand, Car, CarModel, Color
 from django.conf import settings
-from django.db.models import Case, Count, F, IntegerField, Value, When
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.db.models.functions import Lower
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -17,6 +17,22 @@ from .serializers import (BodyTypesRequestSerializer,
                           ModelResponseSerializer, ModelsRequestQueryParams,
                           ModelsRequestSerializer, ModelsResponseSerializer,
                           YearsRequestSerializer, YearsResponseSerializer)
+
+OMANI_CITIES = ['muscat', 'salalah', 'sohar', 'nizwa', 'sur', 'ibra', 'barka']
+
+
+def filter_by_city(queryset, city):
+    """Filter queryset by city, with special handling for SooqCars empty location."""
+    if not city:
+        return queryset
+    city_lower = city.lower()
+    if any(city_lower in omani_city or omani_city in city_lower for omani_city in OMANI_CITIES):
+        return queryset.filter(
+            Q(location__icontains=city) |
+            Q(platform__name='sooqcars', location__in=['', 'Oman']) |
+            Q(platform__name='sooqcars', location__isnull=True)
+        )
+    return queryset.filter(location__icontains=city)
 
 
 class WizardViewSet(viewsets.ViewSet):
@@ -40,11 +56,8 @@ class WizardViewSet(viewsets.ViewSet):
         city = query_params.get("city", "")
 
         # Start with Car queryset and filter available cars
-        from django.db.models import Q
         cars_qs = Car.objects.filter(is_available=True, is_deleted=False)
-
-        if city:
-            cars_qs = cars_qs.filter(location__icontains=city)
+        cars_qs = filter_by_city(cars_qs, city)
         if platforms_list:
             cars_qs = cars_qs.filter(platform__name__in=platforms_list)
 
@@ -90,8 +103,7 @@ class WizardViewSet(viewsets.ViewSet):
         if car_make:
             cars_qs = cars_qs.filter(brand__name__icontains=car_make)
 
-        if city:
-            cars_qs = cars_qs.filter(location__icontains=city)
+        cars_qs = filter_by_city(cars_qs, city)
 
         if platforms:
             cars_qs = cars_qs.filter(platform__name__in=platforms)
@@ -167,8 +179,7 @@ class WizardViewSet(viewsets.ViewSet):
             cars_qs = cars_qs.filter(brand__name__icontains=car_make)
         if body_type:
             cars_qs = cars_qs.filter(body_type__name__icontains=body_type)
-        if city:
-            cars_qs = cars_qs.filter(location__icontains=city)
+        cars_qs = filter_by_city(cars_qs, city)
         if platforms:
             cars_qs = cars_qs.filter(platform__name__in=platforms)
 
@@ -214,8 +225,7 @@ class WizardViewSet(viewsets.ViewSet):
 
         if platforms:
             qs = qs.filter(platform__name__in=platforms)
-        if city:
-            qs = qs.filter(location__icontains=city)
+        qs = filter_by_city(qs, city)
         if model:
             qs = qs.filter(model__name__icontains=model)
         if body_type:
