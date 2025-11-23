@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from statistics import mean, median
 
@@ -8,13 +9,31 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.cars.models import Car
+from apps.cars.models import Car, Brand
 
 from .search_serlizers import (CarLandingResponseSerializer,
                                Past3MonthsStatsSerializer,
                                RangeStatsSerializer,
                                SearchAnalysisRequestSerializer,
                                SearchAnalysisResponseSerializer)
+
+
+def get_matching_brand_ids(car_make):
+    """Get brand IDs that match the given car make (normalized matching)."""
+    if not car_make:
+        return []
+    normalized_make = re.sub(r'[\s\-]', '', car_make.lower())
+    brand_ids = []
+    for brand in Brand.objects.all():
+        normalized_name = re.sub(r'[\s\-]', '', brand.name.lower())
+        normalized_slug = re.sub(r'[\s\-]', '', brand.slug.lower()) if brand.slug else ''
+        if (normalized_make in normalized_name or
+            normalized_name in normalized_make or
+            normalized_make in normalized_slug or
+            car_make.lower() in brand.name.lower() or
+            car_make.lower() == brand.slug.lower()):
+            brand_ids.append(brand.id)
+    return brand_ids
 
 
 class SearchAnalysisView(APIView):
@@ -33,11 +52,11 @@ class SearchAnalysisView(APIView):
         if filters.get("city"):
             queryset = queryset.filter(Q(location__icontains=filters["city"]))
         if filters.get("car_makes"):
-            query = Q()
-            makes = filters["car_makes"]
-            for make in makes:
-                query |= Q(brand__name__icontains=make)
-            queryset = queryset.filter(query)
+            brand_ids = []
+            for make in filters["car_makes"]:
+                brand_ids.extend(get_matching_brand_ids(make))
+            if brand_ids:
+                queryset = queryset.filter(brand_id__in=brand_ids)
         if filters.get("models"):
             query = Q()
             models = filters["models"]
