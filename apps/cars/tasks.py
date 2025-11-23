@@ -186,15 +186,15 @@ def update_brand_and_model_counts():
 
 
 @shared_task
-def cleanup_old_cars(days_old: int = 30):
+def cleanup_old_cars(hours_old: int = 10):
     """
     Mark old cars as unavailable if they haven't been seen recently.
 
     Args:
-        days_old: Number of days without being seen to consider a car old
+        hours_old: Number of hours without being seen to consider a car old (default: 10)
     """
     try:
-        cutoff_date = timezone.now() - timezone.timedelta(days=days_old)
+        cutoff_date = timezone.now() - timezone.timedelta(hours=hours_old)
 
         old_cars = Car.objects.filter(
             last_seen_at__lt=cutoff_date,
@@ -515,6 +515,9 @@ def generate_operations_report():
             'active_scrap': active_scrapers,
             'total_scrapers': len(scraper_platforms)
         }
+        
+        import json
+        logger.info(f"Full Operations Report: {json.dumps(report, indent=2)}")
         
         logger.info(
             f"Operations report: {total_cars_scraped} cars scraped, "

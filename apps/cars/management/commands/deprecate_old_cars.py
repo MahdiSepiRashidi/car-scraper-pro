@@ -11,17 +11,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--days',
+            '--hours',
             type=int,
-            default=7,
-            help='Number of days threshold (default: 7)'
+            default=10,
+            help='Number of hours threshold (default: 10)'
         )
 
     def handle(self, *args, **options):
-        days = options['days']
-        self.stdout.write(f'Running deprecation check (threshold: {days} days)...')
-        
-        result = cleanup_old_cars(days_old=days)
+        hours = options['hours']
+        self.stdout.write(f'Running deprecation check (threshold: {hours} hours)...')
+
+        result = cleanup_old_cars(hours_old=hours)
         
         if result.get('success'):
             count = result.get('cars_deprecated', 0)
