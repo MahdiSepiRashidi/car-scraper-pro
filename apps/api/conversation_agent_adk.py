@@ -140,6 +140,16 @@ BRAND EXTRACTION RULES:
 - "land rover", "landrover" → brand: "Land Rover"
 - When user types brand with typo, extract the INTENDED brand based on phonetic similarity
 
+**CRITICAL: BRAND CHANGE DETECTION**
+When user mentions a DIFFERENT brand than previous context:
+- EXTRACT the NEW brand (REPLACE, do NOT add to previous)
+- CLEAR previous model/body_type (they are brand-specific)
+- KEEP year/price filters (they are brand-agnostic)
+Example:
+  Previous: brand="Mercedes-Benz", model="C200"
+  User says: "what about toyota camry"
+  → Extract: brand="Toyota", model="Camry" (REPLACE Mercedes entirely)
+
 FIELD EXTRACTION (extract ALL mentioned fields):
 - brand/car_make: Toyota, Honda, etc.
 - model: Camry, Civic, Accord, etc.
@@ -245,6 +255,19 @@ YOUR TASK:
             logger.info(f"BM25 matched '{user_brand}' → '{matched_brand}'")
             merged_extracted["brand"] = matched_brand
 
+    # BRAND CHANGE DETECTION: Clear brand-specific fields when brand changes
+    previous_brand = current_extracted.get("brand", "").lower().strip()
+    new_brand = merged_extracted.get("brand", "").lower().strip()
+
+    if new_brand and previous_brand and new_brand != previous_brand:
+        logger.warning(f"BRAND CHANGE DETECTED: '{previous_brand}' → '{new_brand}' - clearing model/body_type")
+        # Keep year (brand-agnostic), clear model and body_type (brand-specific)
+        for field in ["model", "body_type", "trim"]:
+            if field in merged_extracted and field not in decision.extracted_fields:
+                # Only remove if it wasn't just extracted (i.e., it's from old state)
+                logger.info(f"Clearing stale field: {field}={merged_extracted.get(field)}")
+                del merged_extracted[field]
+
     if merged_extracted != current_extracted:
         state_updates["extracted_fields"] = merged_extracted
 
@@ -259,6 +282,17 @@ YOUR TASK:
         if matched_brand and matched_brand != user_brand:
             logger.info(f"BM25 matched inferred '{user_brand}' → '{matched_brand}'")
             merged_inferred["brand"] = matched_brand
+
+    # BRAND CHANGE DETECTION for inferred fields too
+    previous_inferred_brand = current_inferred.get("brand", "").lower().strip()
+    new_inferred_brand = merged_inferred.get("brand", "").lower().strip()
+
+    if new_inferred_brand and previous_inferred_brand and new_inferred_brand != previous_inferred_brand:
+        logger.warning(f"INFERRED BRAND CHANGE: '{previous_inferred_brand}' → '{new_inferred_brand}'")
+        for field in ["model", "body_type", "trim"]:
+            if field in merged_inferred and field not in decision.inferred_fields:
+                logger.info(f"Clearing stale inferred field: {field}={merged_inferred.get(field)}")
+                del merged_inferred[field]
 
     if merged_inferred != current_inferred:
         state_updates["inferred_fields"] = merged_inferred

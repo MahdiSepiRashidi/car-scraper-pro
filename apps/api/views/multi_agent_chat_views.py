@@ -193,6 +193,8 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         search_request["kilometers_max"] = merged_fields["max_mileage"]
 
                     logger.info(f"Executing search-analysis with params: {search_request}")
+                    logger.warning(f"QUERY DEBUG - extracted: {merged_extracted}, inferred: {merged_inferred}")
+                    logger.warning(f"QUERY DEBUG - final brand(s): {car_makes}")
 
                     # Execute the search-analysis logic (same as SearchAnalysisView)
                     queryset = Car.objects.filter(is_available=True, is_deleted=False)
@@ -217,8 +219,11 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                                     normalized_make in normalized_slug or
                                     make.lower() in brand.name.lower()):
                                     brand_ids.append(brand.id)
+                        logger.info(f"BRAND MATCH DEBUG - looking for: {search_request['car_makes']}, found IDs: {brand_ids}")
                         if brand_ids:
                             queryset = queryset.filter(brand_id__in=brand_ids)
+                        else:
+                            logger.error(f"NO BRAND MATCH for: {search_request['car_makes']}")
 
                     if search_request.get("models"):
                         query = Q()
