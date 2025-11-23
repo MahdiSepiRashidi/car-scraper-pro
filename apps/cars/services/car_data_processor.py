@@ -278,7 +278,7 @@ class CarDataProcessor:
             'posted_at': data.get('posted_at') or timezone.now(),
             'scraped_at': timezone.now(),
             'last_seen_at': timezone.now(),
-            'is_available': has_images,  # Mark unavailable if no images
+            'is_available': True,  # Cars available by default; deprecator handles removal
         }
 
         # Fuel type mapping - بهبود شده
