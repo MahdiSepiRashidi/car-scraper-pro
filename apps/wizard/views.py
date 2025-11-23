@@ -224,7 +224,8 @@ class WizardViewSet(viewsets.ViewSet):
             model = ''
 
         if platforms:
-            qs = qs.filter(platform__name__in=platforms)
+            platforms_list = platforms.split(",")
+            qs = qs.filter(platform__name__in=platforms_list)
         qs = filter_by_city(qs, city)
         if model:
             qs = qs.filter(model__name__icontains=model)
