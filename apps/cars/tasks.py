@@ -186,12 +186,12 @@ def update_brand_and_model_counts():
 
 
 @shared_task
-def cleanup_old_cars(hours_old: int = 10):
+def cleanup_old_cars(hours_old: int = 168):
     """
     Mark old cars as unavailable if they haven't been seen recently.
 
     Args:
-        hours_old: Number of hours without being seen to consider a car old (default: 10)
+        hours_old: Number of hours without being seen to consider a car old (default: 168 = 7 days)
     """
     try:
         cutoff_date = timezone.now() - timezone.timedelta(hours=hours_old)

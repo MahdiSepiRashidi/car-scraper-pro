@@ -13,8 +13,8 @@ class Command(BaseCommand):
         parser.add_argument(
             '--hours',
             type=int,
-            default=10,
-            help='Number of hours threshold (default: 10)'
+            default=168,
+            help='Number of hours threshold (default: 168 = 7 days)'
         )
 
     def handle(self, *args, **options):
