@@ -251,7 +251,7 @@ class WizardViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get"], url_path="colors")
     def colors(self, request):
         qs = Color.objects.all()
-        return Response({"colros": qs.values_list("name", flat=True)})
+        return Response({"colors": qs.values_list("name", flat=True)})
 
     @extend_schema(
         responses=CityResponseSerializer,

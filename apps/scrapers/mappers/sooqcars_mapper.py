@@ -29,6 +29,56 @@ logger = logging.getLogger(__name__)
 
 class SooqCarsFieldMapper(BaseFieldMapper):
     def __init__(self):
+        # Call parent class constructor to inherit common_brands, currency_rates, etc.
+        super().__init__()
+
+        # SooqCars-specific brand patterns for title parsing
+        self.brand_patterns = {
+            r'\btoyota\b': 'Toyota',
+            r'\bnissan\b': 'Nissan',
+            r'\bhonda\b': 'Honda',
+            r'\bbmw\b': 'BMW',
+            r'\bmercedes\b': 'Mercedes-Benz',
+            r'\baudi\b': 'Audi',
+            r'\bjeep\b': 'Jeep',
+            r'\bford\b': 'Ford',
+            r'\bhyundai\b': 'Hyundai',
+            r'\bkia\b': 'Kia',
+            r'\bmazda\b': 'Mazda',
+            r'\blexus\b': 'Lexus',
+            r'\binfiniti\b': 'Infiniti',
+            r'\bporsche\b': 'Porsche',
+            r'\bland rover\b': 'Land Rover',
+            r'\bjaguar\b': 'Jaguar',
+            r'\bvolkswagen\b': 'Volkswagen',
+            r'\bvw\b': 'Volkswagen',
+            r'\bchevrolet\b': 'Chevrolet',
+            r'\bmitsubishi\b': 'Mitsubishi',
+            r'\bsubaru\b': 'Subaru',
+            r'\bgmc\b': 'GMC',
+            r'\bcadillac\b': 'Cadillac',
+            r'\blincoln\b': 'Lincoln',
+            r'\bdodge\b': 'Dodge',
+            r'\bchrysler\b': 'Chrysler',
+            r'\bram\b': 'RAM',
+            r'\bgeely\b': 'Geely',
+            r'\bchery\b': 'Chery',
+            r'\bmg\b': 'MG',
+            r'\bbyd\b': 'BYD',
+        }
+
+        # Currency mappings for SooqCars (primarily Oman market)
+        self.currency_map = {
+            'omr': 'OMR',
+            'rial': 'OMR',
+            'omani rial': 'OMR',
+            'ر.ع': 'OMR',
+            'usd': 'USD',
+            '$': 'USD',
+            'aed': 'AED',
+            'درهم': 'AED',
+        }
+
         # Initialize field mappings with comprehensive coverage
         self.field_mappings = {
             'title': ['title', 'name', 'listing_title', "title_ar", "title_en"],
@@ -44,22 +94,26 @@ class SooqCarsFieldMapper(BaseFieldMapper):
             'external_id': ['external_id', 'id', 'listing_id'],
             'listing_url': ['listing_url', 'url', 'link']
         }
-        self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
 
     def map_fields(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Map SooqCars fields با لاگ
+        Map SooqCars fields with year extraction from title.
         """
         self.logger.info(f"\n🚙 SooqCars-specific mapping starting...")
 
         mapped_data = super().map_fields(raw_data)
 
-        mapped_data["brand"] = raw_data["title_en"].split(" ")[0]
-        mapped_data["model"] = " ".join(raw_data["title_en"].split(" ")[:2])
-        # پردازش API response
-        if 'data' in raw_data:
-            self.logger.info(f"   🔍 Processing API data structure...")
-            # پردازش
+        title_en = raw_data.get("title_en", "")
+        mapped_data["brand"] = title_en.split(" ")[0] if title_en else ""
+        mapped_data["model"] = " ".join(title_en.split(" ")[:2]) if title_en else ""
+
+        # Extract year from title (e.g., "TOYOTA CAMRY 2020")
+        year_match = re.search(r'(19\d{2}|20[0-2]\d)', title_en)
+        if year_match:
+            extracted_year = int(year_match.group())
+            max_year = timezone.now().year + 1
+            if 1990 <= extracted_year <= max_year:
+                mapped_data["year"] = extracted_year
 
         self.logger.info(f"\n✅ SooqCars mapping complete")
         return mapped_data
@@ -556,7 +610,7 @@ class SooqCarsFieldMapper(BaseFieldMapper):
         base_url = "https://sooq-cars.com"
         return f"{base_url}/car/{external_id}"
 
-    def validate_mapped_data(self, mapped_data: Dict[str, Any]) -> bool:
+    def validate_mapped_data(self, mapped_data: Dict[str, Any]) -> Tuple[bool, List[str]]:
         """
         Validate mapped SooqCars data.
 
@@ -564,37 +618,40 @@ class SooqCarsFieldMapper(BaseFieldMapper):
             mapped_data (Dict[str, Any]): Mapped data to validate
 
         Returns:
-            bool: True if data is valid
+            Tuple[bool, List[str]]: (is_valid, list of error messages)
         """
+        errors = []
+
         if not mapped_data:
-            return False
+            return False, ["No data provided"]
 
         # Check for essential fields
         if not mapped_data.get('title') and not mapped_data.get('external_id'):
-            logger.warning("SooqCars data missing both title and ID")
-            return False
+            errors.append("SooqCars data missing both title and ID")
 
         # Validate price if present
         if 'price' in mapped_data:
-            price:str = mapped_data['price']
+            price = mapped_data['price']
             try:
-                price_int:int = int(mapped_data['price'])
+                price_int = int(mapped_data['price'])
                 if price_int <= 0 or price_int > 500000:
-                    logger.warning(f"Invalid price in SooqCars data: {price_int}")
-                    return False
-            except ValueError:
-                logger.warning(f"Invalid price in SooqCars data: {price}")
-                return False
+                    errors.append(f"Invalid price in SooqCars data: {price_int}")
+            except (ValueError, TypeError):
+                errors.append(f"Invalid price in SooqCars data: {price}")
 
-
-        # Validate year if present
+        # Validate year if present (use dynamic year limit)
+        max_year = timezone.now().year + 1
         if 'year' in mapped_data:
             year = mapped_data['year']
-            if not isinstance(year, int) or year < 1950 or year > 2025:
-                logger.warning(f"Invalid year in SooqCars data: {year}")
-                return False
+            if not isinstance(year, int) or year < 1950 or year > max_year:
+                errors.append(f"Invalid year in SooqCars data: {year}")
 
-        return True
+        is_valid = len(errors) == 0
+        if errors:
+            for error in errors:
+                logger.warning(error)
+
+        return is_valid, errors
 
     def validate_api_response(self, api_data: Dict[str, Any]) -> bool:
         """
