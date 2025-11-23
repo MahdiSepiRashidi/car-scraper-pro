@@ -119,8 +119,8 @@ class SooqCarsFieldMapper(BaseFieldMapper):
         return mapped_data
 
     def get_platform_name(self) -> str:
-        """Return platform identifier."""
-        return 'SooqCars'
+        """Return platform identifier (lowercase for consistency)."""
+        return 'sooqcars'
 
     def _extract_field_value(self, raw_data: Dict, source_fields: List[str]) -> Any:
         """Extract field value from raw data using priority-ordered source fields."""

@@ -440,7 +440,7 @@ def generate_operations_report():
         cutoff = timezone.now() - timedelta(hours=24)
         
         # 1. Scraper Status
-        scraper_platforms = ['Dubizzle', 'OpenSooq', 'SooqCars']
+        scraper_platforms = ['dubizzle', 'opensooq', 'sooqcars']
         
         for platform_name in scraper_platforms:
             jobs = ScrapingJob.objects.filter(
