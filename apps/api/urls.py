@@ -13,7 +13,6 @@ from apps.api.views.auth_views import CustomTokenObtainPairView
 
 from apps.api.views import (BrandViewSet, CarViewSet, SearchViewSet,
                             StatsViewSet, MultiAgentChatViewSet)
-from apps.api.views import landing_wizard
 
 # Create router and register viewsets
 router = DefaultRouter()
