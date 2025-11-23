@@ -202,10 +202,23 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         queryset = queryset.filter(Q(location__icontains=search_request["city"]))
 
                     if search_request.get("car_makes"):
-                        query = Q()
+                        from apps.cars.models import Brand
+                        import re
+                        brand_ids = []
                         for make in search_request["car_makes"]:
-                            query |= Q(brand__name__icontains=make)
-                        queryset = queryset.filter(query)
+                            # Normalize: remove hyphens/spaces for comparison
+                            normalized_make = re.sub(r'[\s\-]', '', make.lower())
+                            # Find brands where normalized name/slug matches
+                            for brand in Brand.objects.all():
+                                normalized_name = re.sub(r'[\s\-]', '', brand.name.lower())
+                                normalized_slug = re.sub(r'[\s\-]', '', brand.slug.lower()) if brand.slug else ''
+                                if (normalized_make in normalized_name or
+                                    normalized_name in normalized_make or
+                                    normalized_make in normalized_slug or
+                                    make.lower() in brand.name.lower()):
+                                    brand_ids.append(brand.id)
+                        if brand_ids:
+                            queryset = queryset.filter(brand_id__in=brand_ids)
 
                     if search_request.get("models"):
                         query = Q()
