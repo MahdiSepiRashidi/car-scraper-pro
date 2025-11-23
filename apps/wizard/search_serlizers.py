@@ -79,9 +79,15 @@ class CarLandingResponseSerializer(serializers.ModelSerializer):
         }
 
     def get_images(self, obj):
-        if obj.images and isinstance(obj.images, list):
-            return obj.images
+        """Get images from car_images relationship or fallback to empty list."""
+        # Try to get images from CarImage relationship
+        car_images = obj.car_images.all()
+        if car_images:
+            return [img.image_url for img in car_images if img.image_url]
+        
+        # If no CarImage records, return empty list (frontend will use fallback icon)
         return []
+
 
 class SearchAnalysisRequestSerializer(serializers.Serializer):
     role = serializers.CharField()
