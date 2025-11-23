@@ -100,7 +100,7 @@ class BrandMatcher:
 
         Args:
             user_input: User's brand input (e.g., "alpharomeo", "mercedes")
-            threshold: Minimum BM25 score to accept (default 0.1)
+            threshold: Minimum BM25 score to accept (default 0.01)
 
         Returns:
             Best matching brand name, or None if no good match

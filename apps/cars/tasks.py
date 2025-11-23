@@ -489,7 +489,7 @@ def generate_operations_report():
                     'cars_deprecated': result_data.get('cars_deactivated', 0),
                     'runs_today': cleanup_tasks.count()
                 }
-            except:
+            except (json.JSONDecodeError, TypeError, KeyError, AttributeError):
                 report['deprecator'] = {
                     'status': latest_cleanup.status,
                     'last_run': latest_cleanup.date_done.isoformat() if latest_cleanup.date_done else None,
