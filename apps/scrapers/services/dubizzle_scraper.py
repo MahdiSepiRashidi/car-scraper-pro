@@ -33,7 +33,7 @@ class DubizzleScraper(BaseScraper):
             config = ScrapingConfig(
                 platform_name='Dubizzle',
                 base_url='https://www.dubizzle.com.om/en/vehicles/cars-for-sale/',
-                max_pages=300,
+                max_pages=600,
                 max_cars_per_page=20,
                 delay_between_requests=2.0,
                 request_timeout=30,

@@ -29,7 +29,7 @@ class SooqCarsScraper(BaseScraper):
             config = ScrapingConfig(
                 platform_name='SooqCars',
                 base_url='https://app.sooq-cars.com/api/v2/ready-car/filters',
-                max_pages=3,
+                max_pages=600,
                 max_cars_per_page=50,  # API can handle more cars per page
                 delay_between_requests=1.0,  # Faster since it's API
                 request_timeout=30,
@@ -299,6 +299,8 @@ class SooqCarsScraper(BaseScraper):
                 'is_favorite': api_car.get('is_favorite', False),
                 'platform': 'sooqcars',
                 'scraped_at': timezone.now().isoformat(),
+                # SooqCars API doesn't provide location, default to Muscat, Oman
+                'location': 'Muscat, Oman',
             }
 
             # Only return if we have essential data

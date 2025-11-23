@@ -31,7 +31,7 @@ class OpenSooqScraper(BaseScraper):
             config = ScrapingConfig(
                 platform_name='OpenSooq',
                 base_url='https://om.opensooq.com/en/cars/cars-for-sale',
-                max_pages=3,
+                max_pages=600,
                 max_cars_per_page=20,
                 delay_between_requests=2.0,
                 request_timeout=30,
