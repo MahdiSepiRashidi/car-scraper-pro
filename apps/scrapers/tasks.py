@@ -72,7 +72,7 @@ def run_scrapers():
         platform_t(
             name="dubizzle",
             base_url="https://www.dubizzle.com.om/en/vehicles/cars-for-sale/",
-            max_pages_per_run=200,
+            max_pages_per_run=600,
             max_retries=3,
             delay_between_requests=1.0,
         ),
@@ -80,11 +80,12 @@ def run_scrapers():
         platform_t(
             name="opensooq",
             base_url="https://om.opensooq.com/en/cars/cars-for-sale",
-            max_pages_per_run=200,
+            max_pages_per_run=600,
             max_retries=3,
             delay_between_requests=1.0,
         ),
     ]
+
     scrapper: BaseScraper | None = None
     for platform in platforms:
         config = ScrapingConfig( platform_name=platform.name, base_url=platform.base_url, max_pages=platform.max_pages_per_run, delay_between_requests=platform.delay_between_requests, max_retries=platform.max_retries,)
