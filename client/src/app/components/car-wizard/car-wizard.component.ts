@@ -8,7 +8,6 @@ import { CarService } from '../../services/car.service';
 import { environment } from '../../../environments/environment';
 import { BodyType, Make, MakeResponse, Model, Year } from '../../models/car-data.model';
 import { MatIconModule } from '@angular/material/icon';
-import { trigger, transition, style, animate, query, group } from '@angular/animations';
 import { CountryCode, Role, UICountry } from '../../models/types';
 import { CITIES_BY_COUNTRIES, GCC_COUNTRIES } from '../../models/gcc-locations';
 
@@ -17,35 +16,7 @@ import { CITIES_BY_COUNTRIES, GCC_COUNTRIES } from '../../models/gcc-locations';
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatButtonModule, MatSnackBarModule, MatIconModule],
   templateUrl: './car-wizard.component.html',
-  styleUrls: ['./car-wizard.component.scss'],
-  animations: [
-    trigger('stepAnimation', [
-      transition(':increment', [
-        query(':enter, :leave', [style({ position: 'absolute', width: '100%' })], { optional: true }),
-        query(':enter', [style({ transform: 'translateX(100%)', opacity: 0 })], { optional: true }),
-        group([
-          query(':leave', [
-            animate('300ms cubic-bezier(0.4, 0.0, 0.2, 1)', style({ transform: 'translateX(-30%)', opacity: 0 }))
-          ], { optional: true }),
-          query(':enter', [
-            animate('380ms 50ms cubic-bezier(0.2, 0.8, 0.2, 1)', style({ transform: 'translateX(0)', opacity: 1 }))
-          ], { optional: true })
-        ])
-      ]),
-      transition(':decrement', [
-        query(':enter, :leave', [style({ position: 'absolute', width: '100%' })], { optional: true }),
-        query(':enter', [style({ transform: 'translateX(-100%)', opacity: 0 })], { optional: true }),
-        group([
-          query(':leave', [
-            animate('300ms cubic-bezier(0.4, 0.0, 0.2, 1)', style({ transform: 'translateX(30%)', opacity: 0 }))
-          ], { optional: true }),
-          query(':enter', [
-            animate('380ms 50ms cubic-bezier(0.2, 0.8, 0.2, 1)', style({ transform: 'translateX(0)', opacity: 1 }))
-          ], { optional: true })
-        ])
-      ])
-    ])
-  ]
+  styleUrls: ['./car-wizard.component.scss']
 })
 export class CarWizardComponent {
   @Input() enabled = true;

@@ -17,11 +17,12 @@ export class AuthService {
   private _router = inject(Router);
 
   private readonly _baseApiUrl = environment.apiUrl;
+  private readonly _authUrl = environment.apiUrl.replace('/v1/', '/');
 
   loggedInUserSig = signal<AuthResponse | null>(null);
 
   register(request: RegisterRequest): Observable<AuthResponse | null> {
-    return this._http.post<AuthResponse>(this._baseApiUrl + 'auth/register', request)
+    return this._http.post<AuthResponse>(this._authUrl + 'auth/register', request)
       .pipe(map(res => {
         if (res) {
           this.setCurrentUser(res);
@@ -40,7 +41,7 @@ export class AuthService {
   }
 
   login(request: LoginRequest): Observable<AuthResponse | null> {
-    return this._http.post<AuthResponse>(this._baseApiUrl + 'auth/login', request)
+    return this._http.post<AuthResponse>(this._authUrl + 'auth/login', request)
       .pipe(map(res => {
         if (res) {
           this.setCurrentUser(res);
