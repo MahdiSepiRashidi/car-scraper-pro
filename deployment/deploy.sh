@@ -76,7 +76,6 @@ LOAD=$(ssh -p $REMOTE_PORT $REMOTE_HOST "cat /proc/loadavg | awk '{print \$1}'")
 echo -e "${GREEN}Current Load: $LOAD${NC}"
 
 # Step 2: Pull latest code
-echo -e "\n${YELLOW}[2/6] Pulling latest code from $BRANCH...${NC}"
 echo -e "\n${YELLOW}[2/7] Pulling latest code from $BRANCH...${NC}"
 ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && git fetch origin && git checkout $BRANCH && git pull origin $BRANCH"
 

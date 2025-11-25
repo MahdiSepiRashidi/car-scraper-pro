@@ -13,7 +13,10 @@ from google.adk.events import Event, EventActions
 from apps.api.agent_models_v2 import (
     ConversationDecision,
     MODEL_TO_BRAND_MAP,
-    infer_brand_from_model
+    infer_brand_from_model,
+    infer_body_type_from_model,
+    normalize_model_name,
+    match_model_with_brand,
 )
 from apps.api.brand_matcher import match_brand
 from apps.api.redis_session_service import RedisSessionService
@@ -108,10 +111,25 @@ async def process_message_adk(
                f"extracted={session.state.get('extracted_fields')}, "
                f"inferred={session.state.get('inferred_fields')}")
 
-    # Build model map for prompt
+    # Build model map for prompt (show more popular models)
+    popular_models = [
+        'camry', 'corolla', 'rav4', 'land cruiser', 'prado', 'fortuner', 'hilux',
+        'civic', 'accord', 'cr-v', 'pilot',
+        'altima', 'patrol', 'pathfinder', 'sunny',
+        'x5', 'x3', '330', '530',
+        'c-class', 'e-class', 'gle', 'glc',
+        'tucson', 'santa fe', 'elantra', 'sonata',
+        'sportage', 'sorento', 'optima',
+        'wrangler', 'grand cherokee',
+        'range rover', 'discovery',
+        'tahoe', 'silverado',
+        'f-150', 'explorer', 'mustang',
+    ]
     model_map_str = "\n".join([
         f"- '{model}' → {brand}, {body}"
-        for model, (brand, body) in sorted(MODEL_TO_BRAND_MAP.items())[:20]
+        for model in popular_models
+        if model in MODEL_TO_BRAND_MAP
+        for brand, body in [MODEL_TO_BRAND_MAP[model]]
     ])
 
     # Build system prompt with current session state
@@ -139,6 +157,17 @@ BRAND EXTRACTION RULES:
 - "alfa", "alfa romeo", "alpharomeo" → brand: "alfa romeo"
 - "land rover", "landrover" → brand: "Land Rover"
 - When user types brand with typo, extract the INTENDED brand based on phonetic similarity
+
+DICTATION/TYPO NORMALIZATION:
+**Handle voice dictation and typing errors:**
+- "rav 4" → "rav4" (space between letters and numbers)
+- "cx 5" → "cx5"
+- "cr v" → "cr-v"
+- "3 series" → "3-series"
+- "c class" → "c-class"
+- "grand cherokee" = "grandcherokee"
+- Remove extra spaces, normalize hyphens
+- When user says model with spacing, normalize to standard format
 
 **CRITICAL: BRAND CHANGE DETECTION**
 When user mentions a DIFFERENT brand than previous context:

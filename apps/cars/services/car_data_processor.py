@@ -111,11 +111,18 @@ class CarDataProcessor:
                     raw_data.mark_processing_failed([error_msg])
                     return None
 
-                # Normalize and get body type
+                # Normalize and get body type with model-based inference fallback
                 raw_body_type = cleaned_data.get("body_type", "")
-                normalized_body_type = self._normalize_body_type(raw_body_type)
-                
-                if normalized_body_type:
+                model_name = cleaned_data.get("model", "")
+                brand_name = cleaned_data.get("brand", "")
+
+                normalized_body_type = self._normalize_body_type(
+                    raw_body_type,
+                    model_name=model_name,
+                    brand_name=brand_name
+                )
+
+                if normalized_body_type and normalized_body_type != 'other':
                     body_type, _ = BodyType.objects.get_or_create(name=normalized_body_type)
                 else:
                     body_type, _ = BodyType.objects.get_or_create(name="unknown")
@@ -459,31 +466,54 @@ class CarDataProcessor:
         self.logger.info(f"Batch processing completed: {stats}")
         return stats
 
-    def _normalize_body_type(self, body_type: str) -> Optional[str]:
+    def _normalize_body_type(
+        self,
+        body_type: str,
+        model_name: str = None,
+        brand_name: str = None
+    ) -> Optional[str]:
         """
-        Normalize body type string to standard categories.
+        Normalize body type string to standard categories with model-based inference.
+
+        Strategy:
+        1. Try to normalize the raw body_type string
+        2. If that fails, infer from model name using 630+ model mappings
+        3. Return None if no match found
         """
-        if not body_type:
-            return None
-            
-        body_type = body_type.lower().strip()
-        
-        mapping = {
-            'sedan': ['sedan', 'saloon'],
-            'suv': ['suv', '4x4', 'jeep', 'crossover', 'off-road'],
-            'coupe': ['coupe', 'coupé', 'sports'],
-            'convertible': ['convertible', 'cabriolet', 'soft top', 'hard top', 'spider', 'spyder'],
-            'hatchback': ['hatchback', 'hatch'],
-            'pickup': ['pickup', 'pick-up', 'truck', 'bakkie'],
-            'van': ['van', 'minivan', 'bus', 'mpv'],
-            'wagon': ['wagon', 'station wagon', 'estate'],
-        }
-        
-        for standard, variants in mapping.items():
-            if body_type in variants or any(v in body_type for v in variants):
-                return standard
-                
-        return 'other'
+        # Step 1: Try raw body_type normalization
+        if body_type:
+            body_type_lower = body_type.lower().strip()
+
+            mapping = {
+                'Sedan': ['sedan', 'saloon'],
+                'SUV': ['suv', '4x4', 'jeep', 'crossover', 'off-road'],
+                'Coupe': ['coupe', 'coupé', 'sports'],
+                'Convertible': ['convertible', 'cabriolet', 'soft top', 'hard top', 'spider', 'spyder'],
+                'Hatchback': ['hatchback', 'hatch'],
+                'Pickup': ['pickup', 'pick-up', 'truck', 'bakkie'],
+                'Van': ['van', 'minivan', 'bus', 'mpv'],
+                'Wagon': ['wagon', 'station wagon', 'estate'],
+            }
+
+            for standard, variants in mapping.items():
+                if body_type_lower in variants or any(v in body_type_lower for v in variants):
+                    return standard
+
+        # Step 2: Infer from model name using comprehensive mappings (630+ entries)
+        if model_name:
+            try:
+                from apps.common.model_intelligence import infer_body_type_from_model
+                inferred = infer_body_type_from_model(model_name, brand_name)
+                if inferred:
+                    self.logger.debug(
+                        f"Inferred body type '{inferred}' from model '{model_name}'"
+                    )
+                    return inferred
+            except ImportError:
+                self.logger.warning("model_intelligence module not available")
+
+        # Step 3: Return None to signal no match
+        return None
 
 
 class BrandManager:

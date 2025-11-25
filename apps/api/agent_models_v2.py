@@ -211,105 +211,55 @@ class QueryResponse(BaseModel):
 
 
 # ============================================================================
-# Smart Inference Maps
+# Smart Inference Maps (imported from unified model_intelligence module)
 # ============================================================================
 
-# Model name to (brand, body_type) mapping
-MODEL_TO_BRAND_MAP: Dict[str, tuple[str, str]] = {
-    # Toyota
-    "camry": ("Toyota", "sedan"),
-    "corolla": ("Toyota", "sedan"),
-    "prado": ("Toyota", "suv"),
-    "land cruiser": ("Toyota", "suv"),
-    "hilux": ("Toyota", "pickup"),
-    "yaris": ("Toyota", "hatchback"),
-    "rav4": ("Toyota", "suv"),
-    "fortuner": ("Toyota", "suv"),
+# Import from unified model intelligence module for 630+ mappings
+try:
+    from apps.common.model_intelligence import (
+        MODEL_TO_BRAND_MAP,
+        MODEL_BODY_MAP,
+        infer_brand_from_model,
+        infer_body_type_from_model,
+        normalize_model_name,
+        match_model,
+        match_model_with_brand,
+    )
+except ImportError:
+    # Fallback for backwards compatibility
+    MODEL_TO_BRAND_MAP: Dict[str, tuple[str, str]] = {
+        "camry": ("Toyota", "sedan"),
+        "corolla": ("Toyota", "sedan"),
+        "rav4": ("Toyota", "suv"),
+        "civic": ("Honda", "sedan"),
+        "accord": ("Honda", "sedan"),
+        "cr-v": ("Honda", "suv"),
+        "patrol": ("Nissan", "suv"),
+        "altima": ("Nissan", "sedan"),
+        "x5": ("BMW", "suv"),
+        "tucson": ("Hyundai", "suv"),
+        "sportage": ("Kia", "suv"),
+        "wrangler": ("Jeep", "suv"),
+        "range rover": ("Land Rover", "suv"),
+    }
+    MODEL_BODY_MAP = {}
 
-    # Honda
-    "civic": ("Honda", "sedan"),
-    "accord": ("Honda", "sedan"),
-    "cr-v": ("Honda", "suv"),
-    "pilot": ("Honda", "suv"),
+    def infer_brand_from_model(model_name: str) -> Optional[tuple[str, str]]:
+        model_lower = model_name.lower().strip()
+        return MODEL_TO_BRAND_MAP.get(model_lower)
 
-    # Nissan
-    "altima": ("Nissan", "sedan"),
-    "maxima": ("Nissan", "sedan"),
-    "patrol": ("Nissan", "suv"),
-    "pathfinder": ("Nissan", "suv"),
-    "xterra": ("Nissan", "suv"),
+    def infer_body_type_from_model(model_name: str, brand_name: str = None) -> Optional[str]:
+        result = MODEL_TO_BRAND_MAP.get(model_name.lower().strip())
+        return result[1] if result else None
 
-    # BMW
-    "x5": ("BMW", "suv"),
-    "x3": ("BMW", "suv"),
-    "x1": ("BMW", "suv"),
-    "330": ("BMW", "sedan"),
-    "330m3": ("BMW", "coupe"),
-    "m3": ("BMW", "coupe"),
-    "520": ("BMW", "sedan"),
-    "530": ("BMW", "sedan"),
+    def normalize_model_name(text: str) -> str:
+        return text.lower().strip()
 
-    # Mercedes-Benz
-    "c-class": ("Mercedes-Benz", "sedan"),
-    "e-class": ("Mercedes-Benz", "sedan"),
-    "s-class": ("Mercedes-Benz", "sedan"),
-    "gle": ("Mercedes-Benz", "suv"),
-    "glc": ("Mercedes-Benz", "suv"),
+    def match_model(user_input: str) -> Optional[tuple[str, str]]:
+        return None
 
-    # Hyundai
-    "tucson": ("Hyundai", "suv"),
-    "santa fe": ("Hyundai", "suv"),
-    "elantra": ("Hyundai", "sedan"),
-    "sonata": ("Hyundai", "sedan"),
-
-    # Kia
-    "sportage": ("Kia", "suv"),
-    "sorento": ("Kia", "suv"),
-    "optima": ("Kia", "sedan"),
-
-    # Ford
-    "f-150": ("Ford", "pickup"),
-    "explorer": ("Ford", "suv"),
-    "expedition": ("Ford", "suv"),
-    "escape": ("Ford", "suv"),
-
-    # Chevrolet
-    "tahoe": ("Chevrolet", "suv"),
-    "suburban": ("Chevrolet", "suv"),
-    "silverado": ("Chevrolet", "pickup"),
-
-    # Jeep
-    "wrangler": ("Jeep", "suv"),
-    "grand cherokee": ("Jeep", "suv"),
-    "compass": ("Jeep", "suv"),
-
-    # Land Rover
-    "range rover": ("Land Rover", "suv"),
-    "discovery": ("Land Rover", "suv"),
-    "defender": ("Land Rover", "suv"),
-}
-
-
-def infer_brand_from_model(model_name: str) -> Optional[tuple[str, str]]:
-    """
-    Infer brand and body_type from model name.
-
-    Args:
-        model_name: Model name mentioned by user (case-insensitive)
-
-    Returns:
-        Tuple of (brand, body_type) if found, None otherwise
-
-    Examples:
-        >>> infer_brand_from_model("Camry")
-        ("Toyota", "sedan")
-        >>> infer_brand_from_model("x5")
-        ("BMW", "suv")
-        >>> infer_brand_from_model("330m3")
-        ("BMW", "coupe")
-    """
-    model_lower = model_name.lower().strip()
-    return MODEL_TO_BRAND_MAP.get(model_lower)
+    def match_model_with_brand(user_input: str) -> Optional[tuple[str, str, str]]:
+        return None
 
 
 def normalize_city_name(city: str) -> str:

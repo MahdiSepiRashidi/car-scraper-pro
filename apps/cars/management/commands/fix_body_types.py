@@ -2,10 +2,20 @@ from django.core.management.base import BaseCommand
 from django.db.models import Q
 from apps.cars.models import Car, BodyType, CarModel
 
+# Import from unified model intelligence module
+from apps.common.model_intelligence import (
+    MODEL_BODY_MAP,
+    infer_body_type_from_model,
+    normalize_model_name,
+)
+
+
 class Command(BaseCommand):
     help = 'Fixes misclassified body types (NULL or Other) by inferring from model names'
 
-    MODEL_BODY_MAP = {
+    # Use the unified MODEL_BODY_MAP from model_intelligence module
+    # Keeping a local reference for backwards compatibility
+    MODEL_BODY_MAP_LEGACY = {
         # TOYOTA
         'camry': 'Sedan',
         'corolla': 'Sedan',
@@ -635,64 +645,12 @@ class Command(BaseCommand):
     }
 
     def _normalize_model(self, text):
-        """Normalize model name for better matching."""
-        import re
-        if not text:
-            return text
-        # Remove extra spaces
-        text = ' '.join(text.split())
-        # Normalize "mazda 3" -> "mazda3", "cx 5" -> "cx5"
-        text = re.sub(r'([a-z])[\s\-](\d)', r'\1\2', text)
-        # Normalize "3 series" -> "3-series"
-        text = re.sub(r'(\d)\s+(series|class)', r'\1-\2', text)
-        return text
+        """Normalize model name for better matching. Uses unified module."""
+        return normalize_model_name(text) if text else text
 
     def _infer_body_type(self, text, brand_name=None):
-        """Infer body type from text (model name or title)."""
-        if not text:
-            return None
-
-        text = text.lower().strip()
-
-        # Remove brand name if present (e.g., "lexus es" -> "es")
-        if brand_name:
-            brand_lower = brand_name.lower()
-            if text.startswith(brand_lower):
-                text = text[len(brand_lower):].strip()
-
-        # Normalize the text
-        normalized = self._normalize_model(text)
-
-        # Check exact match first (on normalized text)
-        if normalized in self.MODEL_BODY_MAP:
-            return self.MODEL_BODY_MAP[normalized]
-
-        # Check exact match on original text
-        if text in self.MODEL_BODY_MAP:
-            return self.MODEL_BODY_MAP[text]
-
-        # Check if any map key is contained in the normalized text
-        for key, value in self.MODEL_BODY_MAP.items():
-            if key in normalized:
-                return value
-
-        # Check if normalized key matches normalized text
-        for key, value in self.MODEL_BODY_MAP.items():
-            norm_key = self._normalize_model(key)
-            if norm_key in normalized or normalized in norm_key:
-                return value
-
-        # Check if text contains any map key (words)
-        text_words = text.replace('-', ' ').split()
-        for word in text_words:
-            if word in self.MODEL_BODY_MAP:
-                return self.MODEL_BODY_MAP[word]
-            # Also check normalized word
-            norm_word = self._normalize_model(word)
-            if norm_word in self.MODEL_BODY_MAP:
-                return self.MODEL_BODY_MAP[norm_word]
-
-        return None
+        """Infer body type from text (model name or title). Uses unified module."""
+        return infer_body_type_from_model(text, brand_name)
 
     def handle(self, *args, **options):
         self.stdout.write("Starting body type fix...")
