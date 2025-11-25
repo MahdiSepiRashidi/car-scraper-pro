@@ -533,3 +533,49 @@ def generate_operations_report():
         error_msg = f"Failed to generate operations report: {str(e)}"
         logger.error(error_msg, exc_info=True)
         return {'success': False, 'error': error_msg}
+
+
+@shared_task
+def fix_body_types_task():
+    """
+    Fix cars with unknown/null body types by inferring from model names.
+    Uses 500+ model->body_type mappings.
+
+    Runs daily.
+    """
+    try:
+        from django.core.management import call_command
+        from io import StringIO
+
+        output = StringIO()
+        call_command('fix_body_types', stdout=output)
+        result = output.getvalue()
+
+        logger.info(f"fix_body_types completed: {result}")
+        return {'success': True, 'output': result}
+    except Exception as e:
+        logger.error(f"fix_body_types failed: {e}", exc_info=True)
+        return {'success': False, 'error': str(e)}
+
+
+@shared_task
+def merge_duplicate_models_task():
+    """
+    Merge duplicate CarModel entries (case variations, brand prefix variations).
+    Prevents "Toyota Camry" and "Camry" from being separate entries.
+
+    Runs daily.
+    """
+    try:
+        from django.core.management import call_command
+        from io import StringIO
+
+        output = StringIO()
+        call_command('merge_duplicate_models', stdout=output)
+        result = output.getvalue()
+
+        logger.info(f"merge_duplicate_models completed: {result}")
+        return {'success': True, 'output': result}
+    except Exception as e:
+        logger.error(f"merge_duplicate_models failed: {e}", exc_info=True)
+        return {'success': False, 'error': str(e)}

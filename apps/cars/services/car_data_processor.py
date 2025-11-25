@@ -567,11 +567,22 @@ class ModelManager:
         Get existing car model or create new one with improved validation.
 
         Handles edge cases like single-digit model names (e.g., BMW 3, Mazda 6).
+        Also strips brand name prefix to prevent duplicates like "Toyota Camry" vs "Camry".
         """
         if not model_name or not brand:
             return None
 
-        normalized_name = clean_text(model_name).title()
+        normalized_name = clean_text(model_name)
+
+        # Strip brand name prefix if present (e.g., "Toyota Camry" -> "Camry")
+        brand_lower = brand.name.lower()
+        if normalized_name.lower().startswith(brand_lower):
+            normalized_name = normalized_name[len(brand_lower):].strip()
+            # Handle cases like "Toyota-Camry" or "Toyota_Camry"
+            normalized_name = normalized_name.lstrip('-_').strip()
+
+        # Apply title case after stripping brand
+        normalized_name = normalized_name.title() if normalized_name else ""
 
         # Enhanced validation for short model names
         if not normalized_name:
