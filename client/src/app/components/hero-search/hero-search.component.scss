@@ -26,7 +26,7 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         margin-top: 2rem;
 
         display: flex;
-        flex-direction: column-reverse;
+        flex-direction: column;
         gap: 14px;
 
         .bar {
@@ -246,6 +246,8 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
             flex-direction: column;
             gap: .6rem;
             animation: fadeSlideIn .5s ease forwards;
+            overflow: hidden;
+            max-height: 60vh;
 
             .scroll-box {
                 --avatar: clamp(28px, 5.5vw, 38px);
@@ -256,9 +258,11 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
                 display: flex;
                 flex-direction: column;
                 gap: .45rem;
-                max-height: 500px;
+                max-height: min(500px, 50vh);
                 overflow-y: auto;
+                overflow-x: hidden;
                 padding-right: .25rem;
+                scroll-behavior: smooth;
 
                 .message {
                     display: flex;
@@ -385,10 +389,22 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
         .ai-search .my-box {
             padding: .75rem;
+            max-height: 55vh;
         }
 
         .ai-search .my-box .scroll-box {
             padding-right: .2rem;
+            max-height: min(350px, 45vh);
+        }
+    }
+
+    @media (max-width: 480px) {
+        .ai-search .my-box {
+            max-height: 50vh;
+        }
+
+        .ai-search .my-box .scroll-box {
+            max-height: min(300px, 40vh);
         }
     }
 
