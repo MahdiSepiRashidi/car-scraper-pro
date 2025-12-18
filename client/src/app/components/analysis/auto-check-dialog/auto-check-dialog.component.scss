@@ -1,0 +1,55 @@
+::ng-deep .mat-mdc-dialog-container,
+::ng-deep .mat-mdc-dialog-surface,
+::ng-deep .mdc-dialog__container,
+::ng-deep .mat-mdc-dialog-component-host {
+  background: #0ea5e9 !important;
+  border-radius: 8px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+::ng-deep .mat-mdc-dialog-container {
+  border: 3px solid #0ea5e9 !important;
+}
+
+.bd-title {
+  background: #0ea5e9;
+  color: white;
+  font-weight: bold;
+  font-size: 1.5rem;
+  text-align: center;
+  margin: 0 !important;
+  padding: 1.2rem;
+  border-radius: 0;
+}
+
+.bd-content {
+  background: #1a2332;
+  color: white;
+  padding: 2rem;
+  padding-top: 40px !important;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  text-align: center;
+  margin: 0;
+}
+
+.bd-actions {
+  justify-content: center;
+  padding: 1.5rem;
+  background: #1a2332;
+  margin: 0 !important;
+}
+
+.bd-actions button {
+  background: #16a34a;
+  color: white;
+  font-weight: bold;
+  padding: 12px 32px;
+  border-radius: 8px;
+  font-size: 1.1rem;
+}
+
+.bd-actions button:hover {
+  background: #22c55e;
+}
