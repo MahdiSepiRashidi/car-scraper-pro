@@ -45,7 +45,7 @@ export class CarWizardComponent {
   countryConfirmed = false;
   selectedCountryCode: CountryCode | null = null;
   category: 'cars' | null = null;
-  yearOptions: (string | number)[] = ['new', '1 - 3 Years', '4 - 6 Years', '7 - 10 Years', '+10 Years'];
+  yearOptions: (string | number)[] = [2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 'Older'];
   bodyTypesApi: BodyType[] = [];
   bodyCountsApi: Record<string, number> = {};
   typesApi: string[] = [];
@@ -445,8 +445,6 @@ export class CarWizardComponent {
       byYear.set(yr, (byYear.get(yr) ?? 0) + (y.count ?? 0));
     }
 
-    const cy = this.currentYear;
-
     const sumRange = (from: number, to: number) => {
       let sum = 0;
       for (let yy = from; yy <= to; yy++) sum += byYear.get(yy) ?? 0;
@@ -454,11 +452,23 @@ export class CarWizardComponent {
     }
 
     this.yearsCountApi = {
-      'new': byYear.get(cy) ?? 0,
-      '1 - 3 Years': sumRange(cy - 3, cy - 1),
-      '4 - 6 Years': sumRange(cy - 6, cy - 4),
-      '7 - 10 Years': sumRange(cy - 9, cy - 7),
-      '+10 Years': sumRange(2010, 2015),
+      2025: byYear.get(2025) ?? 0,
+      2024: byYear.get(2024) ?? 0,
+      2023: byYear.get(2023) ?? 0,
+      2022: byYear.get(2022) ?? 0,
+      2021: byYear.get(2021) ?? 0,
+      2020: byYear.get(2020) ?? 0,
+      2019: byYear.get(2019) ?? 0,
+      2018: byYear.get(2018) ?? 0,
+      2017: byYear.get(2017) ?? 0,
+      2016: byYear.get(2016) ?? 0,
+      2015: byYear.get(2015) ?? 0,
+      2014: byYear.get(2014) ?? 0,
+      2013: byYear.get(2013) ?? 0,
+      2012: byYear.get(2012) ?? 0,
+      2011: byYear.get(2011) ?? 0,
+      2010: byYear.get(2010) ?? 0,
+      'Older': sumRange(1990, 2009),
     };
   }
 
@@ -481,7 +491,14 @@ export class CarWizardComponent {
   }
 
   toggleYear(y: string | number) {
-    this.stepYears.controls['years'].setValue([y]);
+    const current = this.yearsValue;
+    const idx = current.indexOf(y);
+    if (idx >= 0) {
+      current.splice(idx, 1);
+    } else {
+      current.push(y);
+    }
+    this.stepYears.controls['years'].setValue([...current]);
   }
 
   confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }

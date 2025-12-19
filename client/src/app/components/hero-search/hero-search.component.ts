@@ -102,6 +102,14 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  goToOldSchool() {
+    this.exitChat();
+    setTimeout(() => {
+      const el = document.querySelector('.old-school');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  }
+
   navigateToFullListings(analysisData: AnalysisResponse) {
     this._carService.setCurrentData(analysisData);
     // Navigate to deals tab instead of analysis overview

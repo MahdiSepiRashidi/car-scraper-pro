@@ -890,3 +890,30 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
         grid-template-columns: 1fr;
     }
 }
+
+.old-school-link {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-top: 1px solid #e5e7eb;
+  background: #f8fafc;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #64748b;
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.2s;
+
+    &:hover {
+      color: #0ea5e9;
+    }
+
+    img {
+      width: 24px;
+      height: 24px;
+    }
+  }
+}

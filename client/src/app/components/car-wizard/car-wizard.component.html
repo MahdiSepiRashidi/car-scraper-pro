@@ -317,15 +317,15 @@
         </div>
 
         <!-- STEP 8 -->
-        <div class="panel" *ngIf="currentStep===8" [formGroup]="stepYears">
+        <div class="panel year-panel" *ngIf="currentStep===8" [formGroup]="stepYears">
             <h3 class="headline">{{ msgStep8() }}</h3>
 
-            <label>Year / Age</label>
-            <div class="chiplist wrap">
-                <button mat-stroked-button type="button" class="chip big" *ngFor="let y of yearOptions"
+            <label>Year</label>
+            <div class="year-grid">
+                <button type="button" class="year-card" *ngFor="let y of yearOptions"
                     [disabled]="!enabled" [class.selected]="isYearSelected(y)" (click)="toggleYear(y)">
-                    <span class="k">{{ y }}</span>
-                    <span class="v">{{ getYearCount(y) | number }}</span>
+                    <span class="year-label">{{ y }}</span>
+                    <span class="year-count">{{ getYearCount(y) | number }}</span>
                 </button>
             </div>
 
