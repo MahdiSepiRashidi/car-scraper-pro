@@ -246,8 +246,8 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
             flex-direction: column;
             gap: .6rem;
             animation: fadeSlideIn .5s ease forwards;
-            overflow: hidden;
-            max-height: 60vh;
+            overflow: visible;
+            max-height: none;
 
             .scroll-box {
                 --avatar: clamp(28px, 5.5vw, 38px);
@@ -389,7 +389,6 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
 
         .ai-search .my-box {
             padding: .75rem;
-            max-height: 55vh;
         }
 
         .ai-search .my-box .scroll-box {
@@ -399,10 +398,6 @@ $ring: 0 0 0 4px rgba(14, 165, 233, .25);
     }
 
     @media (max-width: 480px) {
-        .ai-search .my-box {
-            max-height: 50vh;
-        }
-
         .ai-search .my-box .scroll-box {
             max-height: min(300px, 40vh);
         }
