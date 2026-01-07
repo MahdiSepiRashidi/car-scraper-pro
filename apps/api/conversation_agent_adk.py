@@ -39,21 +39,24 @@ def get_session_service():
 def get_decision_agent():
     """
     Get or create the decision agent for structured outputs.
-
-    This agent uses Gemini's native structured JSON mode to make
-    predictable decisions about conversation flow.
+    Uses OpenRouter API with DeepSeek model.
     """
     global _decision_agent
 
     if _decision_agent is None:
-        from google import genai
-
-        api_key = os.getenv('GEMINI_API_KEY') or os.getenv('GOOGLE_API_KEY')
+        import requests
+        
+        api_key = os.getenv('OPENROUTER_API_KEY')
         if not api_key:
-            raise ValueError("Missing GEMINI_API_KEY or GOOGLE_API_KEY environment variable")
-
-        _decision_agent = genai.Client(api_key=api_key)
-        logger.info("Decision agent (Gemini structured output) created")
+            raise ValueError("Missing OPENROUTER_API_KEY environment variable")
+        
+        model = os.getenv('OPENROUTER_MODEL', 'nex-agi/deepseek-v3.1-nex-n1:free')
+        _decision_agent = {
+            'api_key': api_key,
+            'model': model,
+            'base_url': 'https://openrouter.ai/api/v1/chat/completions'
+        }
+        logger.info(f"Decision agent (OpenRouter/{model}) created")
 
     return _decision_agent
 
@@ -225,24 +228,57 @@ YOUR TASK:
 4. Return structured decision with ready_to_query = True ONLY when ALL required fields present:
    - user_role, brand, model, body_type, year"""
 
-    # Call Gemini with structured output (wrap sync call in sync_to_async)
+    # Call OpenRouter with JSON mode
     try:
-        # Wrap the synchronous Gemini API call for use in async context
-        @sync_to_async
-        def call_gemini():
-            return decision_client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=[{"role": "user", "parts": [{"text": system_prompt}]}],
-                config={
-                    "response_mime_type": "application/json",
-                    "response_json_schema": ConversationDecision.model_json_schema()
-                }
-            )
+        import requests
+        
+        # Add JSON schema instruction to prompt
+        json_schema = ConversationDecision.model_json_schema()
+        full_prompt = f"""{system_prompt}
 
-        response = await call_gemini()
+RESPOND WITH VALID JSON ONLY matching this schema:
+{json.dumps(json_schema, indent=2)}"""
+
+        @sync_to_async
+        def call_openrouter():
+            for attempt in range(3):
+                try:
+                    resp = requests.post(
+                        url=decision_client['base_url'],
+                        headers={
+                            "Authorization": f"Bearer {decision_client['api_key']}",
+                            "Content-Type": "application/json",
+                            "HTTP-Referer": "https://boomdeal.net",
+                            "X-Title": "BoomDeal",
+                        },
+                        json={
+                            "model": decision_client['model'],
+                            "messages": [{"role": "user", "content": full_prompt}],
+                            "temperature": 0.3,
+                            "max_tokens": 1000,
+                        },
+                        timeout=60
+                    )
+                    resp.raise_for_status()
+                    return resp.json()["choices"][0]["message"]["content"]
+                except Exception as e:
+                    logger.warning(f"OpenRouter attempt {attempt+1} failed: {e}")
+                    if attempt < 2:
+                        import time
+                        time.sleep(2)
+            raise Exception("OpenRouter failed after 3 attempts")
+
+        response_text = await call_openrouter()
+        
+        # Clean response (remove markdown code blocks if present)
+        if response_text.startswith("```"):
+            response_text = response_text.split("```")[1]
+            if response_text.startswith("json"):
+                response_text = response_text[4:]
+        response_text = response_text.strip()
 
         # Parse response into Pydantic model
-        decision = ConversationDecision.model_validate_json(response.text)
+        decision = ConversationDecision.model_validate_json(response_text)
 
         logger.info(f"Decision: ready_to_query={decision.ready_to_query}, "
                    f"has_user_role={decision.has_user_role}, "

@@ -390,7 +390,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 'status': 'healthy',
                 'agents': {
                     'conversation': {
-                        'model': 'gemini-2.5-flash',
+                        'model': decision_agent.get('model', 'openrouter'),
                         'available': True,
                         'using_adk_sessions': True
                     },
@@ -398,7 +398,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         'available': True
                     }
                 },
-                'session_service': 'InMemorySessionService'
+                'session_service': 'RedisSessionService'
             })
         except Exception as e:
             logger.error(f"Health check failed: {e}")
