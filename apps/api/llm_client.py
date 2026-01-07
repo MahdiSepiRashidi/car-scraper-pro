@@ -21,29 +21,36 @@ class LLMClient:
         logger.info(f"OpenRouter initialized: {self.model_name}")
     
     def generate(self, prompt: str, temperature: float = 0.7, max_tokens: int = 1000) -> str:
-        """Generate text from prompt."""
-        try:
-            response = requests.post(
-                url=self.base_url,
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": "https://boomdeal.net",
-                    "X-Title": "BoomDeal",
-                },
-                json={
-                    "model": self.model_name,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": temperature,
-                    "max_tokens": max_tokens,
-                },
-                timeout=30
-            )
-            response.raise_for_status()
-            return response.json()["choices"][0]["message"]["content"]
-        except Exception as e:
-            logger.error(f"OpenRouter generation failed: {e}")
-            raise
+        """Generate text from prompt with retry."""
+        import time
+        last_error = None
+        for attempt in range(3):
+            try:
+                response = requests.post(
+                    url=self.base_url,
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "https://boomdeal.net",
+                        "X-Title": "BoomDeal",
+                    },
+                    json={
+                        "model": self.model_name,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": temperature,
+                        "max_tokens": max_tokens,
+                    },
+                    timeout=60
+                )
+                response.raise_for_status()
+                return response.json()["choices"][0]["message"]["content"]
+            except Exception as e:
+                last_error = e
+                logger.warning(f"OpenRouter attempt {attempt+1} failed: {e}")
+                if attempt < 2:
+                    time.sleep(2)
+        logger.error(f"OpenRouter generation failed after 3 attempts: {last_error}")
+        raise last_error
 
 
 # Alias for backward compatibility
