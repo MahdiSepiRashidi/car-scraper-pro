@@ -1,35 +1,50 @@
 """
-Simple Gemini API client for chat agent.
+OpenRouter LLM client for chat agent.
 """
 import logging
 import os
-import google.generativeai as genai
+import requests
 
 logger = logging.getLogger(__name__)
 
 
-class GeminiClient:
-    """Minimal Gemini API wrapper."""
+class LLMClient:
+    """OpenRouter API wrapper."""
     
-    def __init__(self, api_key: str = None, model_name: str = "gemma-3-27b-it"):
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+    def __init__(self, api_key: str = None, model_name: str = None):
+        self.api_key = api_key or os.getenv("OPENROUTER_API_KEY")
         if not self.api_key:
-            raise ValueError("GEMINI_API_KEY required")
+            raise ValueError("OPENROUTER_API_KEY required")
         
-        genai.configure(api_key=self.api_key)
-        self.model = genai.GenerativeModel(model_name)
-        self.model_name = model_name
-        logger.info(f"Gemini initialized: {model_name}")
+        self.model_name = model_name or os.getenv("OPENROUTER_MODEL", "nex-agi/deepseek-v3.1-nex-n1:free")
+        self.base_url = "https://openrouter.ai/api/v1/chat/completions"
+        logger.info(f"OpenRouter initialized: {self.model_name}")
     
     def generate(self, prompt: str, temperature: float = 0.7, max_tokens: int = 1000) -> str:
         """Generate text from prompt."""
         try:
-            config = genai.types.GenerationConfig(
-                temperature=temperature,
-                max_output_tokens=max_tokens
+            response = requests.post(
+                url=self.base_url,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://boomdeal.net",
+                    "X-Title": "BoomDeal",
+                },
+                json={
+                    "model": self.model_name,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                },
+                timeout=30
             )
-            response = self.model.generate_content(prompt, generation_config=config)
-            return response.text
+            response.raise_for_status()
+            return response.json()["choices"][0]["message"]["content"]
         except Exception as e:
-            logger.error(f"Gemini generation failed: {e}")
+            logger.error(f"OpenRouter generation failed: {e}")
             raise
+
+
+# Alias for backward compatibility
+GeminiClient = LLMClient
