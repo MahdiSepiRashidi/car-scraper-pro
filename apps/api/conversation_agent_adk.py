@@ -39,7 +39,7 @@ def get_session_service():
 def get_decision_agent():
     """
     Get or create the decision agent for structured outputs.
-    Uses OpenRouter API with DeepSeek model.
+    Uses OpenRouter API with GPT-5.2 model with reasoning.
     """
     global _decision_agent
 
@@ -50,7 +50,7 @@ def get_decision_agent():
         if not api_key:
             raise ValueError("Missing OPENROUTER_API_KEY environment variable")
         
-        model = os.getenv('OPENROUTER_MODEL', 'nex-agi/deepseek-v3.1-nex-n1:free')
+        model = os.getenv('OPENROUTER_MODEL', 'openai/gpt-5.2')
         _decision_agent = {
             'api_key': api_key,
             'model': model,
@@ -228,20 +228,99 @@ YOUR TASK:
 4. Return structured decision with ready_to_query = True ONLY when ALL required fields present:
    - user_role, brand, model, body_type, year"""
 
-    # Call OpenRouter with JSON mode
+    # Call OpenRouter with GPT-5.2 native structured output
     try:
         import requests
         
-        # Add JSON schema instruction to prompt
-        json_schema = ConversationDecision.model_json_schema()
-        full_prompt = f"""{system_prompt}
+        # Enhanced system prompt for full intelligence
+        enhanced_prompt = f"""You are an expert car search assistant for the Omani market (city: Muscat).
 
-RESPOND WITH VALID JSON ONLY matching this schema:
-{json.dumps(json_schema, indent=2)}"""
+CRITICAL: BE FULLY INTELLIGENT - INFER EVERYTHING POSSIBLE!
+
+CURRENT SESSION STATE:
+User Role: {session.state.get('user_role', 'Unknown')}
+Previous Extracted Fields: {json.dumps(session.state.get('extracted_fields', {}))}
+Previous Inferred Fields: {json.dumps(session.state.get('inferred_fields', {}))}
+
+USER MESSAGE: {user_message}
+
+INTELLIGENCE RULES - INFER AGGRESSIVELY:
+**When user mentions ANY car model, automatically infer ALL related fields:**
+
+COMPLETE CAR KNOWLEDGE BASE:
+- "Camry" → brand: "Toyota", body_type: "Sedan", typical_years: [2018-2025]
+- "Corolla" → brand: "Toyota", body_type: "Sedan", typical_years: [2018-2025]
+- "RAV4" → brand: "Toyota", body_type: "SUV", typical_years: [2018-2025]
+- "Land Cruiser" → brand: "Toyota", body_type: "SUV", typical_years: [2018-2025]
+- "Prado" → brand: "Toyota", body_type: "SUV", typical_years: [2018-2025]
+- "Hilux" → brand: "Toyota", body_type: "Pickup", typical_years: [2018-2025]
+- "Civic" → brand: "Honda", body_type: "Sedan", typical_years: [2018-2025]
+- "Accord" → brand: "Honda", body_type: "Sedan", typical_years: [2018-2025]
+- "CR-V" → brand: "Honda", body_type: "SUV", typical_years: [2018-2025]
+- "Pilot" → brand: "Honda", body_type: "SUV", typical_years: [2018-2025]
+- "Altima" → brand: "Nissan", body_type: "Sedan", typical_years: [2018-2025]
+- "Patrol" → brand: "Nissan", body_type: "SUV", typical_years: [2018-2025]
+- "Pathfinder" → brand: "Nissan", body_type: "SUV", typical_years: [2018-2025]
+- "X5" → brand: "BMW", body_type: "SUV", typical_years: [2018-2025]
+- "X3" → brand: "BMW", body_type: "SUV", typical_years: [2018-2025]
+- "330i" → brand: "BMW", body_type: "Sedan", typical_years: [2018-2025]
+- "C-Class" → brand: "Mercedes-Benz", body_type: "Sedan", typical_years: [2018-2025]
+- "E-Class" → brand: "Mercedes-Benz", body_type: "Sedan", typical_years: [2018-2025]
+- "GLE" → brand: "Mercedes-Benz", body_type: "SUV", typical_years: [2018-2025]
+- "GLC" → brand: "Mercedes-Benz", body_type: "SUV", typical_years: [2018-2025]
+- "Tucson" → brand: "Hyundai", body_type: "SUV", typical_years: [2018-2025]
+- "Elantra" → brand: "Hyundai", body_type: "Sedan", typical_years: [2018-2025]
+- "Sportage" → brand: "Kia", body_type: "SUV", typical_years: [2018-2025]
+- "Optima" → brand: "Kia", body_type: "Sedan", typical_years: [2018-2025]
+- "Wrangler" → brand: "Jeep", body_type: "SUV", typical_years: [2018-2025]
+- "Grand Cherokee" → brand: "Jeep", body_type: "SUV", typical_years: [2018-2025]
+- "Range Rover" → brand: "Land Rover", body_type: "SUV", typical_years: [2018-2025]
+- "Discovery" → brand: "Land Rover", body_type: "SUV", typical_years: [2018-2025]
+- "Tahoe" → brand: "Chevrolet", body_type: "SUV", typical_years: [2018-2025]
+- "Silverado" → brand: "Chevrolet", body_type: "Pickup", typical_years: [2018-2025]
+- "F-150" → brand: "Ford", body_type: "Pickup", typical_years: [2018-2025]
+- "Explorer" → brand: "Ford", body_type: "SUV", typical_years: [2018-2025]
+- "Mustang" → brand: "Ford", body_type: "Coupe", typical_years: [2018-2025]
+
+USER ROLE DETECTION:
+- "I want", "I'm looking for", "I need" → user_role: "buyer"
+- "I'm selling", "I have", "I want to sell" → user_role: "seller"
+
+SMART YEAR INFERENCE:
+- If no year mentioned but model is known → infer: [2020, 2021, 2022, 2023, 2024] (recent popular years)
+- "New" → current year (2025)
+- "Recent" → [2022, 2023, 2024, 2025]
+- "Used" → [2018, 2019, 2020, 2021, 2022]
+
+DECISION LOGIC - BE AGGRESSIVE:
+1. If user mentions a specific model (e.g., "Camry"), IMMEDIATELY infer brand + body_type + reasonable years
+2. Set ready_to_query = True if you have: user_role + brand + model + body_type + year
+3. Don't ask unnecessary questions if you can infer intelligently
+4. Only ask for clarification if truly ambiguous
+
+EXAMPLES OF FULL INTELLIGENCE:
+User: "I want a Camry"
+→ Extract: user_role="buyer", brand="Toyota", model="Camry", body_type="Sedan"
+→ Infer: year=[2020,2021,2022,2023,2024] (popular recent years)
+→ ready_to_query = True (all fields present)
+→ Message: "Perfect! Let me find Toyota Camry Sedans from recent years for you..."
+
+User: "Looking for a used RAV4"
+→ Extract: user_role="buyer", brand="Toyota", model="RAV4", body_type="SUV"
+→ Infer: year=[2018,2019,2020,2021,2022] (used = older years)
+→ ready_to_query = True
+→ Message: "Great choice! Searching for used Toyota RAV4 SUVs..."
+
+User: "I have a 2019 Honda Civic for sale"
+→ Extract: user_role="seller", brand="Honda", model="Civic", body_type="Sedan", year=2019
+→ ready_to_query = True
+→ Message: "Excellent! I can help you sell your 2019 Honda Civic Sedan..."
+
+BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
 
         @sync_to_async
-        def call_openrouter():
-            for attempt in range(3):
+        def call_gpt52():
+            for attempt in range(2):  # Reduced retries for faster model
                 try:
                     resp = requests.post(
                         url=decision_client['base_url'],
@@ -253,30 +332,32 @@ RESPOND WITH VALID JSON ONLY matching this schema:
                         },
                         json={
                             "model": decision_client['model'],
-                            "messages": [{"role": "user", "content": full_prompt}],
-                            "temperature": 0.3,
-                            "max_tokens": 1000,
+                            "messages": [{"role": "user", "content": enhanced_prompt}],
+                            "temperature": 0.2,  # Lower for more consistent structured output
+                            "max_tokens": 800,
+                            "reasoning": {"enabled": True},  # GPT-5.2 reasoning
+                            "response_format": {
+                                "type": "json_schema",
+                                "json_schema": {
+                                    "name": "conversation_decision",
+                                    "schema": ConversationDecision.model_json_schema()
+                                }
+                            }
                         },
-                        timeout=60
+                        timeout=45  # Faster timeout for better model
                     )
                     resp.raise_for_status()
                     return resp.json()["choices"][0]["message"]["content"]
                 except Exception as e:
-                    logger.warning(f"OpenRouter attempt {attempt+1} failed: {e}")
-                    if attempt < 2:
+                    logger.warning(f"GPT-5.2 attempt {attempt+1} failed: {e}")
+                    if attempt < 1:
                         import time
-                        time.sleep(2)
-            raise Exception("OpenRouter failed after 3 attempts")
+                        time.sleep(1)  # Shorter delay
+            raise Exception("GPT-5.2 failed after 2 attempts")
 
-        response_text = await call_openrouter()
+        response_text = await call_gpt52()
         
-        # Clean response (remove markdown code blocks if present)
-        if response_text.startswith("```"):
-            response_text = response_text.split("```")[1]
-            if response_text.startswith("json"):
-                response_text = response_text[4:]
-        response_text = response_text.strip()
-
+        # GPT-5.2 with structured output should return clean JSON
         # Parse response into Pydantic model
         decision = ConversationDecision.model_validate_json(response_text)
 
