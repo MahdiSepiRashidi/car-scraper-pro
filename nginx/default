@@ -20,8 +20,8 @@ server {
     server_name boomdeal.net www.boomdeal.net;
 
     # SSL configuration
-    ssl_certificate /etc/ssl/boomdeal/fullchain.pem;
-    ssl_certificate_key /etc/ssl/boomdeal/privkey.pem;
+    ssl_certificate /app/certs/fullchain.pem;
+    ssl_certificate_key /app/certs/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;                                                                   ssl_ciphers HIGH:!aNULL:!MD5;
 
     # PKI validation file
@@ -91,5 +91,4 @@ server {
         try_files $uri $uri/ /index.html;
     }
 }
-
 
