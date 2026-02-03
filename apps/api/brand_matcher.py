@@ -6,8 +6,16 @@ handling typos and variations like "alpharomeo" → "alfa romeo".
 """
 import logging
 from typing import Optional, List, Tuple
-from rank_bm25 import BM25Okapi
 from django.core.cache import cache
+from difflib import SequenceMatcher
+
+try:
+    from rank_bm25 import BM25Okapi  # type: ignore
+except Exception as exc:  # pragma: no cover - prod CPU compatibility fallback
+    BM25Okapi = None
+    _bm25_import_error = exc
+else:
+    _bm25_import_error = None
 
 logger = logging.getLogger(__name__)
 
@@ -56,9 +64,13 @@ class BrandMatcher:
         self.brands = [str(b).lower() for b in brand_names if b]
 
         # Build BM25 index
-        # Tokenize by splitting on spaces and special chars
-        tokenized_brands = [self._tokenize(brand) for brand in self.brands]
-        self.bm25 = BM25Okapi(tokenized_brands)
+        if BM25Okapi is not None:
+            # Tokenize by splitting on spaces and special chars
+            tokenized_brands = [self._tokenize(brand) for brand in self.brands]
+            self.bm25 = BM25Okapi(tokenized_brands)
+        else:
+            self.bm25 = None
+            logger.warning("BM25 unavailable; using fallback matcher: %s", _bm25_import_error)
 
         # Cache for 1 hour
         cache.set(self._cache_key, (self.brands, self.bm25), timeout=3600)
@@ -121,11 +133,11 @@ class BrandMatcher:
         # Tokenize query
         query_tokens = self._tokenize(user_input)
 
-        # Get BM25 scores for all brands
-        scores = self.bm25.get_scores(query_tokens)
+        # Get scores using BM25 when available, otherwise fuzzy fallback
+        scores = self._get_scores(query_tokens, user_input)
 
         # Find best match
-        best_idx = scores.argmax()
+        best_idx = max(range(len(scores)), key=lambda i: scores[i])
         best_score = scores[best_idx]
 
         if best_score < threshold:
@@ -162,11 +174,11 @@ class BrandMatcher:
         # Tokenize query
         query_tokens = self._tokenize(user_input)
 
-        # Get BM25 scores
-        scores = self.bm25.get_scores(query_tokens)
+        # Get scores using BM25 when available, otherwise fuzzy fallback
+        scores = self._get_scores(query_tokens, user_input)
 
         # Get top N indices
-        top_indices = scores.argsort()[-top_n:][::-1]
+        top_indices = [i for i, _ in sorted(enumerate(scores), key=lambda x: x[1], reverse=True)[:top_n]]
 
         # Return (brand, score) tuples
         results = [
@@ -175,6 +187,18 @@ class BrandMatcher:
         ]
 
         return results
+
+    def _get_scores(self, query_tokens: List[str], user_input: str) -> List[float]:
+        if self.bm25 is not None:
+            raw_scores = self.bm25.get_scores(query_tokens)
+            return [float(s) for s in raw_scores]
+        query = user_input.lower().strip()
+        scores: List[float] = []
+        for brand in self.brands:
+            sim = SequenceMatcher(None, query, brand).ratio()
+            token_overlap = len(set(query_tokens) & set(self._tokenize(brand)))
+            scores.append(sim + (token_overlap * 0.01))
+        return scores
 
 
 # Global singleton instance
