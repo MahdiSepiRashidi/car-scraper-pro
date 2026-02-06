@@ -16,8 +16,9 @@ task_path = 'apps.cars.tasks.validate_car_urls_task'
 task_kwargs = {
     'limit': 500,
     'platform': None,
-    'workers': 10,
+    'workers': 3,
     'timeout': 10,
+    'delay': 0.5,
 }
 
 task, created = PeriodicTask.objects.get_or_create(

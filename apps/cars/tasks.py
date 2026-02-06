@@ -263,7 +263,7 @@ def cleanup_bad_data():
 
 
 @shared_task
-def validate_car_urls_task(limit: int = 500, platform: str = None, workers: int = 10, timeout: int = 10):
+def validate_car_urls_task(limit: int = 500, platform: str = None, workers: int = 3, timeout: int = 10, delay: float = 0.5):
     """
     Validate car listing URLs and mark 404/removed cars as unavailable.
 
@@ -284,6 +284,7 @@ def validate_car_urls_task(limit: int = 500, platform: str = None, workers: int 
             model=None,
             workers=workers,
             timeout=timeout,
+            delay=delay,
         )
 
         return {'success': True, 'validated': limit, 'platform': platform or 'all'}

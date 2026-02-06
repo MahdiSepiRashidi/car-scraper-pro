@@ -49,6 +49,12 @@ class Command(BaseCommand):
             default=10,
             help='Request timeout in seconds (default: 10)'
         )
+        parser.add_argument(
+            '--delay',
+            type=float,
+            default=0.5,
+            help='Delay (seconds) before each request to reduce rate limits (default: 0.5)'
+        )
 
     def handle(self, *args, **options):
         # Build queryset
@@ -76,10 +82,11 @@ class Command(BaseCommand):
 
         workers = options['workers']
         timeout = options['timeout']
+        delay = options['delay']
 
         with ThreadPoolExecutor(max_workers=workers) as executor:
             future_to_car = {
-                executor.submit(self._check_url, car.listing_url, timeout): car
+                executor.submit(self._check_url, car.listing_url, timeout, delay): car
                 for car in queryset
             }
 
@@ -130,7 +137,7 @@ class Command(BaseCommand):
         if deprecated_cars:
             self.stdout.write(f"\n{len(deprecated_cars)} cars marked as unavailable.")
 
-    def _check_url(self, url: str, timeout: int) -> int:
+    def _check_url(self, url: str, timeout: int, delay: float) -> int:
         """
         Check if URL is accessible.
 
@@ -138,6 +145,8 @@ class Command(BaseCommand):
             int: HTTP status code
         """
         try:
+            if delay and delay > 0:
+                time.sleep(delay)
             headers = {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
             }
