@@ -323,6 +323,11 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         car_data['discount_percentage'] = deal['discount_percentage']
                         recommended_cars.append(car_data)
 
+                    # Limit response size to keep chat fast
+                    max_cars = 20
+                    total_count = queryset.count()
+                    cars_limited = list(queryset.order_by("-is_best_deal")[:max_cars])
+
                     # Build analysis response
                     analysis_data = {
                         **search_request,
@@ -330,24 +335,25 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         "model": search_request.get("models"),
                         "body_type": search_request.get("body_types"),
                         "past_3_months_stats": past_3_months_stats,
-                        "total_active_ads": queryset.count(),
+                        "total_active_ads": total_count,
+                        "returned_count": len(cars_limited),
                         "recommended_cars": recommended_cars,
                         "cars": [
                             CarLandingResponseSerializer(car).data
-                            for car in queryset.order_by("-is_best_deal")
+                            for car in cars_limited
                         ]
                     }
 
                     # Update response
                     response_data["has_results"] = True
                     response_data["analysis_data"] = analysis_data
-                    response_data["total_count"] = queryset.count()
+                    response_data["total_count"] = total_count
 
                     # Update message
-                    if queryset.count() > 0:
+                    if total_count > 0:
                         response_data["message"] = (
-                            f"Great! I found {queryset.count()} cars matching your criteria. "
-                            f"Check out the analysis below!"
+                            f"Great! I found {total_count} cars matching your criteria. "
+                            f"Here are the top {len(cars_limited)} results."
                         )
                         # If we still need clarification, ask a follow-up question.
                         follow_up = agent_result.get("follow_up_question")
