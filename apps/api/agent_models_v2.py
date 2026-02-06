@@ -30,7 +30,7 @@ class ConversationDecision(BaseModel):
         description="User's role if known (buyer or seller)"
     )
     ready_to_query: bool = Field(
-        description="Whether we have ALL required info to query database (user_role + brand + model + body_type + year). Must have ALL 5 fields."
+        description="Whether we have minimum required info to query database (user_role + brand)."
     )
     missing_critical_fields: List[str] = Field(
         default_factory=list,
@@ -47,6 +47,10 @@ class ConversationDecision(BaseModel):
     next_question: Optional[str] = Field(
         None,
         description="Question to ask user if not ready to query"
+    )
+    follow_up_question: Optional[str] = Field(
+        None,
+        description="Optional question to refine results when ready to query"
     )
     user_facing_message: str = Field(
         description="Natural language response to show the user"

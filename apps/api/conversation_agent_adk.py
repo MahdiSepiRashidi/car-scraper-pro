@@ -27,6 +27,101 @@ logger = logging.getLogger(__name__)
 _session_service = None
 _decision_agent = None
 
+
+def _as_lower_text(value) -> str:
+    """Safely normalize possibly-structured LLM output to lowercase text."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.lower().strip()
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            normalized = _as_lower_text(item)
+            if normalized:
+                return normalized
+        return ""
+    return str(value).lower().strip()
+
+
+def _normalize_decision_payload(raw: Dict[str, Any], user_message: str, session_state: Dict[str, Any]) -> ConversationDecision:
+    """Coerce non-conforming LLM JSON into ConversationDecision shape."""
+    extracted = raw.get("extracted_fields") if isinstance(raw.get("extracted_fields"), dict) else {}
+    inferred = raw.get("inferred_fields") if isinstance(raw.get("inferred_fields"), dict) else {}
+
+    role = raw.get("user_role")
+    if role not in ("buyer", "seller"):
+        text = _as_lower_text(user_message)
+        if any(k in text for k in ["sell", "selling", "for sale"]):
+            role = "seller"
+        elif any(k in text for k in ["buy", "looking", "want", "need"]):
+            role = "buyer"
+        else:
+            role = session_state.get("user_role")
+
+    has_role = bool(role in ("buyer", "seller"))
+    if has_role and "user_role" not in extracted:
+        extracted["user_role"] = role
+
+    # Guarantee required message fields even if provider omits them.
+    message = raw.get("user_facing_message") or raw.get("message") or raw.get("response") or "Tell me your preferred brand, model, body type, and year."
+    reasoning = raw.get("reasoning") or "Normalized provider response"
+
+    final_brand = extracted.get("brand") or inferred.get("brand")
+    final_model = extracted.get("model") or inferred.get("model")
+    final_body = extracted.get("body_type") or inferred.get("body_type")
+    final_year = extracted.get("year") or inferred.get("year")
+
+    missing_required = []
+    if not has_role:
+        missing_required.append("user_role")
+    if not final_brand:
+        missing_required.append("brand")
+
+    # Optional fields to refine results (do not block query)
+    optional_fields = [
+        "model",
+        "year",
+        "body_type",
+        "min_price",
+        "max_price",
+    ]
+    merged_fields = {**extracted, **inferred}
+    missing_optional = [field for field in optional_fields if not merged_fields.get(field)]
+
+    ready = bool(not missing_required)
+    next_q = raw.get("next_question")
+    follow_up = raw.get("follow_up_question")
+    if not ready and not next_q:
+        prompts = {
+            "user_role": "Are you looking to buy or sell?",
+            "brand": "Which brand are you interested in?",
+        }
+        next_q = prompts.get(missing_required[0], "Please share a bit more detail.")
+        message = next_q
+    elif ready and not follow_up and missing_optional:
+        follow_up_prompts = {
+            "model": "Any specific model you prefer?",
+            "year": "What year range are you looking for?",
+            "body_type": "Which body type (SUV, Sedan, etc.)?",
+            "min_price": "Do you have a minimum budget?",
+            "max_price": "What's your maximum budget?",
+        }
+        follow_up = follow_up_prompts.get(missing_optional[0], "Any other preferences?")
+
+    return ConversationDecision(
+        has_user_role=has_role,
+        user_role=role if has_role else None,
+        ready_to_query=ready if raw.get("ready_to_query") is None else bool(raw.get("ready_to_query") and not missing_required),
+        missing_critical_fields=missing_required,
+        inferred_fields=inferred,
+        extracted_fields=extracted,
+        next_question=next_q,
+        follow_up_question=follow_up,
+        user_facing_message=message,
+        reasoning=reasoning,
+    )
+
+
 def get_session_service():
     """Get or create the global RedisSessionService."""
     global _session_service
@@ -320,46 +415,61 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
 
         @sync_to_async
         def call_gpt52():
-            for attempt in range(2):  # Reduced retries for faster model
-                try:
-                    resp = requests.post(
-                        url=decision_client['base_url'],
-                        headers={
-                            "Authorization": f"Bearer {decision_client['api_key']}",
-                            "Content-Type": "application/json",
-                            "HTTP-Referer": "https://boomdeal.net",
-                            "X-Title": "BoomDeal",
-                        },
-                        json={
-                            "model": decision_client['model'],
-                            "messages": [{"role": "user", "content": enhanced_prompt}],
-                            "temperature": 0.2,  # Lower for more consistent structured output
-                            "max_tokens": 800,
-                            "reasoning": {"enabled": True},  # GPT-5.2 reasoning
-                            "response_format": {
-                                "type": "json_schema",
-                                "json_schema": {
-                                    "name": "conversation_decision",
-                                    "schema": ConversationDecision.model_json_schema()
-                                }
-                            }
-                        },
-                        timeout=45  # Faster timeout for better model
-                    )
-                    resp.raise_for_status()
-                    return resp.json()["choices"][0]["message"]["content"]
-                except Exception as e:
-                    logger.warning(f"GPT-5.2 attempt {attempt+1} failed: {e}")
-                    if attempt < 1:
-                        import time
-                        time.sleep(1)  # Shorter delay
-            raise Exception("GPT-5.2 failed after 2 attempts")
+            primary_model = decision_client["model"]
+            fallback_model = os.getenv("OPENROUTER_FALLBACK_MODEL", "openai/gpt-4o-mini")
+            models_to_try = [primary_model] if fallback_model == primary_model else [primary_model, fallback_model]
+
+            last_err = None
+            for model_name in models_to_try:
+                for attempt in range(2):
+                    try:
+                        resp = requests.post(
+                            url=decision_client["base_url"],
+                            headers={
+                                "Authorization": f"Bearer {decision_client['api_key']}",
+                                "Content-Type": "application/json",
+                                "HTTP-Referer": "https://boomdeal.net",
+                                "X-Title": "BoomDeal",
+                            },
+                            json={
+                                "model": model_name,
+                                "messages": [
+                                    {"role": "system", "content": "Return only valid JSON matching the schema."},
+                                    {"role": "user", "content": enhanced_prompt},
+                                ],
+                                "temperature": 0.1,
+                                "max_tokens": 800,
+                                "response_format": {"type": "json_object"},
+                            },
+                            timeout=45,
+                        )
+                        if resp.status_code >= 400:
+                            body = (resp.text or "")[:600]
+                            raise RuntimeError(f"{resp.status_code} {body}")
+                        payload = resp.json()
+                        content = payload["choices"][0]["message"]["content"]
+                        if isinstance(content, list):
+                            content = "".join(
+                                part.get("text", "") if isinstance(part, dict) else str(part)
+                                for part in content
+                            )
+                        if isinstance(content, dict):
+                            return json.dumps(content)
+                        return content
+                    except Exception as e:
+                        last_err = e
+                        logger.warning("Model %s attempt %s failed: %s", model_name, attempt + 1, e)
+                        if attempt < 1:
+                            import time
+                            time.sleep(1)
+            raise Exception(f"All models failed ({primary_model}, {fallback_model}): {last_err}")
 
         response_text = await call_gpt52()
-        
-        # GPT-5.2 with structured output should return clean JSON
-        # Parse response into Pydantic model
-        decision = ConversationDecision.model_validate_json(response_text)
+        try:
+            decision = ConversationDecision.model_validate_json(response_text)
+        except Exception:
+            raw = json.loads(response_text)
+            decision = _normalize_decision_payload(raw, user_message, session.state)
 
         logger.info(f"Decision: ready_to_query={decision.ready_to_query}, "
                    f"has_user_role={decision.has_user_role}, "
@@ -368,17 +478,94 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
     except Exception as e:
         logger.error(f"Failed to process message: {e}", exc_info=True)
 
-        # Fallback decision
+        # Rule-based fallback so agent still works if model provider fails.
+        text = (user_message or "").lower()
+        extracted: Dict[str, Any] = {}
+        inferred: Dict[str, Any] = {}
+
+        role = session.state.get("user_role")
+        if any(k in text for k in ["sell", "selling", "for sale"]):
+            role = "seller"
+        elif any(k in text for k in ["buy", "looking", "want", "need"]):
+            role = "buyer"
+        if role:
+            extracted["user_role"] = role
+
+        guessed_brand = await sync_to_async(match_brand)(text)
+        if guessed_brand:
+            extracted["brand"] = guessed_brand
+
+        model_triplet = match_model_with_brand(text)
+        if model_triplet:
+            model_name, model_brand, model_body = model_triplet
+            extracted["model"] = model_name
+            if model_brand and "brand" not in extracted:
+                inferred["brand"] = model_brand
+            if model_body:
+                inferred["body_type"] = model_body
+        else:
+            model = normalize_model_name(text)
+            if model:
+                extracted["model"] = model
+                inferred_brand = infer_brand_from_model(model)
+                inferred_body = infer_body_type_from_model(model)
+                if inferred_brand and "brand" not in extracted:
+                    inferred["brand"] = inferred_brand
+                if inferred_body:
+                    inferred["body_type"] = inferred_body
+
+        import re
+        year_match = re.search(r"\b(19|20)\d{2}\b", text)
+        if year_match:
+            extracted["year"] = int(year_match.group(0))
+        for bt in ["suv", "sedan", "hatchback", "coupe", "pickup", "truck"]:
+            if bt in text:
+                extracted["body_type"] = bt.upper() if bt == "suv" else bt.title()
+                break
+
+        final_brand = extracted.get("brand") or inferred.get("brand")
+        final_model = extracted.get("model")
+        final_body = extracted.get("body_type") or inferred.get("body_type")
+        final_year = extracted.get("year")
+        has_role = bool(role)
+        ready = bool(has_role and final_brand and final_model and final_body and final_year)
+
+        missing = []
+        if not has_role:
+            missing.append("user_role")
+        if not final_brand:
+            missing.append("brand")
+        if not final_model:
+            missing.append("model")
+        if not final_body:
+            missing.append("body_type")
+        if not final_year:
+            missing.append("year")
+
+        if ready:
+            message = f"Great - searching for {final_year} {final_brand} {final_model} ({final_body})."
+            next_q = None
+        else:
+            prompts = {
+                "user_role": "Are you looking to buy or sell?",
+                "brand": "Which brand are you interested in?",
+                "model": "Which model do you want?",
+                "body_type": "Which body type (SUV, Sedan, etc.)?",
+                "year": "What year are you looking for?",
+            }
+            next_q = prompts.get(missing[0], "Please share a bit more detail.")
+            message = next_q
+
         decision = ConversationDecision(
-            has_user_role=False,
-            user_role=None,
-            ready_to_query=False,
-            missing_critical_fields=["user_role"],
-            inferred_fields={},
-            extracted_fields={},
-            next_question="Are you looking to buy or sell a car?",
-            user_facing_message="I'd be happy to help you! First, are you looking to buy or sell a car?",
-            reasoning=f"Error occurred: {str(e)}. Falling back to initial question."
+            has_user_role=has_role,
+            user_role=role,
+            ready_to_query=ready,
+            missing_critical_fields=missing,
+            inferred_fields=inferred,
+            extracted_fields=extracted,
+            next_question=next_q,
+            user_facing_message=message,
+            reasoning=f"LLM unavailable ({str(e)}). Used rule-based fallback."
         )
 
     # Update session state via event system
@@ -402,8 +589,8 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
             merged_extracted["brand"] = matched_brand
 
     # BRAND CHANGE DETECTION: Clear brand-specific fields when brand changes
-    previous_brand = current_extracted.get("brand", "").lower().strip()
-    new_brand = merged_extracted.get("brand", "").lower().strip()
+    previous_brand = _as_lower_text(current_extracted.get("brand", ""))
+    new_brand = _as_lower_text(merged_extracted.get("brand", ""))
 
     if new_brand and previous_brand and new_brand != previous_brand:
         logger.warning(f"BRAND CHANGE DETECTED: '{previous_brand}' → '{new_brand}' - clearing model/body_type")
@@ -430,8 +617,8 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
             merged_inferred["brand"] = matched_brand
 
     # BRAND CHANGE DETECTION for inferred fields too
-    previous_inferred_brand = current_inferred.get("brand", "").lower().strip()
-    new_inferred_brand = merged_inferred.get("brand", "").lower().strip()
+    previous_inferred_brand = _as_lower_text(current_inferred.get("brand", ""))
+    new_inferred_brand = _as_lower_text(merged_inferred.get("brand", ""))
 
     if new_inferred_brand and previous_inferred_brand and new_inferred_brand != previous_inferred_brand:
         logger.warning(f"INFERRED BRAND CHANGE: '{previous_inferred_brand}' → '{new_inferred_brand}'")

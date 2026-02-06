@@ -113,6 +113,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 "ready_to_query": agent_result["ready_to_query"],
                 "user_role": agent_result.get("user_role"),
                 "analysis_data": None,
+                "follow_up_question": agent_result.get("follow_up_question"),
                 "debug": agent_result.get("debug", {})
             }
 
@@ -348,6 +349,10 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                             f"Great! I found {queryset.count()} cars matching your criteria. "
                             f"Check out the analysis below!"
                         )
+                        # If we still need clarification, ask a follow-up question.
+                        follow_up = agent_result.get("follow_up_question")
+                        if follow_up:
+                            response_data["message"] = f"{response_data['message']} {follow_up}"
                     else:
                         response_data["message"] = (
                             f"I couldn't find any cars matching your criteria. "
