@@ -126,6 +126,21 @@ class OpenSooqScraper(BaseScraper):
             # Get pre-extracted car data
             car_data = self.current_page_cars[index]
 
+            # Normalize detail URL if present
+            if car_data.get('url') and not car_data['url'].startswith('http'):
+                car_data['url'] = f"https://om.opensooq.com{car_data['url']}"
+
+            # If key fields are missing, try to enrich from detail page JSON-LD
+            if not car_data.get('price') or not car_data.get('brand'):
+                detail_url = car_data.get('url')
+                if detail_url and detail_url.startswith('http'):
+                    detail_data = self._fetch_detail_page_data(detail_url)
+                    if detail_data:
+                        # Merge detail data without overwriting existing values
+                        for key, value in detail_data.items():
+                            if not car_data.get(key) and value:
+                                car_data[key] = value
+
             # Apply field mapping
             try:
                 mapped_data = self.field_mapper.map_fields(car_data)
@@ -183,6 +198,60 @@ class OpenSooqScraper(BaseScraper):
             import traceback
             self.logger.debug(traceback.format_exc())
             return None
+
+    def _fetch_detail_page_data(self, detail_url: str) -> Dict[str, Any]:
+        """
+        Fetch and parse JSON-LD data from a detail page to enrich car data.
+
+        Args:
+            detail_url: URL of the car detail page
+
+        Returns:
+            Dictionary of extracted fields, or empty dict if none found
+        """
+        try:
+            time.sleep(0.5)
+            response = self.session.get(detail_url, timeout=self.config.request_timeout)
+            response.raise_for_status()
+
+            soup = BeautifulSoup(response.text, 'html.parser')
+            json_ld_scripts = soup.find_all('script', type='application/ld+json')
+
+            for script in json_ld_scripts:
+                try:
+                    data = json.loads(script.string)
+                except (json.JSONDecodeError, AttributeError):
+                    continue
+
+                # Handle dict or list JSON-LD payloads
+                if isinstance(data, dict):
+                    if self._is_vehicle_item(data):
+                        parsed = self._parse_json_ld_item(data)
+                        if parsed:
+                            return parsed
+                    # Some pages wrap items in @graph
+                    graph = data.get('@graph')
+                    if isinstance(graph, list):
+                        for item in graph:
+                            if isinstance(item, dict) and self._is_vehicle_item(item):
+                                parsed = self._parse_json_ld_item(item)
+                                if parsed:
+                                    return parsed
+                elif isinstance(data, list):
+                    for item in data:
+                        if isinstance(item, dict) and self._is_vehicle_item(item):
+                            parsed = self._parse_json_ld_item(item)
+                            if parsed:
+                                return parsed
+
+            return {}
+
+        except requests.RequestException as e:
+            self.logger.warning(f"Failed to fetch detail page data from {detail_url}: {e}")
+            return {}
+        except Exception as e:
+            self.logger.warning(f"Error parsing detail page data from {detail_url}: {e}")
+            return {}
 
     def _fetch_detail_page_images(self, detail_url: str) -> List[str]:
         """

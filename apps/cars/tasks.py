@@ -263,6 +263,38 @@ def cleanup_bad_data():
 
 
 @shared_task
+def validate_car_urls_task(limit: int = 500, platform: str = None, workers: int = 10, timeout: int = 10):
+    """
+    Validate car listing URLs and mark 404/removed cars as unavailable.
+
+    Args:
+        limit: Max number of cars to validate in one run
+        platform: Optional platform filter (dubizzle, opensooq, sooqcars)
+        workers: Concurrent workers for URL checks
+        timeout: Request timeout in seconds
+    """
+    try:
+        from apps.cars.management.commands.validate_car_urls import Command
+
+        cmd = Command()
+        cmd.handle(
+            limit=limit,
+            platform=platform,
+            brand=None,
+            model=None,
+            workers=workers,
+            timeout=timeout,
+        )
+
+        return {'success': True, 'validated': limit, 'platform': platform or 'all'}
+
+    except Exception as e:
+        error_msg = f"Failed to validate car URLs: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return {'success': False, 'error': error_msg}
+
+
+@shared_task
 def calculate_market_statistics():
     """
     Calculate market statistics like average prices, popular brands, etc.
