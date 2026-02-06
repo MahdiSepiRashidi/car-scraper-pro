@@ -290,7 +290,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                     recommended_cars = []
                     car_deals = []
 
-                    for car in queryset:
+                    for car in cars_limited:
                         # Calculate average price for this exact car spec across ALL records
                         avg_price_query = Car.objects.filter(
                             is_available=True,
@@ -313,7 +313,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                                 'discount_percentage': round(discount_percentage, 2)
                             })
 
-                    # Sort by best discount and take top 2
+                    # Sort by best discount and take top 2 (from limited set)
                     car_deals.sort(key=lambda x: x['discount_percentage'], reverse=True)
                     top_2_deals = car_deals[:2]
 
