@@ -421,7 +421,7 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
 
             last_err = None
             for model_name in models_to_try:
-                for attempt in range(2):
+                for attempt in range(1):
                     try:
                         resp = requests.post(
                             url=decision_client["base_url"],
@@ -441,7 +441,7 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
                                 "max_tokens": 800,
                                 "response_format": {"type": "json_object"},
                             },
-                            timeout=45,
+                            timeout=6,
                         )
                         if resp.status_code >= 400:
                             body = (resp.text or "")[:600]
@@ -459,9 +459,7 @@ BE SMART, INFER EVERYTHING, MINIMIZE QUESTIONS!"""
                     except Exception as e:
                         last_err = e
                         logger.warning("Model %s attempt %s failed: %s", model_name, attempt + 1, e)
-                        if attempt < 1:
-                            import time
-                            time.sleep(1)
+                        # No retry delay; fall back quickly if provider is unreachable.
             raise Exception(f"All models failed ({primary_model}, {fallback_model}): {last_err}")
 
         response_text = await call_gpt52()
