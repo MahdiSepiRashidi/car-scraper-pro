@@ -59,6 +59,8 @@ services:
     environment:
       - DJANGO_SETTINGS_MODULE=carscraperpro.settings.production
     command: [ "./wait-for-postgres.sh", "celery", "-A", "carscraperpro", "worker", "-l", "INFO", "-Q", "default,scraping,data_processing,maintenance" ]
+    volumes:
+      - .:/app
     depends_on:
       - db
       - redis
@@ -76,6 +78,8 @@ services:
     environment:
       - DJANGO_SETTINGS_MODULE=carscraperpro.settings.production
     command: [ "./wait-for-postgres.sh", "celery", "-A", "carscraperpro", "beat", "-l", "INFO", "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler" ]
+    volumes:
+      - .:/app
     depends_on:
       - db
       - redis
