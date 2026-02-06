@@ -15,8 +15,8 @@ NC='\033[0m' # No Color
 # Configuration
 SERVER=$1
 BRANCH=$2
-REMOTE_HOST="root@54.38.212.94"
-REMOTE_PORT="2222"
+REMOTE_HOST="root@79.133.51.185"
+REMOTE_PORT="22"
 
 # Validate inputs
 if [ -z "$SERVER" ] || [ -z "$BRANCH" ]; then
