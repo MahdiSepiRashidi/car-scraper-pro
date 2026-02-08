@@ -140,9 +140,10 @@ class Command(BaseCommand):
     def _check_url(self, url: str, timeout: int, delay: float) -> int:
         """
         Check if URL is accessible.
+        For sooqcars: uses GET + content check (SPA returns 200 for dead listings).
 
         Returns:
-            int: HTTP status code
+            int: HTTP status code (404 if content indicates removed listing)
         """
         try:
             if delay and delay > 0:
@@ -150,6 +151,22 @@ class Command(BaseCommand):
             headers = {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
             }
+            
+            # Sooqcars is a Next.js SPA - always returns 200, need content check
+            if 'sooqcars.com' in url:
+                response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+                if response.status_code == 200:
+                    content = response.text.lower()
+                    # Check for 404 indicators in page content
+                    if any(indicator in content for indicator in [
+                        'page not found', '404', 'not found', 
+                        'this listing has been removed', 'listing not available',
+                        'car not found', 'ad has expired', 'no longer available'
+                    ]):
+                        return 404
+                return response.status_code
+            
+            # Other platforms: HEAD request is sufficient
             response = requests.head(url, headers=headers, timeout=timeout, allow_redirects=True)
             return response.status_code
         except requests.exceptions.Timeout:
