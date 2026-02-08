@@ -17,7 +17,7 @@ jobs:
           host: 79.133.51.185
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: 2222
+          port: 22
           script: |
             echo "=== Checking disk space ==="
             df -h /

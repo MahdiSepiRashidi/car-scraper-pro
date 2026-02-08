@@ -74,7 +74,7 @@ app.conf.update(
             "task": "apps.cars.tasks.cleanup_old_cars",
             "schedule": 86400.0,  # daily
             "options": {"queue": "maintenance", "priority": 3},
-            "kwargs": {"days_old": 30},
+            "kwargs": {"hours_old": 720},
         },
         "generate-data-quality-report": {
             "task": "apps.cars.tasks.generate_data_quality_report",
