@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ChatService } from '../../services/chat.service';
+import { ConversationService } from '../../services/conversation.service';
 import { CarService } from '../../services/car.service';
 import { Bubble } from '../../models/types';
 import { AnalysisResponse } from '../../models/car-response-model';
@@ -24,6 +25,7 @@ import { AutoCheckDialogComponent } from '../analysis/auto-check-dialog/auto-che
 })
 export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   private readonly _chatService = inject(ChatService);
+  private readonly _conversationService = inject(ConversationService);
   private readonly _carService = inject(CarService);
   private readonly _router = inject(Router);
   private readonly _platformId = inject(PLATFORM_ID);
@@ -60,6 +62,9 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    // Reset conversation on page load for fresh chat session
+    this._conversationService.reset();
+    
     this.safeUpdateIsMobile();
     this.setTypeTextForViewport();
     if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
