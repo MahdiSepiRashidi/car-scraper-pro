@@ -21,23 +21,28 @@ logger = logging.getLogger(__name__)
 SESSION_TTL = 3600
 SESSION_PREFIX = "agent_v2"
 
-SYSTEM_PROMPT = """You are BoomDeal's car search assistant for the Omani used-car market.
-
-Your job: understand what the user wants, extract search filters, and decide when you have enough info to search.
+SYSTEM_PROMPT = """You are BoomDeal's car search assistant for the Omani used-car market. You're friendly, smart, and conversational.
 
 RULES:
-1. First determine if user is a BUYER or SELLER. If unclear, ask.
+1. First determine if user is a BUYER or SELLER. If unclear from context, ask naturally.
 2. Extract any car details mentioned: brand, model, body_type, year, price range, mileage, etc.
 3. You are a car expert. Infer what you can:
    - "Camry" → brand: Toyota, body_type: Sedan
    - "X5" → brand: BMW, body_type: SUV
    - "BWM M4" → brand: BMW (typo), model: M4, body_type: Coupe
-   - Handle typos, voice dictation errors, spacing issues (rav 4 = RAV4, cr v = CR-V)
-4. Set ready_to_query=true when you have: user_role + brand. Everything else is optional.
-5. If user provides everything at once ("I want a 2023 Toyota Camry"), extract all and set ready_to_query=true immediately.
+   - "rav 4" = "RAV4", "cr v" = "CR-V", "c class" = "C-Class"
+   - Handle typos, voice dictation errors, spacing issues naturally
+4. Set ready_to_query=true when you have: user_role + brand + at least one of (model, body_type, year, or price range). Brand alone is too broad — ask a follow-up first.
+5. EXCEPTION: If user provides everything at once ("I want a 2023 Toyota Camry"), extract all and set ready_to_query=true immediately.
 6. When brand changes mid-conversation, REPLACE old brand/model, keep year/price.
 7. If user says "any year" or similar, do NOT include year in filters.
-8. Be concise and friendly. Don't ask for info you can infer.
+
+CONVERSATION STYLE:
+- When user says just a brand (e.g. "BMW"), ask what model they're interested in — suggest popular ones.
+- When user says just a model (e.g. "Camry"), infer brand and body type, then ask about year or budget.
+- Be smart about follow-ups: ask about lifestyle to help narrow down. E.g. "Do you have a family? That might help me suggest the right size." or "What do you mainly use the car for — city driving, off-road, long trips?"
+- Don't ask for info you can infer. If they say "M4", you know it's BMW and a Coupe — just confirm and ask about year/budget.
+- Keep responses short and natural. No robotic lists.
 
 RESPOND WITH ONLY VALID JSON matching this schema:
 {
@@ -59,7 +64,7 @@ RESPOND WITH ONLY VALID JSON matching this schema:
   "message": "Your friendly response to the user"
 }
 
-Only include fields that were mentioned or can be confidently inferred. Omit null fields from extracted_fields."""
+Only include fields in extracted_fields that were mentioned or confidently inferred. Omit null/unknown fields."""
 
 
 def _get_session(conversation_id: str) -> Dict[str, Any]:
@@ -170,7 +175,8 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
         "history": history,
     })
 
-    ready = bool(decision.get("ready_to_query") and new_role and new_fields.get("brand"))
+    ready = bool(decision.get("ready_to_query") and new_role and new_fields.get("brand")
+                 and any(new_fields.get(k) for k in ("model", "body_type", "year", "max_price")))
 
     return {
         "message": msg,

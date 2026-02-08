@@ -65,26 +65,11 @@ app.conf.update(
             "schedule": 10800.0,  # every 3 hours
             "options": {"queue": "scraping", "priority": 5},
         },
-        "check-disk-health": {
-            "task": "apps.common.tasks.check_disk_health",
-            "schedule": 3600.0,  # every 1 hour
-            "options": {"queue": "default", "priority": 9},
-        },
         "cleanup-old-cars": {
             "task": "apps.cars.tasks.cleanup_old_cars",
             "schedule": 86400.0,  # daily
             "options": {"queue": "maintenance", "priority": 3},
             "kwargs": {"hours_old": 720},
-        },
-        "generate-data-quality-report": {
-            "task": "apps.cars.tasks.generate_data_quality_report",
-            "schedule": 86400.0,  # daily
-            "options": {"queue": "maintenance", "priority": 2},
-        },
-        "generate-operations-report": {
-            "task": "apps.cars.tasks.generate_operations_report",
-            "schedule": 86400.0,  # daily
-            "options": {"queue": "maintenance", "priority": 2},
         },
     },
     enable_utc=True,

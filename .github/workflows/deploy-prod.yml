@@ -13,6 +13,20 @@ jobs:
     timeout-minutes: 30
     
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Copy updated source to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: 79.133.51.185
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: "apps/,carscraperpro/,scripts/,landing/,nginx/,manage.py,requirements.txt,start.sh,wait-for-postgres.sh,Dockerfile,docker-compose.yaml"
+          target: "/root/boomdeal-prod/"
+          overwrite: true
+
       - name: Deploy to production server
         uses: appleboy/ssh-action@v1.0.0
         with:
@@ -25,34 +39,23 @@ jobs:
           script: |
             set -e
             
-            echo "=== Deploying to production server ==="
+            echo "=== Deploying to production ==="
             cd /root/boomdeal-prod
-            
-            echo "=== Updating .env configuration ==="
-            echo "${{ secrets.ENV_FILE_PROD }}" > .env
 
             echo "=== Logging into Registry ==="
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-            echo "=== Pulling latest code ==="
-            git fetch origin
-            git checkout master
-            git pull origin master
-            
-            echo "=== Stopping containers ==="
-            docker-compose -f docker-compose.yaml down || true
-            
             echo "=== Pulling latest image ==="
             docker-compose -f docker-compose.yaml pull
-
-            echo "=== Starting containers ==="
+            
+            echo "=== Restarting containers ==="
             docker-compose -f docker-compose.yaml up -d
             
             echo "=== Waiting for services ==="
             sleep 15
             
-            echo "=== Checking health ==="
-            curl -f -k https://boomdeal.net/api/v1/landing/wizard/makes?city=Muscat || echo "Warning: Health check failed"
+            echo "=== Health check ==="
+            curl -sf -k https://boomdeal.net/health/ || curl -sf http://localhost/health/ || echo "Warning: Health check failed"
             
-            echo "=== Deployment complete ==="
+            echo "=== Container status ==="
             docker ps --filter "name=boomdeal"

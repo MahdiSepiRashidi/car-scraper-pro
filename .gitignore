@@ -31,5 +31,11 @@ npm-debug.log
 yarn-error.log
 package-lock.json
 
+# --- Backups / Dumps ---
+backups/
+*.sql
+*.sql.gz
+scripts/data_dumps/
+
 # --- Environment ---
 .env

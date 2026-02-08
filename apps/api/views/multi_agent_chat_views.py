@@ -8,6 +8,7 @@ import uuid
 from datetime import timedelta
 from statistics import mean
 
+from django.db import models
 from django.db.models import Avg, Case, Q, Value, When
 from django.utils.decorators import method_decorator
 from django.utils.timezone import now
@@ -71,6 +72,7 @@ def _run_search(fields: dict, role: str) -> dict:
 
     qs = qs.select_related("brand", "model", "platform", "body_type").order_by("price")
     total = qs.count()
+    qs = qs.annotate(is_best_deal=Value(False, output_field=models.BooleanField()))
     cars_limited = list(qs[:20])
 
     # 3-month stats
