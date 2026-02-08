@@ -65,6 +65,12 @@ app.conf.update(
             "schedule": 10800.0,  # every 3 hours
             "options": {"queue": "scraping", "priority": 5},
         },
+        "validate-car-urls": {
+            "task": "apps.cars.tasks.validate_car_urls_task",
+            "schedule": 21600.0,  # every 6 hours
+            "options": {"queue": "maintenance", "priority": 3},
+            "kwargs": {"limit": 500, "workers": 5, "timeout": 15},
+        },
         "cleanup-old-cars": {
             "task": "apps.cars.tasks.cleanup_old_cars",
             "schedule": 86400.0,  # daily
