@@ -156,12 +156,8 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         response_data["has_results"] = True
                         response_data["analysis_data"] = analysis
                         response_data["total_count"] = analysis["total_active_ads"]
-                        response_data["message"] = (
-                            f"Found {analysis['total_active_ads']} cars matching your criteria. "
-                            f"Here are the top {analysis['returned_count']} results."
-                        )
                     elif analysis:
-                        response_data["message"] = (
+                        response_data["message"] = result["message"] or (
                             "No cars found matching those filters. Try adjusting your criteria."
                         )
                 except Exception as e:
