@@ -19,7 +19,7 @@ AI-powered used car aggregator for Oman. Scrapes listings from Dubizzle, OpenSoo
 - **Backend:** Django 4.2, Django REST Framework
 - **Database:** PostgreSQL 15
 - **Task Queue:** Celery + Redis
-- **AI:** Google Gemini 3 Flash (via OpenRouter)
+- **AI:** OpenAI GPT-5.2 (via OpenRouter)
 - **Infrastructure:** Docker, Nginx, GitHub Actions
 
 ## Features

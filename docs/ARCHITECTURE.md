@@ -14,7 +14,7 @@ Two user flows:
 | Backend | Django 4.2+, DRF |
 | Database | PostgreSQL 15 |
 | Task Queue | Celery + Redis |
-| AI Agent | Google Gemini 3 Flash (via OpenRouter) |
+| AI Agent | OpenAI GPT-5.2 (via OpenRouter) |
 | Infra | Docker, Nginx, GitHub Actions |
 
 ## Server
@@ -115,4 +115,4 @@ Cars are NEVER deleted. `is_available=False` hides them from users.
 | `REDIS_URL` | Redis connection |
 | `ALLOWED_HOSTS` | Django allowed hosts |
 | `OPENROUTER_API_KEY` | OpenRouter API key |
-| `OPENROUTER_MODEL` | LLM model (currently `google/gemini-3-flash`) |
+| `OPENROUTER_MODEL` | LLM model (currently `openai/gpt-5.2`) |

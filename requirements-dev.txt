@@ -1,0 +1,16 @@
+-r requirements.txt
+
+# Development and debugging tools
+django-debug-toolbar==4.4.6
+django-extensions==3.2.3
+
+# Testing
+pytest==8.3.3
+pytest-django==4.9.0
+pytest-cov==5.0.0
+factory-boy==3.3.1
+
+# Code formatting and linting
+black==24.8.0
+isort==5.13.2
+flake8==7.1.1
