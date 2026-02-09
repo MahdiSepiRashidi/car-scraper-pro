@@ -41,6 +41,7 @@ COPY . .
 RUN chmod +x start.sh wait-for-postgres.sh
 
 # Collect Django static files
+ENV DJANGO_SETTINGS_MODULE=carscraperpro.settings.production
 RUN python manage.py collectstatic --noinput
 
 RUN mkdir -p /etc/ssl/boomdeal/
