@@ -43,8 +43,6 @@ RUN chmod +x start.sh wait-for-postgres.sh
 # Collect Django static files
 RUN python manage.py collectstatic --noinput
 
-RUN mkdir -p /etc/ssl/boomdeal/
-COPY ./certs/* /etc/ssl/boomdeal/ 
 ARG NGINX
 COPY ./nginx/${NGINX} /etc/nginx/sites-available/default
 
