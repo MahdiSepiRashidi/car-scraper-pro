@@ -128,6 +128,16 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=["post"], url_path="message", permission_classes=[AllowAny])
     def send_message(self, request):
+        # Handle empty/whitespace input gracefully
+        raw_msg = (request.data.get("message") or "").strip()
+        if not raw_msg:
+            return Response({
+                "message": "I didn't catch that — could you tell me what car you're looking for?",
+                "conversation_id": str(request.data.get("conversation_id") or uuid.uuid4()),
+                "has_results": False, "cars": None, "total_count": 0,
+                "ready_to_query": False, "user_role": None, "analysis_data": None,
+            }, status=status.HTTP_200_OK)
+
         serializer = ChatMessageRequestSerializer(data=request.data)
         if not serializer.is_valid():
             return Response({"error": "Invalid request", "details": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
@@ -146,7 +156,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 "total_count": 0,
                 "ready_to_query": result["ready_to_query"],
                 "user_role": result.get("user_role"),
-                "analysis_data": None,
+                "analysis_data": {"extracted_fields": result.get("fields")} if result.get("fields") else None,
             }
 
             if result["ready_to_query"]:
