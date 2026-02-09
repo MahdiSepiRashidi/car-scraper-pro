@@ -81,15 +81,15 @@ ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && git fetch origin && git che
 
 # Step 3: Stop containers
 echo -e "\n${YELLOW}[3/7] Stopping containers...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE down"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE down"
 
 # Step 4: Pull the latest images
 echo -e "\n${YELLOW}[4/7] Pulling latest images...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE pull"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE pull"
 
 # Step 5: Start services
 echo -e "\n${YELLOW}[5/7] Starting services...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker-compose -f $COMPOSE_FILE up -d"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE up -d"
 
 # Step 6: Setup Auto-Cleanup Cron Job
 echo -e "\n${YELLOW}[6/7] Setting up daily Docker cleanup...${NC}"
