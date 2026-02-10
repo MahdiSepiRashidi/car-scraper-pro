@@ -9,7 +9,7 @@ def enable_sooqcars_periodic_task(apps, schema_editor):
 
     interval, _ = IntervalSchedule.objects.get_or_create(
         every=3,
-        period=IntervalSchedule.HOURS,
+        period="hours",
     )
 
     PeriodicTask.objects.update_or_create(
