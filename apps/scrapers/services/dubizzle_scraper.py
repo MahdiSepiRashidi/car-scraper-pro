@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 from bs4 import BeautifulSoup
+from urllib.parse import urljoin
 from django.conf import settings
 from django.utils import timezone
 
@@ -32,7 +33,7 @@ class DubizzleScraper(BaseScraper):
         if config is None:
             config = ScrapingConfig(
                 platform_name='Dubizzle',
-                base_url='https://www.dubizzle.com.om/en/vehicles/cars-for-sale/',
+                base_url='https://dubizzle.oman.com/en/motors/cars-for-sale/',
                 max_pages=600,
                 max_cars_per_page=20,
                 delay_between_requests=2.0,
@@ -99,19 +100,29 @@ class DubizzleScraper(BaseScraper):
 
             # Use requests instead of Selenium
             response = self.session.get(page_url, timeout=self.config.request_timeout)
+            if response.status_code in (403, 429):
+                self.logger.error(
+                    f"Blocked by Dubizzle (HTTP {response.status_code}) while loading {page_url}. "
+                    "Likely needs JS/cookies or anti-bot mitigation."
+                )
+                return []
             response.raise_for_status()
 
             # Parse page with BeautifulSoup
             soup = BeautifulSoup(response.text, 'html.parser')
 
             # Extract listing URLs
-            listing_urls = self._extract_listings_from_soup(soup)
+            listing_urls = self._extract_listings_from_soup(soup, base_url=response.url)
 
             self.logger.info(f"Found {len(listing_urls)} listings on page {page_num}")
             return listing_urls
 
         except requests.exceptions.Timeout:
             self.logger.error(f"Timeout loading page {page_num}")
+            return []
+        except requests.exceptions.HTTPError as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            self.logger.error(f"HTTP error loading page {page_num} (status={status}): {e}")
             return []
         except Exception as e:
             self.logger.error(f"Error extracting listings from page {page_num}: {e}")
@@ -237,9 +248,11 @@ class DubizzleScraper(BaseScraper):
             self.logger.error(traceback.format_exc())
             return None
 
-    def _extract_listings_from_soup(self, soup: BeautifulSoup) -> List[str]:
+    def _extract_listings_from_soup(self, soup: BeautifulSoup, base_url: str) -> List[str]:
         """Extract listing URLs from soup object."""
-        listing_urls = []
+        import re
+
+        listing_urls: List[str] = []
 
         try:
             # Find listing blocks using aria-label
@@ -255,10 +268,7 @@ class DubizzleScraper(BaseScraper):
                     relative_url = link["href"]
 
                     # Convert to absolute URL
-                    if relative_url.startswith('/'):
-                        full_url = f"https://www.dubizzle.com.om{relative_url}"
-                    else:
-                        full_url = relative_url
+                    full_url = urljoin(base_url, relative_url)
 
                     # Check if we've seen this URL before
                     if full_url in self.seen_urls:
@@ -270,6 +280,28 @@ class DubizzleScraper(BaseScraper):
                 except Exception as e:
                     self.logger.warning(f"Error extracting listing URL: {e}")
                     continue
+
+            # Fallback: if Dubizzle changed markup, scan anchors for listing-like URLs.
+            if not listing_urls:
+                hrefs = []
+                for a in soup.find_all("a"):
+                    href = a.get("href")
+                    if not href:
+                        continue
+                    hrefs.append(href)
+
+                # Most stable heuristic: listing pages tend to include an ID number.
+                id_re = re.compile(r"(?:^|/|-)ID\\d+", re.IGNORECASE)
+                for href in hrefs:
+                    if not id_re.search(href):
+                        continue
+                    full_url = urljoin(base_url, href)
+
+                    if full_url in self.seen_urls:
+                        continue
+
+                    listing_urls.append(full_url)
+                    self.seen_urls.add(full_url)
 
         except Exception as e:
             self.logger.error(f"Error parsing listing blocks: {e}")

@@ -45,3 +45,15 @@ jobs:
             
             echo "=== Container status ==="
             docker ps -a
+
+            echo "=== Daily agent smoke test (non-blocking) ==="
+            # This is intentionally non-fatal: it helps detect OpenRouter/model/billing issues
+            # without breaking the cleanup job.
+            AGENT_HTTP_CODE=$(curl -sS -o /tmp/agent_smoke.json -w "%{http_code}" \
+              -H "Content-Type: application/json" \
+              -d '{"message":"healthcheck"}' \
+              https://boomdeal.net/api/v1/agent-chat/message/ || true)
+            echo "Agent HTTP status: ${AGENT_HTTP_CODE}"
+            echo "Agent response (first 300 chars):"
+            head -c 300 /tmp/agent_smoke.json 2>/dev/null || true
+            echo

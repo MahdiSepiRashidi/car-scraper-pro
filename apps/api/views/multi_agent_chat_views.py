@@ -8,6 +8,8 @@ import uuid
 from datetime import timedelta
 from statistics import mean
 
+import requests
+from django.core.cache import cache
 from django.db import models
 from django.db.models import Avg, Case, Q, Value, When
 from django.utils.decorators import method_decorator
@@ -24,6 +26,58 @@ from apps.cars.models import Brand, Car
 from apps.wizard.search_serlizers import CarLandingResponseSerializer
 
 logger = logging.getLogger(__name__)
+
+_AGENT_HEALTH_CACHE_KEY = "agent_v2:health:llm_smoke_test"
+
+
+def _openrouter_smoke_test(timeout_s: int = 8) -> tuple[bool, str | None]:
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    model = os.getenv("OPENROUTER_MODEL", "openai/gpt-5.2")
+
+    if not api_key:
+        return False, "OPENROUTER_API_KEY missing"
+
+    try:
+        resp = requests.post(
+            url="https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://boomdeal.net",
+                "X-Title": "BoomDeal",
+            },
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": "Return JSON only: {\"ok\": true}"},
+                    {"role": "user", "content": "ping"},
+                ],
+                "temperature": 0,
+                "max_tokens": 20,
+                "response_format": {"type": "json_object"},
+            },
+            timeout=timeout_s,
+        )
+
+        if resp.status_code != 200:
+            try:
+                data = resp.json()
+                msg = (
+                    (data.get("error") or {}).get("message")
+                    or (data.get("message") if isinstance(data, dict) else None)
+                    or resp.text[:200]
+                )
+            except Exception:
+                msg = resp.text[:200]
+            return False, f"OpenRouter HTTP {resp.status_code}: {msg}"
+
+        data = resp.json()
+        content = data["choices"][0]["message"]["content"]
+        return bool(content), None
+
+    except Exception as e:
+        return False, str(e)[:200]
+
 
 
 def _find_brand_ids(makes: list) -> list:
@@ -182,11 +236,30 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=["get"], url_path="health", permission_classes=[AllowAny])
     def health(self, request):
-        return Response({
+        deep = str(request.query_params.get("deep", "")).lower() in {"1", "true", "yes"}
+
+        response = {
             "status": "healthy",
             "agent": "single-agent-v2",
             "model": os.getenv("OPENROUTER_MODEL", "google/gemini-3-flash"),
-        })
+        }
+
+        if not deep:
+            return Response(response)
+
+        cached = cache.get(_AGENT_HEALTH_CACHE_KEY)
+        if isinstance(cached, dict) and "llm_ok" in cached:
+            response.update(cached)
+            response["llm_cached"] = True
+            return Response(response)
+
+        llm_ok, llm_error = _openrouter_smoke_test()
+        deep_result = {"llm_ok": llm_ok, "llm_error": llm_error}
+        cache.set(_AGENT_HEALTH_CACHE_KEY, deep_result, timeout=60)
+
+        response.update(deep_result)
+        response["llm_cached"] = False
+        return Response(response)
 
     @action(detail=False, methods=["delete"], url_path="conversation/(?P<conversation_id>[^/.]+)", permission_classes=[AllowAny])
     def delete_conversation(self, request, conversation_id=None):

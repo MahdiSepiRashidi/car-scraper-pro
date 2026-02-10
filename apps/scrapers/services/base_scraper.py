@@ -610,7 +610,10 @@ class BaseScraper(ABC):
         """
         Save raw car data to database   
         """
-        car_data["brand"] = car_data["brand"].lower().replace(" ", "-")
+        brand = car_data.get("brand")
+        if isinstance(brand, str) and brand:
+            car_data = car_data.copy()
+            car_data["brand"] = brand.lower().replace(" ", "-")
         self.logger.info("=" * 80)
         self.logger.info(" START: _save_raw_car_data")
         self.logger.info("=" * 80)

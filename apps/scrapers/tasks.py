@@ -24,7 +24,8 @@ def run_dubizzle_scraper():
     """Run Dubizzle scraper"""
     config = ScrapingConfig(
         platform_name="dubizzle",
-        base_url="https://www.dubizzle.com.om/en/vehicles/cars-for-sale/",
+        # Dubizzle's Oman domain/paths have changed over time; this is the one used by our debug tooling.
+        base_url="https://dubizzle.oman.com/en/motors/cars-for-sale/",
         max_pages=200,
         delay_between_requests=1.0,
         max_retries=3,
@@ -89,4 +90,3 @@ def run_platform_scraper(platform_name: str):
         logger.error(f"Platform {platform_name} not found")
     except Exception as e:
         logger.error(f"Error running scraper for {platform_name}: {e}")
-
