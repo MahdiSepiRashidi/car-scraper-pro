@@ -1,3 +1,5 @@
+<!-- ── Landing state (no chat yet) ── -->
+@if (history().length === 0) {
 <section class="hero">
     <div class="hero-inner">
         <h1 class="hero-title">
@@ -8,11 +10,6 @@
         <form class="ai-search" role="search" (ngSubmit)="onSubmit()">
             <div class="bar" [class.loading]="loading()" [attr.aria-busy]="loading()" [class.listening]="isListening"
                 tabindex="0" (click)="focusSearch()" (keydown.enter)="focusSearch()" aria-label="Ask BoomDeal">
-                @if (history().length > 0) {
-                <button type="button" class="exit-chat-btn-input" (click)="exitChat(); $event.stopPropagation()" title="Exit to manual search" aria-label="Exit chat">
-                    <span>×</span>
-                </button>
-                }
 
                 <div class="left">
                     <img class="avatar" src="assets/images/icon-ai-hero-search.png" alt="AI Agent" />
@@ -40,132 +37,164 @@
                 </div>
                 }
             </div>
-
-            @if (history().length > 0) {
-            <div class="my-box">
-                <div class="scroll-box" #historyEl>
-                    @for (b of history(); track $index) {
-                    <div class="message" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
-                        <div class="message-content">
-                            @if (b.role === 'agent') {
-                            <div class="avatar-icon">
-                                <img src="assets/images/icon-ai-hero-search.png" alt="">
-                            </div>
-                            }
-
-                            <div class="message-bubble" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
-                                <p class="message-text">{{ b.text }}</p>
-
-                                <span class="message-time" [class.user]="b.role === 'user'"
-                                    [class.agent]="b.role === 'agent'">
-                                </span>
-                            </div>
-
-                            @if (b.role === 'user') {
-                            <div class="user-icon">
-                                <img src="assets/images/user-icon.png" alt="">
-                            </div>
-                            }
-                        </div>
-
-                        @if (b.role === 'agent' && b.meta?.analysis_data) {
-                        <div class="analysis-container">
-                            <div class="analysis-header">
-                                <h3>Analysis Results</h3>
-                                <p>Found {{ b.meta!.analysis_data!.total_active_ads }} cars in {{ b.meta!.analysis_data!.car_make?.join(', ') }}</p>
-                            </div>
-
-                            <div class="analysis-stats">
-                                <div class="stat-card">
-                                    <div class="stat-label">Average Price</div>
-                                    <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.average_price!.toLocaleString() }} OMR</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">Price Range</div>
-                                    <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.price_range!.min!.toLocaleString() }} - {{ b.meta!.analysis_data!.past_3_months_stats!.price_range!.max!.toLocaleString() }}</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">Total Listings (3mo)</div>
-                                    <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.total_listings }}</div>
-                                </div>
-                            </div>
-
-                            @if (b.meta!.analysis_data!.recommended_cars && b.meta!.analysis_data!.recommended_cars!.length > 0) {
-                            <div class="recommended-cars">
-                                <h4>Recommended Deals (Priced Below Average)</h4>
-                                <div class="car-cards">
-                                    @for (car of b.meta!.analysis_data!.recommended_cars; track car.id) {
-                                    <a [href]="car.url" target="_blank" class="car-card">
-                                        <div class="car-image">
-                                            @if (car.images && car.images.length > 0) {
-                                            <img [src]="car.images[0]" [alt]="car.title">
-                                            } @else {
-                                            <div class="placeholder-car">
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                                    <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
-                                                </svg>
-                                            </div>
-                                            }
-                                            <div class="discount-badge">{{ car.discount_percentage }}% off</div>
-                                        </div>
-                                        <div class="car-info">
-                                            <h5 class="car-title">{{ car.title }}</h5>
-                                            <div class="car-details">
-                                                <span class="detail-item">{{ car.year }}</span>
-                                                <span class="detail-separator">•</span>
-                                                <span class="detail-item">{{ car.kilometers.min.toLocaleString() }} km</span>
-                                                <span class="detail-separator">•</span>
-                                                <span class="detail-item">{{ car.body_type }}</span>
-                                            </div>
-                                            <div class="car-pricing">
-                                                <div class="current-price">{{ car.price.amount.toLocaleString() }} OMR</div>
-                                                <div class="avg-price">Avg: {{ car.average_price?.toLocaleString() }} OMR</div>
-                                            </div>
-                                            @if (car.location) {
-                                            <div class="car-location">{{ car.location }}</div>
-                                            }
-                                        </div>
-                                    </a>
-                                    }
-                                </div>
-                            </div>
-                            }
-
-                            <div class="action-buttons">
-                                <button class="action-btn verify-btn" (click)="openNegotiateDialog(b.meta!.analysis_data!)">
-                                    Please verify, negotiate, let me know!
-                                </button>
-                                <button class="action-btn listings-btn" (click)="navigateToFullListings(b.meta!.analysis_data!)">
-                                    I want to see the listings and pick myself
-                                </button>
-                            </div>
-                        </div>
-                        }
-                    </div>
-                    }
-
-                    @if (loading()) {
-                    <div class="message agent">
-                        <div class="avatar-wrapper">
-                            <div class="avatar-icon">
-                                <img src="assets/images/icon-ai-hero-search.png" alt="">
-                            </div>
-                        </div>
-                        <div class="message-bubble agent">
-                            <p class="message-text">Thinking...</p>
-                        </div>
-                    </div>
-                    }
-                </div>
-
-                <div class="old-school-link">
-                    <a href="javascript:void(0)" (click)="goToOldSchool()">
-                        <img src="assets/images/icon-old-school.png" alt="Old-school icon" />
-                        <span>Prefer the old-school way? Click here</span>
-                    </a>
-                </div>
-            </div>
-            }
         </form>
     </div>
 </section>
+}
+
+<!-- ── Chat state (full-page ChatGPT-style) ── -->
+@if (history().length > 0) {
+<section class="chat-fullpage">
+    <div class="chat-container">
+
+        <!-- messages -->
+        <div class="chat-messages" #historyEl>
+            <div class="chat-messages-inner">
+                @for (b of history(); track $index) {
+                <div class="message" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
+                    <div class="message-content">
+                        @if (b.role === 'agent') {
+                        <div class="avatar-icon">
+                            <img src="assets/images/icon-ai-hero-search.png" alt="">
+                        </div>
+                        }
+
+                        <div class="message-bubble" [class.user]="b.role === 'user'" [class.agent]="b.role === 'agent'">
+                            <p class="message-text">{{ b.text }}</p>
+                        </div>
+
+                        @if (b.role === 'user') {
+                        <div class="user-icon">
+                            <img src="assets/images/user-icon.png" alt="">
+                        </div>
+                        }
+                    </div>
+
+                    @if (b.role === 'agent' && b.meta?.analysis_data) {
+                    <div class="analysis-container">
+                        <div class="analysis-header">
+                            <h3>Analysis Results</h3>
+                            <p>Found {{ b.meta!.analysis_data!.total_active_ads }} cars in {{ b.meta!.analysis_data!.car_make?.join(', ') }}</p>
+                        </div>
+
+                        <div class="analysis-stats">
+                            <div class="stat-card">
+                                <div class="stat-label">Average Price</div>
+                                <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.average_price!.toLocaleString() }} OMR</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Price Range</div>
+                                <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.price_range!.min!.toLocaleString() }} - {{ b.meta!.analysis_data!.past_3_months_stats!.price_range!.max!.toLocaleString() }}</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Total Listings (3mo)</div>
+                                <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.total_listings }}</div>
+                            </div>
+                        </div>
+
+                        @if (b.meta!.analysis_data!.recommended_cars && b.meta!.analysis_data!.recommended_cars!.length > 0) {
+                        <div class="recommended-cars">
+                            <h4>Recommended Deals (Priced Below Average)</h4>
+                            <div class="car-cards">
+                                @for (car of b.meta!.analysis_data!.recommended_cars; track car.id) {
+                                <a [href]="car.url" target="_blank" class="car-card">
+                                    <div class="car-image">
+                                        @if (car.images && car.images.length > 0) {
+                                        <img [src]="car.images[0]" [alt]="car.title">
+                                        } @else {
+                                        <div class="placeholder-car">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
+                                            </svg>
+                                        </div>
+                                        }
+                                        <div class="discount-badge">{{ car.discount_percentage }}% off</div>
+                                    </div>
+                                    <div class="car-info">
+                                        <h5 class="car-title">{{ car.title }}</h5>
+                                        <div class="car-details">
+                                            <span class="detail-item">{{ car.year }}</span>
+                                            <span class="detail-separator">•</span>
+                                            <span class="detail-item">{{ car.kilometers.min.toLocaleString() }} km</span>
+                                            <span class="detail-separator">•</span>
+                                            <span class="detail-item">{{ car.body_type }}</span>
+                                        </div>
+                                        <div class="car-pricing">
+                                            <div class="current-price">{{ car.price.amount.toLocaleString() }} OMR</div>
+                                            <div class="avg-price">Avg: {{ car.average_price?.toLocaleString() }} OMR</div>
+                                        </div>
+                                        @if (car.location) {
+                                        <div class="car-location">{{ car.location }}</div>
+                                        }
+                                    </div>
+                                </a>
+                                }
+                            </div>
+                        </div>
+                        }
+
+                        <div class="action-buttons">
+                            <button class="action-btn verify-btn" (click)="openNegotiateDialog(b.meta!.analysis_data!)">
+                                Please verify, negotiate, let me know!
+                            </button>
+                            <button class="action-btn listings-btn" (click)="navigateToFullListings(b.meta!.analysis_data!)">
+                                I want to see the listings and pick myself
+                            </button>
+                        </div>
+                    </div>
+                    }
+                </div>
+                }
+
+                @if (loading()) {
+                <div class="message agent">
+                    <div class="message-content">
+                        <div class="avatar-icon">
+                            <img src="assets/images/icon-ai-hero-search.png" alt="">
+                        </div>
+                        <div class="message-bubble agent">
+                            <div class="typing-dots">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                }
+            </div>
+        </div>
+
+        <!-- bottom input bar -->
+        <div class="chat-input-area">
+            <form class="chat-input-form" role="search" (ngSubmit)="onSubmit()">
+                <button type="button" class="exit-chat-btn" (click)="exitChat()" title="New chat" aria-label="Exit chat">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+
+                <textarea #q [(ngModel)]="query" name="q" class="chat-textarea" rows="1" (keydown)="onKeyDown($event)"
+                    (focus)="onFocus()" (blur)="onBlur()" placeholder="Message BoomDeal…"
+                    aria-label="Message BoomDeal"></textarea>
+
+                <button type="submit" class="send-btn" aria-label="Send" [disabled]="loading() || !query.trim()">
+                    @if (!loading()) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                    </svg>
+                    } @else {
+                    <span class="spinner-mini" aria-hidden="true"></span>
+                    }
+                </button>
+            </form>
+            <div class="chat-footer-links">
+                <a href="javascript:void(0)" (click)="goToOldSchool()">
+                    <img src="assets/images/icon-old-school.png" alt="" />
+                    <span>Prefer the old-school way?</span>
+                </a>
+            </div>
+        </div>
+
+    </div>
+</section>
+}

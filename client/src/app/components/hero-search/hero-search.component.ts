@@ -140,7 +140,7 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   }
 
   private scrollToBottom(): void {
-    queueMicrotask(() => {
+    setTimeout(() => {
       const el = this.historyEl?.nativeElement;
       if (el) el.scrollTop = el.scrollHeight;
     });
