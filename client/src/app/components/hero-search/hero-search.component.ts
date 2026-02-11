@@ -8,10 +8,12 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { finalize, timeout } from 'rxjs';
 import { ChatService } from '../../services/chat.service';
 import { ConversationService } from '../../services/conversation.service';
 import { CarService } from '../../services/car.service';
 import { Bubble } from '../../models/types';
+import { ChatResponse } from '../../models/chat-model';
 import { AnalysisResponse } from '../../models/car-response-model';
 import { AutoCheckDialogComponent } from '../analysis/auto-check-dialog/auto-check-dialog.component';
 
@@ -154,22 +156,32 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
 
   private callApi(text: string) {
     this._chatService.sendMessage(text)
-      .pipe(takeUntilDestroyed(this._destroyRef))
+      .pipe(
+        timeout(25000),
+        takeUntilDestroyed(this._destroyRef),
+        finalize(() => this.loading.set(false))
+      )
       .subscribe({
         next: (res) => {
-          this.loading.set(false);
-          if (res) {
-            this.history.update(h => [...h, { role: 'agent', text: res.message, meta: res }]);
-          }
+          const agentText = res?.message?.trim() || "I couldn't process that. Please try again.";
+          this.history.update(h => [...h, { role: 'agent', text: agentText, meta: res ?? undefined }]);
           this.scrollToBottom();
         },
         error: (err) => {
-          this.loading.set(false);
-          const msg = err?.error?.message ?? err?.message ?? 'Unknown error';
+          const msg = err?.name === 'TimeoutError'
+            ? 'Request timed out. Please try again.'
+            : (err?.error?.message ?? err?.message ?? 'Unknown error');
           this.history.update(h => [...h, { role: 'agent', text: `error: ${msg}`, createdAt: new Date() }]);
           this.scrollToBottom();
         }
       });
+  }
+
+  hasRenderableAnalysis(meta?: Partial<ChatResponse>): boolean {
+    const analysis = meta?.analysis_data as Partial<AnalysisResponse> | null | undefined;
+    return !!analysis
+      && typeof analysis.total_active_ads === 'number'
+      && !!analysis.past_3_months_stats;
   }
 
   onKeyDown(e: KeyboardEvent): void {

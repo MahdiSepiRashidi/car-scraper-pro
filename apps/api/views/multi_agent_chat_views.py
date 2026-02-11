@@ -210,7 +210,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 "total_count": 0,
                 "ready_to_query": result["ready_to_query"],
                 "user_role": result.get("user_role"),
-                "analysis_data": {"extracted_fields": result.get("fields")} if result.get("fields") else None,
+                "analysis_data": None,
             }
 
             if result["ready_to_query"]:
