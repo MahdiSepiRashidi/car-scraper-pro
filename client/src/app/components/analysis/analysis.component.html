@@ -154,7 +154,7 @@
                     <h2 class="market">Market Analysis</h2>
                     <div class="deals-grid">
                         @for (d of pagedDeals; track $index) {
-                        <article class="deal-card">
+                        <article class="deal-card" (click)="onDealCardTap(d, $event)">
                             <div class="media" style="height: 200px;">
                                 @if (d.images && d.images.length > 0) {
                                 <img class="car-img" [src]="d.images[0]" [alt]="d.title" style="width: 100%; height: 100%; object-fit: cover;" />
@@ -186,14 +186,15 @@
                                     <div class="time">{{ d.posted_at | date }}</div>
                                 </div>
                                 <div class="deal-actions">
-                                    <a class="btn wa" href="javascript:void(0)">
+                                    <a class="btn wa" href="javascript:void(0)" (click)="$event.stopPropagation()">
                                         <img class="icon" src="assets/images/icon-whatsapp.png" alt="">
                                     </a>
-                                    <a class="btn call" href="javascript:void(0)">
+                                    <a class="btn call" href="javascript:void(0)" (click)="$event.stopPropagation()">
                                         <img class="icon" src="assets/images/icon-phone.png" alt="">
                                         Call
                                     </a>
-                                    <a class="btn details" [href]="d.url" rel="noopener noreferrer" target="_blank">
+                                    <a class="btn details" [href]="d.url" rel="noopener noreferrer" target="_blank"
+                                        (click)="$event.stopPropagation()">
                                         <img class="icon-details" src="assets/images/icon-details.png" alt="">
                                         More Details
                                     </a>

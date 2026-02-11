@@ -94,4 +94,13 @@ export class AnalysisComponent implements OnInit {
       panelClass: 'bd-dialog',
     });
   }
+
+  onDealCardTap(deal: CarResponse, event: Event): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('a,button')) return;
+    if (!window.matchMedia('(max-width: 768px)').matches) return;
+    if (!deal?.url) return;
+    window.open(deal.url, '_blank', 'noopener,noreferrer');
+  }
 }

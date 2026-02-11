@@ -426,6 +426,12 @@
   max-width: 100%;
 }
 
+@media (max-width: 768px) {
+  .deal-card {
+    cursor: pointer;
+  }
+}
+
 @media (min-width: 520px) {
   .deal-card {
     flex: 1 1 calc(50% - 6px);

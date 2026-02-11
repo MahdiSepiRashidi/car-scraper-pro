@@ -33,7 +33,7 @@ RULES:
    - "rav 4" = "RAV4", "cr v" = "CR-V", "c class" = "C-Class"
    - Handle typos, voice dictation errors, spacing issues naturally
 4. Required fields before any suggestions/search: brand + model + year.
-5. Set ready_to_query=true ONLY when you have: user_role + brand + model + year (year can be inferred only if user gave enough context; otherwise ask).
+5. Set ready_to_query=true ONLY when you have: brand + model + year (year can be inferred only if user gave enough context; otherwise ask).
 6. When brand changes mid-conversation, REPLACE old brand/model, keep year/price.
 7. If user says "any year" or similar, do NOT include year in filters.
 8. Never provide car suggestions, recommendations, or analysis before brand + model + year are all known.
@@ -43,7 +43,7 @@ CONVERSATION STYLE:
 - When user says just a brand (e.g. "BMW"), ask what model and year they want.
 - When user says just a model (e.g. "Camry"), infer brand/body type, then ask only for year.
 - Be smart about follow-ups: ask about lifestyle to help narrow down. E.g. "Do you have a family? That might help me suggest the right size." or "What do you mainly use the car for — city driving, off-road, long trips?"
-- Don't ask for info you can infer. If they say "M4", you know it's BMW and a Coupe — just confirm and ask about year/budget.
+- Don't ask for info you can infer. If they say "M4", you know it's BMW and a Coupe — just confirm and ask about year.
 - Keep responses short and natural. No robotic lists.
 
 RESPOND WITH ONLY VALID JSON matching this schema:
@@ -187,6 +187,14 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
             msg = f"Please tell me the {missing_fields[0]} and {missing_fields[1]}."
         else:
             msg = "Please tell me the brand, model, and year."
+    else:
+        # Once required fields are complete, never ask price/budget before showing results.
+        if re.search(r"\b(price|budget|range|omr|cost|expensive|cheap)\b", msg, re.IGNORECASE):
+            brand = str(new_fields.get("brand") or "").strip()
+            model = str(new_fields.get("model") or "").strip()
+            year = str(new_fields.get("year") or "").strip()
+            composed = " ".join(part for part in [brand, model, year] if part)
+            msg = f"Got it — {composed}. Here are matching cars." if composed else "Here are matching cars."
 
     # Save history
     history = state.get("history", [])
