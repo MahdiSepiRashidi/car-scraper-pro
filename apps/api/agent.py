@@ -32,14 +32,16 @@ RULES:
    - "BWM M4" → brand: BMW (typo), model: M4, body_type: Coupe
    - "rav 4" = "RAV4", "cr v" = "CR-V", "c class" = "C-Class"
    - Handle typos, voice dictation errors, spacing issues naturally
-4. Set ready_to_query=true when you have: user_role + brand + at least one of (model, body_type, year, or price range). Brand alone is too broad — ask a follow-up first.
-5. EXCEPTION: If user provides everything at once ("I want a 2023 Toyota Camry"), extract all and set ready_to_query=true immediately.
+4. Required fields before any suggestions/search: brand + model + year.
+5. Set ready_to_query=true ONLY when you have: user_role + brand + model + year (year can be inferred only if user gave enough context; otherwise ask).
 6. When brand changes mid-conversation, REPLACE old brand/model, keep year/price.
 7. If user says "any year" or similar, do NOT include year in filters.
+8. Never provide car suggestions, recommendations, or analysis before brand + model + year are all known.
 
 CONVERSATION STYLE:
-- When user says just a brand (e.g. "BMW"), ask what model they're interested in — suggest popular ones.
-- When user says just a model (e.g. "Camry"), infer brand and body type, then ask about year or budget.
+- Ask only for the missing required fields among brand, model, and year.
+- When user says just a brand (e.g. "BMW"), ask what model and year they want.
+- When user says just a model (e.g. "Camry"), infer brand/body type, then ask only for year.
 - Be smart about follow-ups: ask about lifestyle to help narrow down. E.g. "Do you have a family? That might help me suggest the right size." or "What do you mainly use the car for — city driving, off-road, long trips?"
 - Don't ask for info you can infer. If they say "M4", you know it's BMW and a Coupe — just confirm and ask about year/budget.
 - Keep responses short and natural. No robotic lists.
@@ -165,6 +167,27 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
 
     msg = decision.get("message", "Could you tell me more about what you're looking for?")
 
+    # Deterministic guard: before any suggestions/search, require brand + model + year.
+    has_brand = bool(new_fields.get("brand"))
+    has_model = bool(new_fields.get("model"))
+    has_year = new_fields.get("year") is not None
+
+    missing_fields = []
+    if not has_brand:
+        missing_fields.append("brand")
+    if not has_model:
+        missing_fields.append("model")
+    if not has_year:
+        missing_fields.append("year")
+
+    if missing_fields:
+        if len(missing_fields) == 1:
+            msg = f"Please tell me the {missing_fields[0]}."
+        elif len(missing_fields) == 2:
+            msg = f"Please tell me the {missing_fields[0]} and {missing_fields[1]}."
+        else:
+            msg = "Please tell me the brand, model, and year."
+
     # Save history
     history = state.get("history", [])
     history.append({"user": user_message, "assistant": msg})
@@ -175,8 +198,7 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
         "history": history,
     })
 
-    ready = bool(decision.get("ready_to_query") and new_role and new_fields.get("brand")
-                 and any(new_fields.get(k) for k in ("model", "body_type", "year", "max_price")))
+    ready = bool(has_brand and has_model and has_year)
 
     return {
         "message": msg,
