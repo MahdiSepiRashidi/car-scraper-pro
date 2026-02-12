@@ -72,6 +72,8 @@ car-scraper-pro/
 ├── deployment/           # Deployment scripts + docs
 ├── docs/                 # Architecture + security
 ├── carscraperpro/        # Django settings
+├── static/               # Brand logos (served by Nginx)
+├── test_agent.py         # 43 integration tests (live API)
 └── docker-compose.yaml   # Production compose
 ```
 
@@ -88,6 +90,21 @@ car-scraper-pro/
 - ✅ Fixed sooqcars 404 detection (content-based for Next.js SPA)
 - ✅ Fixed chatbot session persistence (resets on page load)
 - ✅ Consolidated documentation
+
+## Testing
+
+### Agent Integration Tests
+```bash
+# 43 end-to-end tests against the live API (typos, edge cases, multi-turn flows)
+python test_agent.py
+# Results saved to test_agent_results.json
+```
+
+### Unit Tests
+```bash
+# Django unit tests for agent chat flow (mocked, fast, CI-safe)
+python manage.py test apps.api.tests
+```
 
 ## License
 

@@ -46,3 +46,10 @@ certs/
 # --- Test artifacts ---
 test_agent.py
 test_agent_results.json
+
+# --- Debug / temp ---
+image.png
+image context/
+*.sql.gz
+.claude/
+.kiro/
