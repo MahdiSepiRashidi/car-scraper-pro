@@ -15,11 +15,11 @@ AI-powered used car aggregator for Oman. Scrapes listings from Dubizzle, OpenSoo
 
 ## Tech Stack
 
-- **Frontend:** Angular 17, TailwindCSS
+- **Frontend:** Angular 19, TailwindCSS
 - **Backend:** Django 4.2, Django REST Framework
 - **Database:** PostgreSQL 15
 - **Task Queue:** Celery + Redis
-- **AI:** OpenAI GPT-5.2 (via OpenRouter)
+- **AI:** OpenRouter (`OPENROUTER_MODEL`, default `openai/gpt-5.2`)
 - **Infrastructure:** Docker, Nginx, GitHub Actions
 
 ## Features

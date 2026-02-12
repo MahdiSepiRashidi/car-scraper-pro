@@ -76,9 +76,9 @@ DB_PASSWORD=5432
 DB_HOST=localhost
 DB_PORT=5432
 
-# Gemini AI Configuration
-GEMINI_API_KEY=your-gemini-api-key-here
-GEMINI_MODEL=gemma-3-27b-it
+# OpenRouter AI Configuration
+OPENROUTER_API_KEY=your-openrouter-api-key-here
+OPENROUTER_MODEL=openai/gpt-5.2
 ```
 
 ### 5. Run Database Migrations
@@ -118,7 +118,7 @@ curl http://localhost:8000/health/
 
 ### Chat Endpoint
 ```bash
-curl -X POST http://localhost:8000/api/chat/message/ \
+curl -X POST http://localhost:8000/api/v1/agent-chat/message/ \
   -H "Content-Type: application/json" \
   -d '{"message": "Show me Toyota cars"}'
 ```

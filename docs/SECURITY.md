@@ -22,7 +22,8 @@ The following environment variables contain sensitive data:
 | Variable | Purpose | Rotation Frequency |
 |----------|---------|-------------------|
 | `SECRET_KEY` | Django cryptographic signing | Annually or if compromised |
-| `GEMINI_API_KEY` | Google Gemini AI API | As needed |
+| `OPENROUTER_API_KEY` | OpenRouter AI API authentication | As needed |
+| `OPENROUTER_MODEL` | Model routing (e.g., `openai/gpt-5.2`) | As needed |
 | `GOOGLE_API_KEY` | Google services | As needed |
 | `DB_PASSWORD` | PostgreSQL authentication | Quarterly |
 

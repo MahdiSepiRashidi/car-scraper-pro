@@ -84,7 +84,7 @@ def _save_session(conversation_id: str, state: Dict[str, Any]):
 
 def _call_llm(messages: list, timeout: int = 15) -> Dict[str, Any]:
     api_key = os.getenv("OPENROUTER_API_KEY")
-    model = os.getenv("OPENROUTER_MODEL", "google/gemini-3-flash")
+    model = os.getenv("OPENROUTER_MODEL", "openai/gpt-5.2")
 
     resp = requests.post(
         url="https://openrouter.ai/api/v1/chat/completions",
@@ -181,12 +181,15 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
         missing_fields.append("year")
 
     if missing_fields:
-        if len(missing_fields) == 1:
-            msg = f"Please tell me the {missing_fields[0]}."
-        elif len(missing_fields) == 2:
-            msg = f"Please tell me the {missing_fields[0]} and {missing_fields[1]}."
-        else:
-            msg = "Please tell me the brand, model, and year."
+        # Only override if the LLM message doesn't already ask about the missing info
+        missing_mentioned = any(f in msg.lower() for f in missing_fields)
+        if not missing_mentioned:
+            if len(missing_fields) == 1:
+                msg = f"Please tell me the {missing_fields[0]}."
+            elif len(missing_fields) == 2:
+                msg = f"Please tell me the {missing_fields[0]} and {missing_fields[1]}."
+            else:
+                msg = "Please tell me the brand, model, and year."
     else:
         # Once required fields are complete, never ask price/budget before showing results.
         if re.search(r"\b(price|budget|range|omr|cost|expensive|cheap)\b", msg, re.IGNORECASE):

@@ -10,11 +10,11 @@ Two user flows:
 ## Tech Stack
 | Layer | Technology |
 |-------|------------|
-| Frontend | Angular 17, TailwindCSS |
+| Frontend | Angular 19, TailwindCSS |
 | Backend | Django 4.2+, DRF |
 | Database | PostgreSQL 15 |
 | Task Queue | Celery + Redis |
-| AI Agent | OpenAI GPT-5.2 (via OpenRouter) |
+| AI Agent | OpenRouter (`OPENROUTER_MODEL`, default `openai/gpt-5.2`) |
 | Infra | Docker, Nginx, GitHub Actions |
 
 ## Server

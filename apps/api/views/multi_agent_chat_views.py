@@ -5,6 +5,8 @@ import logging
 import os
 import re
 import uuid
+import json
+from difflib import SequenceMatcher
 from datetime import timedelta
 from statistics import mean
 
@@ -28,6 +30,9 @@ from apps.wizard.search_serlizers import CarLandingResponseSerializer
 logger = logging.getLogger(__name__)
 
 _AGENT_HEALTH_CACHE_KEY = "agent_v2:health:llm_smoke_test"
+_ALT_SUGGESTION_TTL = 600
+_OPTIONAL_FILTER_KEYS = ("body_type", "fuel_type", "transmission", "color", "min_mileage", "max_mileage")
+_AFFIRMATIVE_RE = re.compile(r"^\s*(yes|yep|yeah|yup|ok|okay|sure|please do|go ahead|show me)\s*[.!]?\s*$", re.IGNORECASE)
 
 
 def _openrouter_smoke_test(timeout_s: int = 8) -> tuple[bool, str | None]:
@@ -91,6 +96,99 @@ def _find_brand_ids(makes: list) -> list:
             if norm in bn or bn in norm or norm in bs or make.lower() in brand.name.lower():
                 ids.append(brand.id)
     return ids
+
+
+def _normalize_token(value: str) -> str:
+    return re.sub(r"[\s\-_]", "", (value or "").strip().lower())
+
+
+def _resolve_model_name_for_brand(brand_ids: list[int], model_hint: str, year: int | None = None) -> str:
+    """Map noisy model hints to real DB model names for a brand."""
+    model_hint = (model_hint or "").strip()
+    if not model_hint:
+        return model_hint
+
+    qs = Car.objects.filter(
+        is_available=True,
+        is_deleted=False,
+        brand_id__in=brand_ids,
+    )
+    if year:
+        qs = qs.filter(year=int(year))
+
+    model_names = list(
+        qs.exclude(model__name__isnull=True)
+        .exclude(model__name__exact="")
+        .values_list("model__name", flat=True)
+        .distinct()
+    )
+    if not model_names:
+        return model_hint
+
+    norm_to_name = {_normalize_token(name): name for name in model_names}
+    hint_norm = _normalize_token(model_hint)
+
+    if hint_norm in norm_to_name:
+        return norm_to_name[hint_norm]
+
+    candidates = [hint_norm]
+    if re.fullmatch(r"\d{1,3}", hint_norm):
+        candidates.extend([f"t{hint_norm[-1]}", f"x{hint_norm}"])
+        if hint_norm.startswith("1") and len(hint_norm) > 1:
+            candidates.append(f"t{hint_norm[1:]}")
+
+    for c in candidates:
+        if c in norm_to_name:
+            return norm_to_name[c]
+
+    scored = sorted(
+        (
+            (
+                SequenceMatcher(None, hint_norm, model_norm).ratio(),
+                model_name,
+            )
+            for model_norm, model_name in norm_to_name.items()
+        ),
+        key=lambda x: x[0],
+        reverse=True,
+    )
+    if scored and scored[0][0] >= 0.72:
+        return scored[0][1]
+
+    return model_hint
+
+
+def _normalize_fields_for_search(fields: dict) -> dict:
+    """Normalize extracted fields against inventory to reduce wrong matches."""
+    normalized = dict(fields or {})
+    brand = (normalized.get("brand") or "").strip()
+    model = (normalized.get("model") or "").strip()
+    year = normalized.get("year")
+
+    if not brand or not model:
+        return normalized
+
+    brand_ids = _find_brand_ids([brand])
+    if not brand_ids:
+        return normalized
+
+    resolved_model = _resolve_model_name_for_brand(brand_ids, model, year)
+    normalized["model"] = resolved_model
+
+    # Body type is frequently inferred; drop it when it conflicts with actual inventory.
+    body_type = (normalized.get("body_type") or "").strip()
+    if body_type:
+        has_matching_body_type = Car.objects.filter(
+            is_available=True,
+            is_deleted=False,
+            brand_id__in=brand_ids,
+            model__name__icontains=resolved_model,
+            body_type__name__icontains=body_type,
+        ).exists()
+        if not has_matching_body_type:
+            normalized.pop("body_type", None)
+
+    return normalized
 
 
 def _run_search(fields: dict, role: str) -> dict:
@@ -163,6 +261,11 @@ def _run_search(fields: dict, role: str) -> dict:
         "body_type": [fields["body_type"]] if fields.get("body_type") else None,
         "role": role,
         "city": "Muscat",
+        "platforms": list(
+            cars_limited and
+            {c.platform.name for c in cars_limited if hasattr(c, "platform") and c.platform}
+            or ["All"]
+        ),
         "past_3_months_stats": {
             "total_listings": recent.count(),
             "average_price": round(mean(prices), 2),
@@ -174,6 +277,104 @@ def _run_search(fields: dict, role: str) -> dict:
         "recommended_cars": recommended,
         "cars": [CarLandingResponseSerializer(c).data for c in cars_limited],
     }
+
+
+def _run_search_with_relaxation(fields: dict, role: str) -> tuple[dict | None, dict]:
+    """
+    Try strict search first, then relax optional inferred filters.
+    Returns (analysis, fields_used).
+    """
+    base = _normalize_fields_for_search(fields)
+    attempts = [base]
+
+    if base.get("body_type"):
+        body_relaxed = dict(base)
+        body_relaxed.pop("body_type", None)
+        attempts.append(body_relaxed)
+
+    broad = {k: v for k, v in base.items() if k not in _OPTIONAL_FILTER_KEYS}
+    attempts.append(broad)
+
+    seen = set()
+    unique_attempts = []
+    for attempt in attempts:
+        key = tuple(sorted(attempt.items()))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique_attempts.append(attempt)
+
+    for attempt in unique_attempts:
+        analysis = _run_search(attempt, role)
+        if analysis and analysis.get("total_active_ads", 0) > 0:
+            return analysis, attempt
+
+    return None, base
+
+
+def _alt_cache_key(conversation_id: str) -> str:
+    return f"agent_v2:alt_choice:{conversation_id}"
+
+
+def _set_pending_alternative(conversation_id: str, data: dict):
+    cache.set(_alt_cache_key(conversation_id), data, timeout=_ALT_SUGGESTION_TTL)
+
+
+def _get_pending_alternative(conversation_id: str) -> dict | None:
+    data = cache.get(_alt_cache_key(conversation_id))
+    return data if isinstance(data, dict) else None
+
+
+def _clear_pending_alternative(conversation_id: str):
+    cache.delete(_alt_cache_key(conversation_id))
+
+
+def _set_session_year(conversation_id: str, year: int):
+    """Persist accepted alternative year into agent session state."""
+    key = f"agent_v2:{conversation_id}"
+    raw_state = cache.get(key)
+    if not raw_state:
+        return
+    try:
+        state = json.loads(raw_state) if isinstance(raw_state, str) else raw_state
+        fields = dict(state.get("fields") or {})
+        fields["year"] = int(year)
+        state["fields"] = fields
+        cache.set(key, json.dumps(state), timeout=3600)
+    except Exception:
+        logger.warning("Failed to persist alternative year in session", exc_info=True)
+
+
+def _find_alternative_years(fields: dict) -> list[int]:
+    """Find available years for same brand+model when requested year has no matches."""
+    if not fields.get("brand") or not fields.get("model"):
+        return []
+
+    brand_ids = _find_brand_ids([fields["brand"]])
+    if not brand_ids:
+        return []
+
+    # Resolve model name against DB so we match the same name used in search
+    resolved_model = _resolve_model_name_for_brand(brand_ids, fields["model"])
+
+    years_qs = (
+        Car.objects.filter(
+            is_available=True,
+            is_deleted=False,
+            brand_id__in=brand_ids,
+            model__name__icontains=resolved_model,
+        )
+        .exclude(year__isnull=True)
+        .values_list("year", flat=True)
+        .distinct()
+        .order_by("year")
+    )
+    return [int(y) for y in years_qs]
+
+
+def _pick_best_alternative_year(requested_year: int, alt_years: list[int]) -> int:
+    """Pick closest available year; prefer newer year on ties."""
+    return min(alt_years, key=lambda y: (abs(y - requested_year), -y))
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -200,6 +401,49 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
         conversation_id = str(serializer.validated_data.get("conversation_id") or uuid.uuid4())
 
         try:
+            pending_alt = _get_pending_alternative(conversation_id)
+            if pending_alt and bool(_AFFIRMATIVE_RE.match(message)):
+                pending_fields = dict(pending_alt.get("fields") or {})
+                pending_role = str(pending_alt.get("role") or "buyer")
+                pending_requested_year = pending_alt.get("requested_year")
+                pending_alt_year = pending_alt.get("alt_year")
+
+                alt_analysis, _ = _run_search_with_relaxation(pending_fields, pending_role)
+                if alt_analysis and alt_analysis.get("total_active_ads", 0) > 0:
+                    if pending_alt_year:
+                        _set_session_year(conversation_id, int(pending_alt_year))
+                    _clear_pending_alternative(conversation_id)
+                    return Response({
+                        "message": (
+                            f"I couldn't find {pending_alt.get('brand')} {pending_alt.get('model')} "
+                            f"{pending_requested_year}. Showing {pending_alt.get('brand')} "
+                            f"{pending_alt.get('model')} {pending_alt_year} listings instead."
+                        ),
+                        "conversation_id": conversation_id,
+                        "has_results": True,
+                        "cars": None,
+                        "total_count": alt_analysis["total_active_ads"],
+                        "ready_to_query": True,
+                        "user_role": pending_role,
+                        "analysis_data": alt_analysis,
+                    }, status=status.HTTP_200_OK)
+
+                _clear_pending_alternative(conversation_id)
+                return Response({
+                    "message": "I still couldn't find listings for that alternative year. Please try another year.",
+                    "conversation_id": conversation_id,
+                    "has_results": False,
+                    "cars": None,
+                    "total_count": 0,
+                    "ready_to_query": True,
+                    "user_role": pending_role,
+                    "analysis_data": None,
+                }, status=status.HTTP_200_OK)
+
+            # User moved on; clear stale pending suggestion context.
+            if pending_alt and not bool(_AFFIRMATIVE_RE.match(message)):
+                _clear_pending_alternative(conversation_id)
+
             result = process_message(message, conversation_id)
 
             response_data = {
@@ -215,15 +459,47 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
 
             if result["ready_to_query"]:
                 try:
-                    analysis = _run_search(result["fields"], result.get("user_role", "buyer"))
+                    analysis, used_fields = _run_search_with_relaxation(result["fields"], result.get("user_role", "buyer"))
                     if analysis and analysis["total_active_ads"] > 0:
+                        _clear_pending_alternative(conversation_id)
                         response_data["has_results"] = True
                         response_data["analysis_data"] = analysis
                         response_data["total_count"] = analysis["total_active_ads"]
-                    elif analysis:
-                        response_data["message"] = result["message"] or (
-                            "No cars found matching those filters. Try adjusting your criteria."
-                        )
+                    else:
+                        brand = str(used_fields.get("brand") or "").strip()
+                        model = str(used_fields.get("model") or "").strip()
+                        year = used_fields.get("year")
+                        alt_years = _find_alternative_years(used_fields)
+
+                        if brand and model and year and alt_years:
+                            picked_year = _pick_best_alternative_year(int(year), alt_years)
+                            alt_fields = dict(used_fields)
+                            alt_fields["year"] = picked_year
+                            _set_pending_alternative(conversation_id, {
+                                "brand": brand,
+                                "model": model,
+                                "requested_year": int(year),
+                                "alt_year": int(picked_year),
+                                "fields": alt_fields,
+                                "role": result.get("user_role", "buyer"),
+                            })
+                            years_txt = ", ".join(str(y) for y in alt_years)
+                            response_data["message"] = (
+                                f"I couldn't find {brand} {model} {year}. "
+                                f"I do have listings for {years_txt}. Would you like to see those instead?"
+                            )
+                        elif brand and model and year:
+                            response_data["message"] = (
+                                f"I couldn't find any {brand} {model} {year} listings right now."
+                            )
+                        elif brand and model:
+                            response_data["message"] = (
+                                f"I couldn't find any {brand} {model} listings right now."
+                            )
+                        else:
+                            response_data["message"] = (
+                                "No cars found matching those filters. Try adjusting your criteria."
+                            )
                 except Exception as e:
                     logger.error(f"Search failed: {e}", exc_info=True)
                     response_data["message"] = "I had trouble searching. Could you try again?"
@@ -241,7 +517,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
         response = {
             "status": "healthy",
             "agent": "single-agent-v2",
-            "model": os.getenv("OPENROUTER_MODEL", "google/gemini-3-flash"),
+            "model": os.getenv("OPENROUTER_MODEL", "openai/gpt-5.2"),
         }
 
         if not deep:
