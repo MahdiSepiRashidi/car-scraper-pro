@@ -165,6 +165,16 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
         if v is not None:
             new_fields[k] = v
 
+    # Deterministic fallback: short numeric follow-up often means model family
+    # (e.g., after "Please tell me the model.", user sends "11" for Jetour T1-like phrasing).
+    raw_numeric_model = user_message.strip()
+    if (
+        not new_fields.get("model")
+        and new_fields.get("brand")
+        and re.fullmatch(r"\d{1,3}", raw_numeric_model)
+    ):
+        new_fields["model"] = raw_numeric_model
+
     msg = decision.get("message", "Could you tell me more about what you're looking for?")
 
     # Deterministic guard: before any suggestions/search, require brand + model + year.
