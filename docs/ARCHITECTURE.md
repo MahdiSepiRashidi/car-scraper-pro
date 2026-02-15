@@ -35,6 +35,11 @@ Two user flows:
 | `boomdeal-worker` | Celery worker (queues: default, scraping, data_processing, maintenance) |
 | `boomdeal-beat` | Celery beat (DatabaseScheduler) |
 
+## Networking (Production)
+
+- Publicly exposed: `web` on `80/443`.
+- Internal only: PostgreSQL and Redis (do not publish `5432`/`6379` to the internet).
+
 ## API Endpoints
 
 ### Agent Chat
@@ -98,6 +103,17 @@ Cars are NEVER deleted. `is_available=False` hides them from users.
 ```
 
 **NEVER use `docker-compose down -v`** — it deletes database volumes.
+
+### Post-Deploy Checks (Agent)
+
+Run after any deploy:
+
+```bash
+curl -fsS https://boomdeal.net/api/v1/agent-chat/health/
+curl -fsS -X POST https://boomdeal.net/api/v1/agent-chat/message/ \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Toyota Camry 2020"}' | head -c 300
+```
 
 ## CI/CD (GitHub Actions)
 | Workflow | Trigger | What it does |

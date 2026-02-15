@@ -21,6 +21,18 @@ The project uses Docker multi-stage builds:
 
 **CRITICAL**: Frontend is compiled at BUILD time. Changes require full rebuild, not just restart.
 
+## Post-Deploy Verification (Required)
+
+Always run these after deploy (from the server or a machine that can reach prod):
+
+```bash
+curl -fsS https://boomdeal.net/health/
+curl -fsS https://boomdeal.net/api/v1/agent-chat/health/
+curl -fsS -X POST https://boomdeal.net/api/v1/agent-chat/message/ \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Toyota Camry 2020"}' | head -c 300
+```
+
 ## Build Optimizations
 
 Build time reduced from 3.8 hours to ~10 minutes:
@@ -70,5 +82,7 @@ NGINX=default_test  # or default
 **Fix**: `docker system prune -af && apt-get clean`
 
 ### Port conflicts
-- Test: 8080 (web), 5433 (db), 6380 (redis)
-- Prod: 80/443 (web), 5432 (db), 6379 (redis)
+- Test: 8080 (web)
+- Prod: 80/443 (web)
+
+Postgres/Redis are internal-only services and should not be published publicly.

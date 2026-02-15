@@ -48,7 +48,7 @@ echo -e "${GREEN}Branch: $BRANCH${NC}"
 echo -e "${GREEN}========================================${NC}"
 
 # Step 1: Pre-flight Checks (Disk, RAM, CPU)
-echo -e "\n${YELLOW}[1/6] Running pre-flight checks...${NC}"
+echo -e "\n${YELLOW}[1/7] Running pre-flight checks...${NC}"
 
 # Check Disk Space
 ssh -p $REMOTE_PORT $REMOTE_HOST "df -h | grep -E '(Filesystem|/$)'"
@@ -79,24 +79,20 @@ echo -e "${GREEN}Current Load: $LOAD${NC}"
 echo -e "\n${YELLOW}[2/7] Pulling latest code from $BRANCH...${NC}"
 ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && git fetch origin && git checkout $BRANCH && git pull origin $BRANCH"
 
-# Step 3: Stop containers
-echo -e "\n${YELLOW}[3/7] Stopping containers...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE down"
-
-# Step 4: Pull the latest images
-echo -e "\n${YELLOW}[4/7] Pulling latest images...${NC}"
+# Step 3: Pull the latest images
+echo -e "\n${YELLOW}[3/7] Pulling latest images...${NC}"
 ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE pull"
 
-# Step 5: Start services
-echo -e "\n${YELLOW}[5/7] Starting services...${NC}"
-ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE up -d"
+# Step 4: Reconcile services (no full stop)
+echo -e "\n${YELLOW}[4/7] Starting/updating services...${NC}"
+ssh -p $REMOTE_PORT $REMOTE_HOST "cd $REMOTE_PATH && docker compose -f $COMPOSE_FILE up -d --remove-orphans"
 
-# Step 6: Setup Auto-Cleanup Cron Job
-echo -e "\n${YELLOW}[6/7] Setting up daily Docker cleanup...${NC}"
+# Step 5: Setup Auto-Cleanup Cron Job
+echo -e "\n${YELLOW}[5/7] Setting up daily Docker cleanup...${NC}"
 ssh -p $REMOTE_PORT $REMOTE_HOST "echo '0 4 * * * /usr/bin/docker system prune -af --filter \"until=24h\" > /dev/null 2>&1' > /etc/cron.d/docker-prune && chmod 0644 /etc/cron.d/docker-prune"
 
-# Step 7: Verify deployment
-echo -e "\n${YELLOW}[7/7] Verifying deployment...${NC}"
+# Step 6: Verify deployment
+echo -e "\n${YELLOW}[6/7] Verifying deployment...${NC}"
 sleep 10
 
 # Check if containers are running
@@ -111,6 +107,9 @@ if [ "$SERVER" == "test" ]; then
 else
     curl -f https://boomdeal.net/health/ || echo -e "${RED}Health check failed!${NC}"
 fi
+
+# Step 7: Recent logs
+echo -e "\n${YELLOW}[7/7] Recent logs...${NC}"
 
 echo -e "\n${GREEN}========================================${NC}"
 echo -e "${GREEN}Deployment to $SERVER complete!${NC}"

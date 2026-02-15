@@ -45,14 +45,40 @@ jobs:
             echo "=== Pulling latest image ==="
             docker compose -f docker-compose.yaml pull
             
-            echo "=== Restarting containers ==="
-            docker compose -f docker-compose.yaml up -d
+            echo "=== Updating containers ==="
+            docker compose -f docker-compose.yaml up -d --remove-orphans
+
+            # Ensure app containers pick up server-side .env (env_file is read at create-time).
+            docker compose -f docker-compose.yaml up -d --no-deps --force-recreate web celery_worker celery_beat
             
             echo "=== Waiting for services ==="
             sleep 15
             
             echo "=== Health check ==="
-            curl -sf -k https://boomdeal.net/health/ || curl -sf http://localhost/health/ || echo "Warning: Health check failed"
+            if curl -sf -k https://boomdeal.net/health/ >/dev/null; then
+              echo "Health OK (https://boomdeal.net/health/)"
+            elif curl -sf http://localhost/health/ >/dev/null; then
+              echo "Health OK (http://localhost/health/)"
+            else
+              echo "Health FAIL"
+              exit 1
+            fi
+
+            echo "=== Agent smoke test ==="
+            code="$(curl -sS -k -o /tmp/agent_smoke.json -w '%{http_code}' \
+              -X POST https://boomdeal.net/api/v1/agent-chat/message/ \
+              -H 'Content-Type: application/json' \
+              -d '{"message":"Toyota Camry 2020"}' || true)"
+            if [ "$code" = "200" ]; then
+              echo "Agent OK (200)"
+              head -c 300 /tmp/agent_smoke.json || true
+              echo ""
+            else
+              echo "Agent FAIL (HTTP $code)"
+              head -c 600 /tmp/agent_smoke.json || true
+              echo ""
+              exit 1
+            fi
             
             echo "=== Container status ==="
             docker ps --filter "name=boomdeal"

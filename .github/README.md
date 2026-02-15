@@ -19,11 +19,16 @@
 
 ## Setup Required
 
-Add SSH private key to GitHub repository secrets:
+Add required secrets to GitHub repository secrets:
 
 1. Go to repository Settings → Secrets and variables → Actions
-2. Add new secret: `SSH_PRIVATE_KEY`
-3. Paste the private key that can access root@54.38.212.94:2222
+2. Add/update:
+   - `SSH_PRIVATE_KEY` (SSH key for `root@79.133.51.185:22`)
+   - `ENV_FILE_TEST` (full test `.env` contents)
+
+Important:
+- Test deploy writes `.env` from `ENV_FILE_TEST` on every deploy.
+- Production deploy does not overwrite `/root/boomdeal-prod/.env` by default.
 
 ## How It Works
 
