@@ -4,7 +4,7 @@ Management command to validate car listing URLs and mark 404s as unavailable.
 import time
 import logging
 from django.core.management.base import BaseCommand
-from django.db.models import Q
+from django.core.cache import cache
 from apps.cars.models import Car
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -58,21 +58,47 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         # Build queryset
-        queryset = Car.objects.filter(is_available=True, is_deleted=False)
+        base_queryset = Car.objects.filter(
+            is_available=True,
+            is_deleted=False,
+        ).order_by('id')
 
         if options['platform']:
-            queryset = queryset.filter(platform__name__icontains=options['platform'])
+            base_queryset = base_queryset.filter(platform__name__icontains=options['platform'])
 
         if options['brand']:
-            queryset = queryset.filter(brand__name__icontains=options['brand'])
+            base_queryset = base_queryset.filter(brand__name__icontains=options['brand'])
 
         if options['model']:
-            queryset = queryset.filter(model__name__icontains=options['model'])
+            base_queryset = base_queryset.filter(model__name__icontains=options['model'])
 
-        if options['limit']:
-            queryset = queryset[:options['limit']]
+        total_available = base_queryset.count()
+        if total_available == 0:
+            self.stdout.write("No cars found for URL validation.")
+            return
 
-        total = queryset.count()
+        limit = options['limit'] or total_available
+        limit = min(limit, total_available)
+
+        offset_key = (
+            f"url_validation_offset:"
+            f"{options.get('platform') or 'all'}:"
+            f"{options.get('brand') or 'all'}:"
+            f"{options.get('model') or 'all'}"
+        )
+        offset = cache.get(offset_key, 0)
+        if offset >= total_available:
+            offset = 0
+
+        queryset = list(base_queryset[offset:offset + limit])
+        if len(queryset) < limit:
+            remaining = limit - len(queryset)
+            queryset.extend(list(base_queryset[:remaining]))
+
+        next_offset = (offset + len(queryset)) % total_available
+        cache.set(offset_key, next_offset, None)
+
+        total = len(queryset)
         self.stdout.write(f"Validating {total} car URLs...")
 
         # Validate URLs concurrently
@@ -121,9 +147,10 @@ class Command(BaseCommand):
         # Mark deprecated cars as unavailable
         if deprecated_cars:
             self.stdout.write(f"\nMarking {len(deprecated_cars)} cars as unavailable...")
-            for car in deprecated_cars:
-                car.is_available = False
-                car.save(update_fields=['is_available'])
+            deprecated_ids = [car.id for car in deprecated_cars]
+            Car.objects.filter(id__in=deprecated_ids).update(
+                is_available=False,
+            )
 
         # Print summary
         self.stdout.write(f"\n{'=' * 60}")
