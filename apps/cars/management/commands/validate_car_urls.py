@@ -3,6 +3,7 @@ Management command to validate car listing URLs and mark 404s as unavailable.
 """
 import time
 import logging
+from urllib.parse import urlparse
 from django.core.management.base import BaseCommand
 from django.core.cache import cache
 from apps.cars.models import Car
@@ -178,21 +179,44 @@ class Command(BaseCommand):
             headers = {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
             }
-            
-            # Sooqcars is a Next.js SPA - always returns 200, need content check
-            if 'sooqcars.com' in url:
+
+            # SooqCars is a Next.js SPA - dead listings often return 200 with generic page content.
+            if 'sooqcars.com' in url or 'sooq-cars.com' in url:
                 response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
-                if response.status_code == 200:
-                    content = response.text.lower()
-                    # Check for 404 indicators in page content
-                    if any(indicator in content for indicator in [
-                        'page not found', '404', 'not found', 
-                        'this listing has been removed', 'listing not available',
-                        'car not found', 'ad has expired', 'no longer available'
-                    ]):
+                if response.status_code != 200:
+                    return response.status_code
+
+                content = response.text.lower()
+                final_path = urlparse(response.url).path.lower() if response.url else ""
+
+                # If the request no longer resolves to a specific car path, treat as unavailable.
+                if '/ready/cars/' in url.lower() and '/ready/cars/' not in final_path:
+                    return 404
+
+                # Generic fallback content SooqCars returns for non-existing car pages.
+                fallback_indicators = [
+                    'find the perfect car at sooq cars',
+                    'this listing has been removed',
+                    'listing not available',
+                    'car not found',
+                    'ad has expired',
+                    'no longer available',
+                    'الصفحة غير موجودة',
+                    'السيارة غير موجودة',
+                    'السيارة غير متاحة',
+                    'تمت إزالة الإعلان',
+                ]
+
+                if '/ready/cars/' in url.lower():
+                    has_listing_h1 = '<h1' in content
+                    has_fallback = any(indicator in content for indicator in fallback_indicators)
+
+                    # On real listing pages we expect an H1 title; dead pages usually render generic content.
+                    if not has_listing_h1 or has_fallback:
                         return 404
+
                 return response.status_code
-            
+
             # Other platforms: HEAD request is sufficient
             response = requests.head(url, headers=headers, timeout=timeout, allow_redirects=True)
             return response.status_code

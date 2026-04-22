@@ -2,10 +2,11 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from apps.cars.models import Brand, Car, CarModel
+from apps.cars.management.commands.validate_car_urls import Command
 from apps.scrapers.models import Platform
 
 
@@ -75,3 +76,34 @@ class ValidateCarUrlsCommandTests(TestCase):
 
         car.refresh_from_db()
         self.assertFalse(car.is_available)
+
+
+class ValidateCarUrlsSooqCarsDetectionTests(SimpleTestCase):
+    def test_sooq_cars_hyphen_domain_uses_get_detection(self):
+        cmd = Command()
+
+        class MockResponse:
+            status_code = 200
+            url = 'https://sooq-cars.com/om/en/ready/cars/123'
+            text = '<html><body><h1>Valid listing</h1></body></html>'
+
+        with patch('apps.cars.management.commands.validate_car_urls.requests.get', return_value=MockResponse()) as mock_get:
+            with patch('apps.cars.management.commands.validate_car_urls.requests.head') as mock_head:
+                status = cmd._check_url('https://sooq-cars.com/om/en/ready/cars/123', timeout=5, delay=0)
+
+        self.assertEqual(status, 200)
+        mock_get.assert_called_once()
+        mock_head.assert_not_called()
+
+    def test_sooq_cars_generic_fallback_is_treated_as_404(self):
+        cmd = Command()
+
+        class MockResponse:
+            status_code = 200
+            url = 'https://sooq-cars.com/om/en/ready/cars/1622707'
+            text = '<html><body><meta name="description" content="Find the perfect car at Sooq Cars"></body></html>'
+
+        with patch('apps.cars.management.commands.validate_car_urls.requests.get', return_value=MockResponse()):
+            status = cmd._check_url('https://sooq-cars.com/om/en/ready/cars/1622707', timeout=5, delay=0)
+
+        self.assertEqual(status, 404)
