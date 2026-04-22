@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from django.conf import settings
 from rest_framework import serializers
 
 
@@ -14,11 +17,34 @@ class MakeOptionSerializer(serializers.Serializer):
     value = serializers.CharField()
     count = serializers.IntegerField()
     logo_url = serializers.SerializerMethodField()
+    LOGO_ALIASES = {
+        "land": ["land-rover"],
+        "great": ["great-wall"],
+        "ashok": ["ashok-leyland"],
+        "alfa": ["alfa-romeo"],
+        "aston": ["aston-martin"],
+    }
 
     def get_logo_url(self, make: str) -> str:
         normalized = make["name"].lower().replace(" ", "-")
-        logo_dir = f"/api/static/icons/{normalized}.png"
-        return logo_dir
+        candidate_names = [normalized]
+        candidate_names.extend(self.LOGO_ALIASES.get(normalized, []))
+        compact_name = normalized.replace("-", "")
+        if compact_name != normalized:
+            candidate_names.append(compact_name)
+
+        static_roots = list(getattr(settings, "STATICFILES_DIRS", [])) + [getattr(settings, "STATIC_ROOT", "")]
+        for root in static_roots:
+            if not root:
+                continue
+            root_path = Path(root)
+            for candidate in candidate_names:
+                for ext in ("png", "jpg", "jpeg", "webp", "svg"):
+                    asset_path = root_path / f"{candidate}.{ext}"
+                    if asset_path.exists():
+                        return f"{settings.STATIC_URL}{candidate}.{ext}"
+
+        return f"{settings.STATIC_URL}avatar.png"
 
 
 class ModelOptionSerializer(serializers.Serializer):
