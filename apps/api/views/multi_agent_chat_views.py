@@ -407,30 +407,36 @@ def _set_session_year(conversation_id: str, year: int):
 
 
 def _find_alternative_years(fields: dict) -> list[int]:
-    """Find available years for same brand+model when requested year has no matches."""
+    """Find available years for same filters (minus year), scoped to current city."""
     if not fields.get("brand") or not fields.get("model"):
         return []
 
-    brand_ids = _find_brand_ids([fields["brand"]])
-    if not brand_ids:
+    normalized = _normalize_fields_for_search(fields)
+    base_fields = dict(normalized)
+    base_fields.pop("year", None)
+    qs = _build_filtered_qs(base_fields, require_brand=True)
+    if qs is None:
         return []
 
-    # Resolve model name against DB so we match the same name used in search
-    resolved_model = _resolve_model_name_for_brand(brand_ids, fields["model"])
-
     years_qs = (
-        Car.objects.filter(
-            is_available=True,
-            is_deleted=False,
-            brand_id__in=brand_ids,
-            model__name__icontains=resolved_model,
-        )
+        qs
         .exclude(year__isnull=True)
         .values_list("year", flat=True)
         .distinct()
         .order_by("year")
     )
     return [int(y) for y in years_qs]
+
+
+def _format_available_years_prompt(fields: dict, total_count: int, years: list[int]) -> str:
+    brand = str(fields.get("brand") or "").strip()
+    model = str(fields.get("model") or "").strip()
+    label = " ".join(p for p in [brand, model] if p).strip() or "this car"
+    years_text = ", ".join(str(y) for y in years[:8])
+    return (
+        f"I can see {total_count} {label} listings in Muscat. "
+        f"Available years include: {years_text}. Which year do you want?"
+    )
 
 
 def _pick_best_alternative_year(requested_year: int, alt_years: list[int]) -> int:
@@ -578,11 +584,34 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                     partial_count, used_fields = _count_partial_matches(result["fields"])
                     if partial_count is not None:
                         response_data["total_count"] = partial_count
-                        response_data["message"] = _append_turn_count_message(
-                            response_data["message"],
-                            partial_count,
-                            used_fields,
-                        )
+                        brand = str(used_fields.get("brand") or "").strip()
+                        model = str(used_fields.get("model") or "").strip()
+                        year = used_fields.get("year")
+                        if brand and model and year is None:
+                            if partial_count == 0:
+                                response_data["message"] = (
+                                    f"I can't see any {brand} {model} listings in Muscat right now. "
+                                    "If you want, tell me a year and I'll double-check, or share another model."
+                                )
+                            else:
+                                years = _find_alternative_years(used_fields)
+                                if years:
+                                    response_data["message"] = _format_available_years_prompt(
+                                        used_fields,
+                                        partial_count,
+                                        years,
+                                    )
+                                else:
+                                    response_data["message"] = (
+                                        f"I can see {partial_count} {brand} {model} listings in Muscat. "
+                                        "Which year do you want?"
+                                    )
+                        else:
+                            response_data["message"] = _append_turn_count_message(
+                                response_data["message"],
+                                partial_count,
+                                used_fields,
+                            )
                 except Exception as e:
                     logger.error(f"Partial count search failed: {e}", exc_info=True)
 
