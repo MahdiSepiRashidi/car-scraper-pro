@@ -423,7 +423,7 @@ def _find_alternative_years(fields: dict) -> list[int]:
         .exclude(year__isnull=True)
         .values_list("year", flat=True)
         .distinct()
-        .order_by("year")
+        .order_by("-year")
     )
     return [int(y) for y in years_qs]
 
