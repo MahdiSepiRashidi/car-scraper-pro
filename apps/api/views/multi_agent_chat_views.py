@@ -241,13 +241,21 @@ def _count_partial_matches(fields: dict) -> tuple[int | None, dict]:
 
 
 def _extract_family_token(user_message: str, fields: dict) -> str | None:
+    raw_message = str(user_message or "").strip()
+    msg_token = re.sub(r"[^a-z0-9]+", "", raw_message.lower())
+    if msg_token:
+        # Prefer a fresh, explicit shorthand turn (e.g., "S", "S-500")
+        # over possibly stale model state from earlier turns.
+        if len(msg_token) <= 6 and (len(msg_token) <= 2 or bool(re.search(r"\d", msg_token))):
+            return msg_token
+
     model_hint = str((fields or {}).get("model") or "").strip()
     model_hint_token = re.sub(r"[^a-z0-9]+", "", model_hint.lower())
     class_match = re.fullmatch(r"([a-z])class", model_hint_token)
     if class_match:
         return class_match.group(1)
 
-    raw = model_hint or str(user_message or "").strip()
+    raw = model_hint or raw_message
     token = re.sub(r"[^a-z0-9]+", "", raw.lower())
     if not token:
         return None

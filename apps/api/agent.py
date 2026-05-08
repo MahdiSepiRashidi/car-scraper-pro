@@ -82,7 +82,36 @@ def _save_session(conversation_id: str, state: Dict[str, Any]):
     cache.set(key, json.dumps(state), timeout=SESSION_TTL)
 
 
-def _call_llm(messages: list, timeout: int = 15) -> Dict[str, Any]:
+def _normalize_token(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (value or "").strip().lower())
+
+
+def _extract_direct_model_token(user_message: str) -> Optional[str]:
+    raw = (user_message or "").strip()
+    if not raw or len(raw) > 20:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9\s\-]{0,19}", raw):
+        return None
+
+    token = _normalize_token(raw)
+    if not token:
+        return None
+    if token in {"yes", "ok", "okay", "show", "showme", "showthem", "continue"}:
+        return None
+    if re.fullmatch(r"\d{4}", token):
+        return None
+
+    class_match = re.fullmatch(r"([a-z])class", token)
+    if class_match:
+        return f"{class_match.group(1)}-Class"
+
+    # Restrict deterministic overwrite to shorthand-like turns.
+    if len(token) <= 6 and (len(token) <= 2 or bool(re.search(r"\d", token))):
+        return raw
+    return None
+
+
+def _call_llm(messages: list, timeout: int = 10) -> Dict[str, Any]:
     api_key = os.getenv("OPENROUTER_API_KEY")
     model = os.getenv("OPENROUTER_MODEL", "openai/gpt-5.2")
 
@@ -174,6 +203,16 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
         and re.fullmatch(r"\d{1,3}", raw_numeric_model)
     ):
         new_fields["model"] = raw_numeric_model
+
+    # Deterministic override: when user sends a direct shorthand model token
+    # in a new turn (e.g., "S" after "S500"), replace stale model context.
+    direct_model = _extract_direct_model_token(user_message)
+    if direct_model:
+        current_model_norm = _normalize_token(str(new_fields.get("model") or ""))
+        direct_model_norm = _normalize_token(direct_model)
+        if direct_model_norm and direct_model_norm != current_model_norm:
+            new_fields["model"] = direct_model
+            new_fields.pop("year", None)
 
     msg = decision.get("message", "Could you tell me more about what you're looking for?")
 
