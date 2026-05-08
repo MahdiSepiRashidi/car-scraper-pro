@@ -261,6 +261,13 @@ def _model_prefix_variants(token: str) -> list[str]:
     return sorted(variants)
 
 
+def _split_alpha_numeric_token(token: str) -> tuple[str, str]:
+    m = re.fullmatch(r"([a-z]+)(\d+)", token or "")
+    if not m:
+        return "", ""
+    return m.group(1), m.group(2)
+
+
 def _find_model_family_matches(token: str, brand: str | None = None, limit: int = 6) -> dict:
     if not token:
         return {"total": 0, "matches": []}
@@ -311,13 +318,29 @@ def _find_model_family_with_fallback(token: str, brand: str | None = None) -> tu
     if not token:
         return token, {"total": 0, "matches": []}
 
+    alpha, digits = _split_alpha_numeric_token(token)
+    alpha_digit_prefix = f"{alpha}{digits[:1]}" if alpha and digits else ""
+
     attempts: list[tuple[str, str | None]] = []
+    # Try the strongest interpretation first.
     attempts.append((token, brand))
-    if len(token) > 1:
-        attempts.append((token[0], brand))
+
+    # If user typed shorthand like C200, broaden to C2* before C*.
+    if alpha_digit_prefix and alpha_digit_prefix != token:
+        attempts.append((alpha_digit_prefix, brand))
+
+    # Cross-brand fallback is useful only when no brand was extracted.
     if brand:
         attempts.append((token, None))
-        if len(token) > 1:
+        if alpha_digit_prefix and alpha_digit_prefix != token:
+            attempts.append((alpha_digit_prefix, None))
+
+    # Single-letter fallback is intentionally limited: it can be too broad
+    # for rich alphanumeric tokens (e.g., C200).
+    allow_single_letter_fallback = (not digits and len(token) <= 2) or (bool(brand) and len(token) <= 2)
+    if allow_single_letter_fallback and len(token) > 1:
+        attempts.append((token[0], brand))
+        if brand:
             attempts.append((token[0], None))
 
     seen = set()
