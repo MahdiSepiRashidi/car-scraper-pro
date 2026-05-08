@@ -708,10 +708,11 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                     family_token = _extract_family_token(message, used_fields)
                     if partial_count is not None:
                         response_data["total_count"] = partial_count
+                        turn_type = str(result.get("turn_type") or "normal")
                         brand = str(used_fields.get("brand") or "").strip()
                         model = str(used_fields.get("model") or "").strip()
                         year = used_fields.get("year")
-                        if brand and model and year is None:
+                        if brand and model and year is None and turn_type != "meta":
                             if partial_count == 0:
                                 response_data["message"] = (
                                     f"I can't see any {brand} {model} listings in Muscat right now. "

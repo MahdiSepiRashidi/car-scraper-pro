@@ -224,11 +224,14 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
 
     msg = decision.get("message", "Could you tell me more about what you're looking for?")
 
+    turn_type = "normal"
     if _RESET_INTENT_RE.search(user_message or ""):
+        turn_type = "reset"
         for key in ("model", "year", "body_type"):
             new_fields.pop(key, None)
         msg = "Sure — tell me another model (or brand + model), and I’ll search what’s available in Muscat."
     elif _META_TURN_RE.search(user_message or ""):
+        turn_type = "meta"
         msg = "I’m BoomDeal’s car assistant. Tell me the brand, model, and year you want, and I’ll search live Muscat listings."
 
     # Deterministic guard: before any suggestions/search, require brand + model + year.
@@ -281,4 +284,5 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
         "user_role": new_role,
         "ready_to_query": ready,
         "fields": new_fields,
+        "turn_type": turn_type,
     }
