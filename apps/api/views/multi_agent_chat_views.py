@@ -344,6 +344,8 @@ def _find_model_family_with_fallback(token: str, brand: str | None = None) -> tu
     # For rich shorthand (C200), only broaden within brand context.
     if brand and alpha_digit_prefix and alpha_digit_prefix != token:
         attempts.append((alpha_digit_prefix, brand))
+    if brand and alpha and alpha != token:
+        attempts.append((alpha, brand))
 
     # Single-letter fallback is intentionally limited: it can be too broad
     # for rich alphanumeric tokens (e.g., C200).
