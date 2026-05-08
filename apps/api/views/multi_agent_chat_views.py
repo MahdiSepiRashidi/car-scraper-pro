@@ -334,19 +334,11 @@ def _find_model_family_with_fallback(token: str, brand: str | None = None) -> tu
     if brand and alpha_digit_prefix and alpha_digit_prefix != token:
         attempts.append((alpha_digit_prefix, brand))
 
-    # Cross-brand fallback is useful for simple family tokens, not alphanumeric ones.
-    if brand and not digits:
-        attempts.append((token, None))
-        if alpha_digit_prefix and alpha_digit_prefix != token:
-            attempts.append((alpha_digit_prefix, None))
-
     # Single-letter fallback is intentionally limited: it can be too broad
     # for rich alphanumeric tokens (e.g., C200).
     allow_single_letter_fallback = (not digits and len(token) <= 2) or (bool(brand) and len(token) <= 2)
     if allow_single_letter_fallback and len(token) > 1:
         attempts.append((token[0], brand))
-        if brand:
-            attempts.append((token[0], None))
 
     seen = set()
     for tk, br in attempts:
