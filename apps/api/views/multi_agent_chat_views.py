@@ -13,7 +13,7 @@ from statistics import mean
 import requests
 from django.core.cache import cache
 from django.db import models
-from django.db.models import Avg, Case, Q, Value, When
+from django.db.models import Avg, Case, Count, Q, Value, When
 from django.utils.timezone import now
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -238,6 +238,73 @@ def _count_partial_matches(fields: dict) -> tuple[int | None, dict]:
     if qs is None:
         return 0, normalized
     return qs.count(), normalized
+
+
+def _extract_family_token(user_message: str, fields: dict) -> str | None:
+    model_hint = str((fields or {}).get("model") or "").strip()
+    raw = model_hint or str(user_message or "").strip()
+    token = re.sub(r"[^a-z0-9]+", "", raw.lower())
+    if not token:
+        return None
+    # Use family lookup only for short / shorthand-like tokens (S, S500, X5, etc.).
+    if len(token) <= 6 and (len(token) <= 2 or bool(re.search(r"\d", token))):
+        return token
+    return None
+
+
+def _model_prefix_variants(token: str) -> list[str]:
+    variants = {token}
+    m = re.fullmatch(r"([a-z]+)(\d+)", token)
+    if m:
+        variants.add(f"{m.group(1)} {m.group(2)}")
+        variants.add(f"{m.group(1)}-{m.group(2)}")
+    return sorted(variants)
+
+
+def _find_model_family_matches(token: str, brand: str | None = None, limit: int = 6) -> dict:
+    if not token:
+        return {"total": 0, "matches": []}
+
+    qs = Car.objects.filter(is_available=True, is_deleted=False)
+    city = _DEFAULT_CITY
+    qs = qs.filter(Q(city__icontains=city) | Q(location__icontains=city))
+
+    if brand:
+        brand_ids = _find_brand_ids([brand])
+        if brand_ids:
+            qs = qs.filter(brand_id__in=brand_ids)
+
+    prefix_q = Q()
+    for variant in _model_prefix_variants(token):
+        prefix_q |= Q(model__name__istartswith=variant)
+    qs = qs.filter(prefix_q)
+
+    total = qs.count()
+    if total == 0:
+        return {"total": 0, "matches": []}
+
+    top = list(
+        qs.values("brand__name", "model__name")
+        .annotate(total=Count("id"))
+        .order_by("-total", "brand__name", "model__name")[:limit]
+    )
+    return {"total": total, "matches": top}
+
+
+def _format_family_matches_prompt(token: str, family: dict) -> str:
+    total = int(family.get("total") or 0)
+    matches = family.get("matches") or []
+    if not total or not matches:
+        return ""
+
+    top_text = ", ".join(
+        f"{item.get('brand__name')} {item.get('model__name')} ({item.get('total')})"
+        for item in matches
+    )
+    return (
+        f"I searched models starting with '{token.upper()}' and found {total} listings in Muscat. "
+        f"Top matches: {top_text}. Which one should I show?"
+    )
 
 
 def _append_turn_count_message(base_message: str, total_count: int, fields: dict) -> str:
@@ -582,6 +649,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
             else:
                 try:
                     partial_count, used_fields = _count_partial_matches(result["fields"])
+                    family_token = _extract_family_token(message, used_fields)
                     if partial_count is not None:
                         response_data["total_count"] = partial_count
                         brand = str(used_fields.get("brand") or "").strip()
@@ -612,6 +680,16 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                                 partial_count,
                                 used_fields,
                             )
+                        if partial_count == 0 and family_token:
+                            family = _find_model_family_matches(family_token, brand or None)
+                            if family.get("total", 0) > 0:
+                                response_data["total_count"] = int(family["total"])
+                                response_data["message"] = _format_family_matches_prompt(family_token, family)
+                    elif family_token:
+                        family = _find_model_family_matches(family_token, None)
+                        if family.get("total", 0) > 0:
+                            response_data["total_count"] = int(family["total"])
+                            response_data["message"] = _format_family_matches_prompt(family_token, family)
                 except Exception as e:
                     logger.error(f"Partial count search failed: {e}", exc_info=True)
 
