@@ -307,6 +307,31 @@ def _format_family_matches_prompt(token: str, family: dict) -> str:
     )
 
 
+def _find_model_family_with_fallback(token: str, brand: str | None = None) -> tuple[str, dict]:
+    if not token:
+        return token, {"total": 0, "matches": []}
+
+    attempts: list[tuple[str, str | None]] = []
+    attempts.append((token, brand))
+    if len(token) > 1:
+        attempts.append((token[0], brand))
+    if brand:
+        attempts.append((token, None))
+        if len(token) > 1:
+            attempts.append((token[0], None))
+
+    seen = set()
+    for tk, br in attempts:
+        key = (tk, br or "")
+        if key in seen:
+            continue
+        seen.add(key)
+        family = _find_model_family_matches(tk, br)
+        if family.get("total", 0) > 0:
+            return tk, family
+    return token, {"total": 0, "matches": []}
+
+
 def _append_turn_count_message(base_message: str, total_count: int, fields: dict) -> str:
     if total_count < 0:
         return base_message
@@ -681,15 +706,15 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                                 used_fields,
                             )
                         if partial_count == 0 and family_token:
-                            family = _find_model_family_matches(family_token, brand or None)
+                            display_token, family = _find_model_family_with_fallback(family_token, brand or None)
                             if family.get("total", 0) > 0:
                                 response_data["total_count"] = int(family["total"])
-                                response_data["message"] = _format_family_matches_prompt(family_token, family)
+                                response_data["message"] = _format_family_matches_prompt(display_token, family)
                     elif family_token:
-                        family = _find_model_family_matches(family_token, None)
+                        display_token, family = _find_model_family_with_fallback(family_token, None)
                         if family.get("total", 0) > 0:
                             response_data["total_count"] = int(family["total"])
-                            response_data["message"] = _format_family_matches_prompt(family_token, family)
+                            response_data["message"] = _format_family_matches_prompt(display_token, family)
                 except Exception as e:
                     logger.error(f"Partial count search failed: {e}", exc_info=True)
 
