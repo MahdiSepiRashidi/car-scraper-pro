@@ -14,9 +14,7 @@ import requests
 from django.core.cache import cache
 from django.db import models
 from django.db.models import Avg, Case, Q, Value, When
-from django.utils.decorators import method_decorator
 from django.utils.timezone import now
-from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -33,6 +31,7 @@ _AGENT_HEALTH_CACHE_KEY = "agent_v2:health:llm_smoke_test"
 _ALT_SUGGESTION_TTL = 600
 _OPTIONAL_FILTER_KEYS = ("body_type", "fuel_type", "transmission", "color", "min_mileage", "max_mileage")
 _AFFIRMATIVE_RE = re.compile(r"^\s*(yes|yep|yeah|yup|ok|okay|sure|please do|go ahead|show me)\s*[.!]?\s*$", re.IGNORECASE)
+_DEFAULT_CITY = "Muscat"
 
 
 def _openrouter_smoke_test(timeout_s: int = 8) -> tuple[bool, str | None]:
@@ -191,15 +190,21 @@ def _normalize_fields_for_search(fields: dict) -> dict:
     return normalized
 
 
-def _run_search(fields: dict, role: str) -> dict:
-    """Execute car search from agent-extracted fields. Returns analysis_data dict."""
+def _build_filtered_qs(fields: dict, require_brand: bool = True):
     qs = Car.objects.filter(is_available=True, is_deleted=False)
 
+    city = str(fields.get("city") or _DEFAULT_CITY).strip()
+    if city:
+        qs = qs.filter(Q(city__icontains=city) | Q(location__icontains=city))
+
     brand_ids = _find_brand_ids([fields["brand"]]) if fields.get("brand") else []
-    if brand_ids:
-        qs = qs.filter(brand_id__in=brand_ids)
-    else:
-        return None  # no brand match
+    if fields.get("brand"):
+        if brand_ids:
+            qs = qs.filter(brand_id__in=brand_ids)
+        else:
+            return None
+    elif require_brand:
+        return None
 
     if fields.get("model"):
         qs = qs.filter(model__name__icontains=fields["model"])
@@ -221,6 +226,62 @@ def _run_search(fields: dict, role: str) -> dict:
         qs = qs.filter(transmission__iexact=fields["transmission"])
     if fields.get("color"):
         qs = qs.filter(color__icontains=fields["color"])
+
+    return qs
+
+
+def _count_partial_matches(fields: dict) -> tuple[int | None, dict]:
+    normalized = _normalize_fields_for_search(fields)
+    if not normalized.get("brand"):
+        return None, normalized
+    qs = _build_filtered_qs(normalized, require_brand=True)
+    if qs is None:
+        return 0, normalized
+    return qs.count(), normalized
+
+
+def _append_turn_count_message(base_message: str, total_count: int, fields: dict) -> str:
+    if total_count < 0:
+        return base_message
+
+    brand = str(fields.get("brand") or "").strip()
+    model = str(fields.get("model") or "").strip()
+    year = fields.get("year")
+    if brand and model and year:
+        scope = f"{brand} {model} {year}"
+    elif brand and model:
+        scope = f"{brand} {model}"
+    elif brand:
+        scope = f"{brand}"
+    else:
+        scope = "matching"
+
+    if total_count == 0:
+        return (
+            f"{base_message} I can't see any {scope} listings in Muscat yet. "
+            f"Please add more detail so I can narrow or adjust the search."
+        )
+
+    return (
+        f"{base_message} Right now I can see {total_count} {scope} listings in Muscat. "
+        f"Do you want to see them now, or add more details?"
+    )
+
+
+def _append_ready_count_message(base_message: str, total_count: int, fields: dict) -> str:
+    brand = str(fields.get("brand") or "").strip()
+    model = str(fields.get("model") or "").strip()
+    year = fields.get("year")
+    parts = [brand, model, str(year) if year else ""]
+    label = " ".join(p for p in parts if p).strip() or "cars"
+    return f"{base_message} I found {total_count} {label} listings in Muscat."
+
+
+def _run_search(fields: dict, role: str) -> dict:
+    """Execute car search from agent-extracted fields. Returns analysis_data dict."""
+    qs = _build_filtered_qs(fields, require_brand=True)
+    if qs is None:
+        return None  # no brand match
 
     qs = qs.select_related("brand", "model", "platform", "body_type").order_by("price")
     total = qs.count()
@@ -377,9 +438,13 @@ def _pick_best_alternative_year(requested_year: int, alt_years: list[int]) -> in
     return min(alt_years, key=lambda y: (abs(y - requested_year), -y))
 
 
-@method_decorator(csrf_exempt, name="dispatch")
 class MultiAgentChatViewSet(viewsets.ViewSet):
     """Car search chat agent."""
+
+    # The public chat API is intentionally unauthenticated, so avoid
+    # SessionAuthentication's CSRF enforcement instead of exempting the view.
+    authentication_classes = []
+    permission_classes = [AllowAny]
 
     @action(detail=False, methods=["post"], url_path="message", permission_classes=[AllowAny])
     def send_message(self, request):
@@ -390,7 +455,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 "message": "I didn't catch that — could you tell me what car you're looking for?",
                 "conversation_id": str(request.data.get("conversation_id") or uuid.uuid4()),
                 "has_results": False, "cars": None, "total_count": 0,
-                "ready_to_query": False, "user_role": None, "analysis_data": None,
+                "ready_to_query": False, "user_role": "buyer", "analysis_data": None,
             }, status=status.HTTP_200_OK)
 
         serializer = ChatMessageRequestSerializer(data=request.data)
@@ -453,7 +518,7 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 "cars": None,
                 "total_count": 0,
                 "ready_to_query": result["ready_to_query"],
-                "user_role": result.get("user_role"),
+                "user_role": result.get("user_role") or "buyer",
                 "analysis_data": None,
             }
 
@@ -465,6 +530,11 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                         response_data["has_results"] = True
                         response_data["analysis_data"] = analysis
                         response_data["total_count"] = analysis["total_active_ads"]
+                        response_data["message"] = _append_ready_count_message(
+                            response_data["message"],
+                            analysis["total_active_ads"],
+                            used_fields,
+                        )
                     else:
                         brand = str(used_fields.get("brand") or "").strip()
                         model = str(used_fields.get("model") or "").strip()
@@ -503,6 +573,18 @@ class MultiAgentChatViewSet(viewsets.ViewSet):
                 except Exception as e:
                     logger.error(f"Search failed: {e}", exc_info=True)
                     response_data["message"] = "I had trouble searching. Could you try again?"
+            else:
+                try:
+                    partial_count, used_fields = _count_partial_matches(result["fields"])
+                    if partial_count is not None:
+                        response_data["total_count"] = partial_count
+                        response_data["message"] = _append_turn_count_message(
+                            response_data["message"],
+                            partial_count,
+                            used_fields,
+                        )
+                except Exception as e:
+                    logger.error(f"Partial count search failed: {e}", exc_info=True)
 
             return Response(response_data, status=status.HTTP_200_OK)
 

@@ -24,7 +24,7 @@ SESSION_PREFIX = "agent_v2"
 SYSTEM_PROMPT = """You are BoomDeal's car search assistant for the Omani used-car market. You're friendly, smart, and conversational.
 
 RULES:
-1. First determine if user is a BUYER or SELLER. If unclear from context, ask naturally.
+1. Assume the user is a BUYER in Muscat by default. Only switch role if the user clearly says they want to sell.
 2. Extract any car details mentioned: brand, model, body_type, year, price range, mileage, etc.
 3. You are a car expert. Infer what you can:
    - "Camry" → brand: Toyota, body_type: Sedan
@@ -74,7 +74,7 @@ def _get_session(conversation_id: str) -> Dict[str, Any]:
     data = cache.get(key)
     if data:
         return json.loads(data) if isinstance(data, str) else data
-    return {"user_role": None, "fields": {}, "history": []}
+    return {"user_role": "buyer", "fields": {"city": "Muscat"}, "history": []}
 
 
 def _save_session(conversation_id: str, state: Dict[str, Any]):
