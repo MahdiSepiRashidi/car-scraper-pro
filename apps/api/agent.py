@@ -20,6 +20,14 @@ logger = logging.getLogger(__name__)
 
 SESSION_TTL = 3600
 SESSION_PREFIX = "agent_v2"
+_RESET_INTENT_RE = re.compile(
+    r"\b(something else|different one|another one|another model|change model|change car|not this|else)\b",
+    re.IGNORECASE,
+)
+_META_TURN_RE = re.compile(
+    r"\b(your name|who are you|what are you|help)\b",
+    re.IGNORECASE,
+)
 
 SYSTEM_PROMPT = """You are BoomDeal's car search assistant for the Omani used-car market. You're friendly, smart, and conversational.
 
@@ -215,6 +223,13 @@ def process_message(user_message: str, conversation_id: str) -> Dict[str, Any]:
             new_fields.pop("year", None)
 
     msg = decision.get("message", "Could you tell me more about what you're looking for?")
+
+    if _RESET_INTENT_RE.search(user_message or ""):
+        for key in ("model", "year", "body_type"):
+            new_fields.pop(key, None)
+        msg = "Sure — tell me another model (or brand + model), and I’ll search what’s available in Muscat."
+    elif _META_TURN_RE.search(user_message or ""):
+        msg = "I’m BoomDeal’s car assistant. Tell me the brand, model, and year you want, and I’ll search live Muscat listings."
 
     # Deterministic guard: before any suggestions/search, require brand + model + year.
     has_brand = bool(new_fields.get("brand"))

@@ -30,7 +30,10 @@ logger = logging.getLogger(__name__)
 _AGENT_HEALTH_CACHE_KEY = "agent_v2:health:llm_smoke_test"
 _ALT_SUGGESTION_TTL = 600
 _OPTIONAL_FILTER_KEYS = ("body_type", "fuel_type", "transmission", "color", "min_mileage", "max_mileage")
-_AFFIRMATIVE_RE = re.compile(r"^\s*(yes|yep|yeah|yup|ok|okay|sure|please do|go ahead|show me)\s*[.!]?\s*$", re.IGNORECASE)
+_AFFIRMATIVE_RE = re.compile(
+    r"^\s*(yes|yep|yeah|yup|ok|okay|sure|please do|go ahead|show me|show them)\s*[.!]?\s*$",
+    re.IGNORECASE,
+)
 _DEFAULT_CITY = "Muscat"
 
 
