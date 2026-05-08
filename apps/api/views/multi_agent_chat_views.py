@@ -242,6 +242,11 @@ def _count_partial_matches(fields: dict) -> tuple[int | None, dict]:
 
 def _extract_family_token(user_message: str, fields: dict) -> str | None:
     model_hint = str((fields or {}).get("model") or "").strip()
+    model_hint_token = re.sub(r"[^a-z0-9]+", "", model_hint.lower())
+    class_match = re.fullmatch(r"([a-z])class", model_hint_token)
+    if class_match:
+        return class_match.group(1)
+
     raw = model_hint or str(user_message or "").strip()
     token = re.sub(r"[^a-z0-9]+", "", raw.lower())
     if not token:
@@ -319,18 +324,18 @@ def _find_model_family_with_fallback(token: str, brand: str | None = None) -> tu
         return token, {"total": 0, "matches": []}
 
     alpha, digits = _split_alpha_numeric_token(token)
-    alpha_digit_prefix = f"{alpha}{digits[:1]}" if alpha and digits else ""
+    alpha_digit_prefix = f"{alpha}{digits[:2]}" if alpha and digits else ""
 
     attempts: list[tuple[str, str | None]] = []
     # Try the strongest interpretation first.
     attempts.append((token, brand))
 
-    # If user typed shorthand like C200, broaden to C2* before C*.
-    if alpha_digit_prefix and alpha_digit_prefix != token:
+    # For rich shorthand (C200), only broaden within brand context.
+    if brand and alpha_digit_prefix and alpha_digit_prefix != token:
         attempts.append((alpha_digit_prefix, brand))
 
-    # Cross-brand fallback is useful only when no brand was extracted.
-    if brand:
+    # Cross-brand fallback is useful for simple family tokens, not alphanumeric ones.
+    if brand and not digits:
         attempts.append((token, None))
         if alpha_digit_prefix and alpha_digit_prefix != token:
             attempts.append((alpha_digit_prefix, None))
