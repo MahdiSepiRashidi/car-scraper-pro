@@ -5,6 +5,13 @@ from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
+from apps.cars.repositories.inventory_query import (
+    apply_car_attribute_filters,
+    apply_search_exact_filters,
+    normalize_platforms,
+)
+from apps.cars.repositories.model_resolution import normalize_token
+from apps.cars.repositories.name_matching import normalize_for_matching
 from apps.cars.models import Brand, Car, CarModel
 from apps.cars.management.commands.validate_car_urls import Command
 from apps.scrapers.models import Platform
@@ -107,3 +114,78 @@ class ValidateCarUrlsSooqCarsDetectionTests(SimpleTestCase):
             status = cmd._check_url('https://sooq-cars.com/om/en/ready/cars/1622707', timeout=5, delay=0)
 
         self.assertEqual(status, 404)
+
+
+class SharedRepositoryHelperTests(SimpleTestCase):
+    def test_normalize_platforms_defaults_to_sooqcars(self):
+        self.assertEqual(normalize_platforms(None), ["sooqcars"])
+        self.assertEqual(normalize_platforms(""), ["sooqcars"])
+        self.assertEqual(normalize_platforms([]), ["sooqcars"])
+
+    def test_normalize_platforms_cleans_values(self):
+        self.assertEqual(
+            normalize_platforms(" sooqcars, OpenSooq , ,dubizzle "),
+            ["sooqcars", "opensooq", "dubizzle"],
+        )
+        self.assertEqual(
+            normalize_platforms([" SooqCars ", "OPENSOOQ"]),
+            ["sooqcars", "opensooq"],
+        )
+
+    def test_normalize_helpers(self):
+        self.assertEqual(normalize_token(" S-Class "), "sclass")
+        self.assertEqual(normalize_for_matching("Land Cruiser"), "landcruiser")
+
+    def test_apply_car_attribute_filters_calls_filter_for_each_input(self):
+        class DummyQS:
+            def __init__(self):
+                self.calls = []
+
+            def filter(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+                return self
+
+        qs = DummyQS()
+        result = apply_car_attribute_filters(
+            qs,
+            brand_ids=[1, 2],
+            model_text="Camry",
+            body_type_text="Sedan",
+            year=2020,
+            years=[2020, 2021],
+            platforms=["sooqcars"],
+            min_price=1000,
+            max_price=5000,
+            min_mileage=10,
+            max_mileage=100,
+            fuel_type="gasoline",
+            transmission="automatic",
+            color_text="white",
+        )
+
+        self.assertIs(result, qs)
+        self.assertGreaterEqual(len(qs.calls), 10)
+
+    def test_apply_search_exact_filters_calls_filter_for_inputs(self):
+        class DummyQS:
+            def __init__(self):
+                self.calls = []
+
+            def filter(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+                return self
+
+        qs = DummyQS()
+        result = apply_search_exact_filters(
+            qs,
+            brand="toyota",
+            model="camry",
+            body_type="Sedan",
+            color="White",
+            city="Muscat",
+            location_state="Muscat",
+            platform="sooqcars",
+        )
+
+        self.assertIs(result, qs)
+        self.assertEqual(len(qs.calls), 7)

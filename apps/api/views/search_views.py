@@ -14,6 +14,10 @@ from django.db.models import Q, Count, Avg, Min, Max, Prefetch
 from django.core.cache import cache
 
 from apps.cars.models import Car, CarImage, Brand, CarModel
+from apps.cars.repositories.inventory_query import (
+    apply_car_attribute_filters,
+    apply_search_exact_filters,
+)
 from apps.api.serializers import (
     SearchRequestSerializer,
     SearchResponseSerializer,
@@ -124,25 +128,16 @@ class SearchViewSet(viewsets.ViewSet):
                 Q(model__name__icontains=query)
             )
 
-        brand = params.get('brand')
-        if brand:
-            queryset = queryset.filter(
-                Q(brand__slug=brand) | Q(brand__name__iexact=brand)
-            )
-
-        model = params.get('model')
-        if model:
-            queryset = queryset.filter(
-                Q(model__slug=model) | Q(model__name__iexact=model)
-            )
-
-        min_price = params.get('min_price')
-        if min_price is not None:
-            queryset = queryset.filter(price__gte=min_price)
-
-        max_price = params.get('max_price')
-        if max_price is not None:
-            queryset = queryset.filter(price__lte=max_price)
+        queryset = apply_search_exact_filters(
+            queryset,
+            brand=params.get('brand'),
+            model=params.get('model'),
+            body_type=params.get('body_type'),
+            color=params.get('color'),
+            city=params.get('city'),
+            location_state=params.get('location_state'),
+            platform=params.get('platform'),
+        )
 
         min_year = params.get('min_year')
         if min_year:
@@ -152,45 +147,19 @@ class SearchViewSet(viewsets.ViewSet):
         if max_year:
             queryset = queryset.filter(year__lte=max_year)
 
-        min_mileage = params.get('min_mileage')
-        if min_mileage is not None:
-            queryset = queryset.filter(mileage__gte=min_mileage)
-
-        max_mileage = params.get('max_mileage')
-        if max_mileage is not None:
-            queryset = queryset.filter(mileage__lte=max_mileage)
-
-        fuel_type = params.get('fuel_type')
-        if fuel_type:
-            queryset = queryset.filter(fuel_type__iexact=fuel_type)
-
-        transmission = params.get('transmission')
-        if transmission:
-            queryset = queryset.filter(transmission__iexact=transmission)
+        queryset = apply_car_attribute_filters(
+            queryset,
+            min_price=params.get('min_price'),
+            max_price=params.get('max_price'),
+            min_mileage=params.get('min_mileage'),
+            max_mileage=params.get('max_mileage'),
+            fuel_type=params.get('fuel_type'),
+            transmission=params.get('transmission'),
+        )
 
         condition = params.get('condition')
         if condition:
             queryset = queryset.filter(condition__iexact=condition)
-
-        body_type = params.get('body_type')
-        if body_type:
-            queryset = queryset.filter(body_type__name__iexact=body_type)
-
-        color = params.get('color')
-        if color:
-            queryset = queryset.filter(color__iexact=color)
-
-        city = params.get('city')
-        if city:
-            queryset = queryset.filter(city__iexact=city)
-
-        location_state = params.get('location_state')
-        if location_state:
-            queryset = queryset.filter(location__iexact=location_state)
-
-        platform = params.get('platform')
-        if platform:
-            queryset = queryset.filter(platform__name__iexact=platform)
 
         is_featured = params.get('is_featured')
         if is_featured is not None:

@@ -1,6 +1,11 @@
 import os
 
 from apps.cars.models import BodyType, Brand, Car, CarModel, Color
+from apps.cars.repositories.inventory_query import (
+    filter_by_city_with_sooqcars_fallback,
+    normalize_platforms as _normalize_platforms,
+    scope_active_inventory as _scope_active_inventory,
+)
 from django.conf import settings
 from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.db.models.functions import Lower
@@ -22,17 +27,18 @@ OMANI_CITIES = ['muscat', 'salalah', 'sohar', 'nizwa', 'sur', 'ibra', 'barka']
 
 
 def filter_by_city(queryset, city):
-    """Filter queryset by city, with special handling for SooqCars empty location."""
-    if not city:
-        return queryset
-    city_lower = city.lower()
-    if any(city_lower in omani_city or omani_city in city_lower for omani_city in OMANI_CITIES):
-        return queryset.filter(
-            Q(location__icontains=city) |
-            Q(platform__name='sooqcars', location__in=['', 'Oman']) |
-            Q(platform__name='sooqcars', location__isnull=True)
-        )
-    return queryset.filter(location__icontains=city)
+    """Compatibility wrapper over shared inventory query city filter."""
+    return filter_by_city_with_sooqcars_fallback(queryset, city)
+
+
+def normalize_platforms(platforms):
+    """Compatibility wrapper for shared platform normalization."""
+    return _normalize_platforms(platforms)
+
+
+def scope_active_inventory(queryset, platforms=None, stale_days=7):
+    """Compatibility wrapper for shared active inventory scoping."""
+    return _scope_active_inventory(queryset, platforms=platforms, stale_days=stale_days)
 
 
 class WizardViewSet(viewsets.ViewSet):
@@ -186,7 +192,7 @@ class WizardViewSet(viewsets.ViewSet):
         cars_qs = cars_qs.filter(is_available=True, is_deleted=False)
 
         models_with_counts = (
-            cars_qs.values(name=F("model__name"))
+            cars_qs.values(name=F("model__name"), brand_name=F("brand__name"))
             .annotate(
                 value=Lower("model__name"),
                 count=Count("id", distinct=True),

@@ -7,6 +7,21 @@ Two user flows:
 1. **Manual Wizard**: Step-by-step filter selection (`/api/v1/landing/wizard/...`)
 2. **Agent Chat**: Conversational AI search (`/api/v1/agent-chat/message/`)
 
+## Current Refactor State (Live)
+
+The codebase now includes shared inventory/name-matching seams used to reduce duplicated logic while preserving API contracts:
+
+- `apps/cars/repositories/inventory_query.py`
+  - `normalize_platforms(...)`
+  - `scope_active_inventory(...)`
+  - `filter_by_city_with_sooqcars_fallback(...)`
+- `apps/cars/repositories/name_matching.py`
+  - `normalize_for_matching(...)`
+  - `get_matching_brand_ids(...)`
+  - `get_matching_model_ids(...)`
+
+These are already wired into wizard/analysis and agent-chat paths with compatibility wrappers to minimize behavioral risk.
+
 ## Tech Stack
 | Layer | Technology |
 |-------|------------|
@@ -52,6 +67,12 @@ Two user flows:
 Request: `{"message": "I want a Toyota Camry", "conversation_id": "optional-uuid"}`
 
 Response: `{"message": "...", "conversation_id": "...", "has_results": bool, "analysis_data": {...}, "total_count": int, "ready_to_query": bool, "user_role": "buyer"|"seller"|null}`
+
+Behavior contract highlights:
+- Every turn must be inventory-grounded (counts/options from current DB).
+- Model matching is normalization-safe (case, spacing, hyphenation, and common misspellings should converge to the same intent).
+- If exact model/year has no result, the API should propose nearby available models/years with counts, then continue on user choice or flexible acceptance.
+- Flexible confirmations (`doesn't matter`, `anything`, `show them`) should proceed with available results, not repeat no-results loops.
 
 ### Manual Wizard
 | Endpoint | Method | Description |
@@ -104,6 +125,48 @@ Cars are NEVER deleted. `is_available=False` hides them from users.
 
 **NEVER use `docker-compose down -v`** — it deletes database volumes.
 
+## Operational Guardrails (Mandatory)
+
+### Git Safety
+
+- Do **not** use `git add -A` in this repository.
+- Stage only explicit files:
+
+```bash
+git add path/to/file1 path/to/file2
+```
+
+- Create checkpoint tags before risky changes:
+
+```bash
+git tag checkpoint-YYYYMMDD-HHMM
+```
+
+- Fast rollback to a known-good tag:
+
+```bash
+git reset --hard checkpoint-YYYYMMDD-HHMM
+```
+
+### Low-Internet Mode
+
+This project is operated under expensive/limited internet constraints.
+
+- Prefer local-first workflows and avoid unnecessary external calls.
+- Batch remote checks to the minimum required for deploy confidence.
+- Avoid repeated health probes and repeated LLM/API calls during refactors.
+- Prefer code-level smoke checks (`python -m compileall`, `manage.py check`) before live calls.
+- Avoid dependency churn unless explicitly required.
+
+### Test Environment Constraint
+
+There is currently no dedicated isolated test environment.
+
+- Use small, reversible refactor slices.
+- Keep API contracts unchanged per slice.
+- Validate live with minimal probes only after checkpointing.
+- If regression appears, roll back immediately to the latest checkpoint tag.
+
 ### Post-Deploy Checks (Agent)
 
 Run after any deploy:
@@ -113,6 +176,12 @@ curl -fsS https://boomdeal.net/api/v1/agent-chat/health/
 curl -fsS -X POST https://boomdeal.net/api/v1/agent-chat/message/ \
   -H 'Content-Type: application/json' \
   -d '{"message":"Toyota Camry 2020"}' | head -c 300
+```
+
+Recommended wizard smoke:
+
+```bash
+curl -fsS 'https://boomdeal.net/api/v1/landing/wizard/makes?city=Muscat' | head -c 300
 ```
 
 ## CI/CD (GitHub Actions)
