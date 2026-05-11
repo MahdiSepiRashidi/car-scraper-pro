@@ -82,6 +82,13 @@ export class HeaderComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  onBrandClick(event: Event): void {
+    this.closeMenu();
+    if (!this.isBrowser) return;
+    // Even when already on "/", force app-level reset to true landing state.
+    window.dispatchEvent(new CustomEvent('bd:go-home'));
+  }
+
   onNavClick(evt: Event): void {
     const el = evt.target as HTMLElement;
     if (el.tagName.toLowerCase() === 'a' || el.closest('a')) this.closeMenu();

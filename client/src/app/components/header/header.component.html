@@ -1,6 +1,6 @@
 <header id="site-header" class="header" [class.open]="menuOpen">
     <div class="container">
-        <a class="brand" routerLink="/" (click)="closeMenu()">
+        <a class="brand" routerLink="/" (click)="onBrandClick($event)">
             <img class="logo" src="/assets/images/new-logo-header.png" alt="Car logo" />
             <span class="brand-text">BoomDeal</span>
         </a>

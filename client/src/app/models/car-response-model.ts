@@ -22,6 +22,8 @@ export interface MonthsStats {
     average_price: number;
     price_range: PriceRange;
     mileage_range: MileageRange;
+    avg_time_to_removed_days?: number | null;
+    avg_time_to_removed_text?: string;
 }
 
 export interface ActiveListings {

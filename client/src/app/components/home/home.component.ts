@@ -1,6 +1,6 @@
-import { Component, inject, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, inject, ViewChild, ElementRef, AfterViewInit, OnInit, PLATFORM_ID, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgIf } from '@angular/common';
+import { NgIf, isPlatformBrowser } from '@angular/common';
 import { HeaderComponent } from "../header/header.component";
 import { HeroSearchComponent } from "../hero-search/hero-search.component";
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -28,18 +28,36 @@ import { Router, RouterModule } from '@angular/router';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
-export class HomeComponent implements AfterViewInit {
+export class HomeComponent implements AfterViewInit, OnInit {
   private _snackBar = inject(MatSnackBar);
   private _doc = inject(DOCUMENT);
   private _carService = inject(CarService);
   private _router = inject(Router);
+  private _platformId = inject(PLATFORM_ID);
 
   @ViewChild(HeroSearchComponent) heroSearch!: HeroSearchComponent;
 
   showWizard = false;
   ctaHidden = false;
 
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    // If user returns from analysis via browser back, restore wizard section visibility.
+    if (sessionStorage.getItem('wizard_draft_v1')) {
+      this.showWizard = true;
+      this.ctaHidden = true;
+    }
+  }
+
   ngAfterViewInit(): void {
+    // If wizard is already restored, keep scrolling enabled.
+    this.toggleBodyScroll(this.showWizard);
+  }
+
+  @HostListener('window:bd:go-home')
+  onGoHomeEvent(): void {
+    this.showWizard = false;
+    this.ctaHidden = false;
     this.toggleBodyScroll(false);
   }
 

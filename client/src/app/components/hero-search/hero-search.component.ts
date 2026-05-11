@@ -44,6 +44,7 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
 
   loading = signal<boolean>(false);
   history = signal<Bubble[]>([]);
+  chatSessions = signal<{ id: string; title: string; updatedAt: string }[]>([]);
 
   @ViewChild('q') qInput!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('historyEl') historyEl!: ElementRef<HTMLDivElement>;
@@ -56,6 +57,7 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   private pauseDelay = 1000;
   private isFocused = false;
   private typeText = this.DESKTOP_TEXT;
+  private suppressAgentStatePush = false;
 
   @HostListener('window:resize')
   onResize() {
@@ -64,9 +66,10 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    // Reset conversation on page load for fresh chat session
-    this._conversationService.reset();
-    
+    // Keep old chats saved, but do not auto-open them on page load/back navigation.
+    // User can explicitly resume from session chips.
+    this.refreshSessions();
+
     this.safeUpdateIsMobile();
     this.setTypeTextForViewport();
     if (isPlatformBrowser(this._platformId)) this.startTypingLoop();
@@ -97,15 +100,39 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
   onSubmit() {
     const q = this.query.trim();
     if (!q || this.loading()) return;
+    // Typing from landing starts a fresh chat by default.
+    if (this.history().length === 0) {
+      this._conversationService.startNewSession();
+    } else {
+      this._conversationService.ensure();
+    }
     this.pushUser(q);
+    this.syncAgentState();
     this.query = '';
     this.callApi(q);
   }
 
   exitChat() {
+    this.persistHistory();
+    this._conversationService.startNewSession();
     this.history.set([]);
+    this.clearAgentState();
     this.loading.set(false);
     this.query = '';
+    this.refreshSessions();
+    this.cdr.markForCheck();
+  }
+
+  openSession(sessionId: string): void {
+    const session = this._conversationService.getSession(sessionId);
+    if (!session) return;
+    this._conversationService.setActiveSession(sessionId);
+    this.history.set(session.history || []);
+    this.syncAgentState();
+    this.loading.set(false);
+    this.query = '';
+    this.refreshSessions();
+    this.scrollToBottom();
     this.cdr.markForCheck();
   }
 
@@ -150,6 +177,7 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
 
   private pushUser(text: string): void {
     this.history.update(h => [...h, { role: 'user', text }]);
+    this.persistHistory();
     this.loading.set(true);
     this.scrollToBottom();
   }
@@ -165,16 +193,73 @@ export class HeroSearchComponent implements AfterViewInit, OnDestroy {
         next: (res) => {
           const agentText = res?.message?.trim() || "I couldn't process that. Please try again.";
           this.history.update(h => [...h, { role: 'agent', text: agentText, meta: res ?? undefined }]);
+          this.persistHistory();
           this.scrollToBottom();
         },
         error: (err) => {
           const msg = err?.name === 'TimeoutError'
             ? 'Request timed out. Please try again.'
             : (err?.error?.message ?? err?.message ?? 'Unknown error');
-          this.history.update(h => [...h, { role: 'agent', text: `error: ${msg}`, createdAt: new Date() }]);
+          this.history.update(h => [...h, { role: 'agent', text: `error: ${msg}` }]);
+          this.persistHistory();
           this.scrollToBottom();
         }
       });
+  }
+
+  private persistHistory(): void {
+    const conversationId = this._conversationService.ensure();
+    this._conversationService.saveHistory(conversationId, this.history());
+    this.refreshSessions();
+  }
+
+  private refreshSessions(): void {
+    const sessions = this._conversationService.listSessions().map(s => ({
+      id: s.id,
+      title: s.title,
+      updatedAt: s.updatedAt,
+    }));
+    this.chatSessions.set(sessions);
+  }
+
+  @HostListener('window:popstate')
+  onPopState(): void {
+    // Browser back from chat should return user to landing state.
+    if (this.history().length > 0) {
+      this.suppressAgentStatePush = true;
+      this.history.set([]);
+      this.loading.set(false);
+      this.query = '';
+      this.suppressAgentStatePush = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('window:bd:go-home')
+  onGoHomeEvent(): void {
+    this.suppressAgentStatePush = true;
+    this.history.set([]);
+    this.loading.set(false);
+    this.query = '';
+    this.clearAgentState();
+    this.suppressAgentStatePush = false;
+    this.cdr.markForCheck();
+  }
+
+  private syncAgentState(): void {
+    if (!isPlatformBrowser(this._platformId) || this.suppressAgentStatePush) return;
+    const st = window.history.state || {};
+    if (st?.flow === 'agent') return;
+    window.history.pushState({ ...st, flow: 'agent' }, '');
+  }
+
+  private clearAgentState(): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    const st = window.history.state || {};
+    if (st?.flow !== 'agent') return;
+    const next = { ...st };
+    delete next.flow;
+    window.history.replaceState(next, '');
   }
 
   hasRenderableAnalysis(meta?: Partial<ChatResponse>): boolean {

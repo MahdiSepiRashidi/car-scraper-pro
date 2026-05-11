@@ -38,6 +38,18 @@
                 }
             </div>
         </form>
+
+        @if (chatSessions().length > 0) {
+        <div class="chat-sessions" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+            @for (s of chatSessions().slice(0, 1); track s.id) {
+            <button type="button" (click)="openSession(s.id)"
+                title="{{ s.title }}"
+                style="border:1px solid #d1d5db;background:#fff;border-radius:9999px;padding:6px 12px;font-size:12px;cursor:pointer;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                Continue
+            </button>
+            }
+        </div>
+        }
     </div>
 </section>
 }
@@ -79,12 +91,8 @@
 
                         <div class="analysis-stats">
                             <div class="stat-card">
-                                <div class="stat-label">Average Price</div>
-                                <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.average_price!.toLocaleString() }} OMR</div>
-                            </div>
-                            <div class="stat-card">
-                                <div class="stat-label">Price Range</div>
-                                <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.price_range!.min!.toLocaleString() }} - {{ b.meta!.analysis_data!.past_3_months_stats!.price_range!.max!.toLocaleString() }}</div>
+                                <div class="stat-label">Avg Time Until Removed</div>
+                                <div class="stat-value">{{ b.meta!.analysis_data!.past_3_months_stats!.avg_time_to_removed_text || 'Not enough data' }}</div>
                             </div>
                             <div class="stat-card">
                                 <div class="stat-label">Total Listings (3mo)</div>
@@ -120,8 +128,8 @@
                                             <span class="detail-item">{{ car.body_type }}</span>
                                         </div>
                                         <div class="car-pricing">
-                                            <div class="current-price">{{ car.price.amount.toLocaleString() }} OMR</div>
-                                            <div class="avg-price">Avg: {{ car.average_price?.toLocaleString() }} OMR</div>
+                                            <div class="current-price">{{ car.price.amount | number:'1.0-0' }} OMR</div>
+                                            <div class="avg-price">Avg: {{ car.average_price | number:'1.0-0' }} OMR</div>
                                         </div>
                                         @if (car.location) {
                                         <div class="car-location">{{ car.location }}</div>

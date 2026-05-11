@@ -1,5 +1,7 @@
 # Deployment Guide
 
+Primary operations reference: `docs/OPERATIONS.md`
+
 ## Quick Start
 
 Deploy to test or production with one command:
@@ -20,6 +22,12 @@ The project uses Docker multi-stage builds:
 3. **Services**: PostgreSQL, Redis, Nginx
 
 **CRITICAL**: Frontend is compiled at BUILD time. Changes require full rebuild, not just restart.
+
+## Mandatory Safety
+
+- Never run `docker compose down -v` / `docker-compose down -v`.
+- Use service recreation (`docker compose up -d --force-recreate ...`) instead of destructive teardown.
+- For deploy mode selection (restart vs rebuild), follow `docs/OPERATIONS.md` decision matrix.
 
 ## Post-Deploy Verification (Required)
 

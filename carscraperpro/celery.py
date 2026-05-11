@@ -69,7 +69,7 @@ app.conf.update(
             "task": "apps.cars.tasks.validate_car_urls_task",
             "schedule": 21600.0,  # every 6 hours
             "options": {"queue": "maintenance", "priority": 3},
-            "kwargs": {"limit": 500, "workers": 5, "timeout": 15},
+            "kwargs": {"limit": 5000, "workers": 10, "timeout": 15, "delay": 0.2},
         },
         "cleanup-old-cars": {
             "task": "apps.cars.tasks.cleanup_old_cars",
@@ -125,4 +125,3 @@ def task_failure_handler(
 def worker_ready_handler(signal, sender, **kw):
     """Log when worker is ready."""
     logger.info(f"Celery worker {sender} is ready")
-

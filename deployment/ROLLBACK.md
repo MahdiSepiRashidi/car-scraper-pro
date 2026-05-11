@@ -1,5 +1,7 @@
 # Rollback Procedures
 
+Canonical reference: `docs/OPERATIONS.md`
+
 ## Quick Reference
 
 ### Production Rollback
@@ -14,15 +16,12 @@ cd /root/boomdeal-prod
 # Option 1: Rollback to previous commit
 git log --oneline -5  # Find the commit to rollback to
 git checkout <previous-commit-hash>
-docker-compose down
-docker-compose pull
-docker-compose up -d
+docker compose up -d --force-recreate web celery_worker celery_beat
 
 # Option 2: Rollback to previous Docker image tag
-docker-compose down
 docker pull ghcr.io/mahdisepirashidi/car-scraper-pro:<previous-tag>
-# Update docker-compose.yaml with the tag
-docker-compose up -d
+# Update compose image tag, then:
+docker compose up -d --force-recreate web celery_worker celery_beat
 ```
 
 ### Test Environment Rollback
@@ -33,22 +32,20 @@ cd /root/boomdeal-test
 
 git log --oneline -5
 git checkout <previous-commit-hash>
-docker-compose -f docker-compose.test.yaml down
-docker-compose -f docker-compose.test.yaml pull
-docker-compose -f docker-compose.test.yaml up -d
+docker compose -f docker-compose.test.yaml up -d --force-recreate web celery_worker celery_beat
 ```
 
 ## Health Check After Rollback
 
 ```bash
 # Check containers are running
-docker-compose ps
+docker compose ps
 
 # Check application health
 curl -f https://boomdeal.net/api/v1/landing/wizard/makes?city=Muscat
 
 # Check logs for errors
-docker-compose logs --tail=50 web
+docker compose logs --tail=50 web
 ```
 
 ## Database Rollback
@@ -73,7 +70,7 @@ git log --oneline -10
 
 # Checkout and redeploy
 git checkout <good-commit>
-docker-compose down && docker-compose up -d
+docker compose up -d --force-recreate web celery_worker celery_beat
 ```
 
 ### 2. Database Migration Issue
@@ -92,7 +89,7 @@ docker exec boomdeal python manage.py migrate <app_name> <previous_migration_num
 vim .env
 
 # Restart containers
-docker-compose restart
+docker compose up -d --force-recreate web celery_worker celery_beat
 ```
 
 ## Prevention: Pre-Deployment Checklist
@@ -107,5 +104,10 @@ docker-compose restart
 
 For deployment issues, check:
 1. GitHub Actions workflow logs
-2. Server logs: `docker-compose logs`
+2. Server logs: `docker compose logs`
 3. Application logs in container
+
+## Explicitly Banned
+
+- `docker compose down -v`
+- `docker-compose down -v`

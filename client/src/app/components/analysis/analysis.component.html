@@ -30,16 +30,8 @@
                                 <div class="row">
                                     <img class="i" src="assets/images/alarm.png" alt="">
                                     <div class="txt">
-                                        <span class="label">Average time to sell:</span>
-                                        <span class="val">(15) days</span>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <img class="i" src="assets/images/dollar.png" alt="">
-                                    <div class="txt">
-                                        <span class="label">Average Price sold:</span>
-                                        <span class="val">{{ analysisData?.past_3_months_stats?.average_price }}</span>
+                                        <span class="label">Avg time until removed:</span>
+                                        <span class="val">{{ analysisData?.past_3_months_stats?.avg_time_to_removed_text || 'Not enough data' }}</span>
                                     </div>
                                 </div>
 
@@ -75,26 +67,6 @@
                                 </div>
                             </div>
 
-                            <div class="mw-stats price">
-                                <span class="range">Price Range in Last 3 months</span>
-                                <div class="card-container">
-                                    <article class="mw-card min">
-                                        <header>Min</header>
-                                        <strong>{{ analysisData?.past_3_months_stats?.price_range?.min }}
-                                            <span>OM</span></strong>
-                                    </article>
-                                    <article class="mw-card avg">
-                                        <header>Average</header>
-                                        <strong>{{ analysisData?.past_3_months_stats?.price_range?.middle }}
-                                            <span>OM</span></strong>
-                                    </article>
-                                    <article class="mw-card max">
-                                        <header>Max</header>
-                                        <strong>{{ analysisData?.past_3_months_stats?.price_range?.max }}
-                                            <span>OM</span></strong>
-                                    </article>
-                                </div>
-                            </div>
                         </div>
 
                         <div class="bottom-colors">

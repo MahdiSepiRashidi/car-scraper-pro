@@ -13,7 +13,7 @@ class WizardBaseRequestSerializer(serializers.Serializer):
 
 
 class MakeOptionSerializer(serializers.Serializer):
-    label = serializers.CharField(source="name")
+    label = serializers.SerializerMethodField()
     value = serializers.CharField()
     count = serializers.IntegerField()
     logo_url = serializers.SerializerMethodField()
@@ -24,6 +24,18 @@ class MakeOptionSerializer(serializers.Serializer):
         "alfa": ["alfa-romeo"],
         "aston": ["aston-martin"],
     }
+    MAKE_LABEL_ALIASES = {
+        "land": "Land Rover",
+    }
+
+    def get_label(self, make: dict) -> str:
+        raw = str(make.get("name") or "").strip()
+        if not raw:
+            return raw
+        aliased = self.MAKE_LABEL_ALIASES.get(raw.lower())
+        if aliased:
+            return aliased
+        return raw.title()
 
     def get_logo_url(self, make: str) -> str:
         normalized = make["name"].lower().replace(" ", "-")
@@ -48,9 +60,25 @@ class MakeOptionSerializer(serializers.Serializer):
 
 
 class ModelOptionSerializer(serializers.Serializer):
-    label = serializers.CharField(source="name")
+    label = serializers.SerializerMethodField()
     value = serializers.CharField()
     count = serializers.IntegerField()
+
+    MODEL_LABEL_ALIASES = {
+        ("toyota", "land"): "Land Cruiser",
+        ("land rover", "land"): "Range Rover",
+    }
+    GLOBAL_MODEL_LABEL_ALIASES = {
+        "land": "Land Cruiser",
+    }
+
+    def get_label(self, model: dict) -> str:
+        raw_name = str(model.get("name") or "").strip()
+        brand_name = str(model.get("brand_name") or "").strip().lower()
+        alias = self.MODEL_LABEL_ALIASES.get((brand_name, raw_name.lower()))
+        if alias:
+            return alias
+        return self.GLOBAL_MODEL_LABEL_ALIASES.get(raw_name.lower(), raw_name)
 
 
 class ModelsRequestQueryParams(serializers.Serializer):

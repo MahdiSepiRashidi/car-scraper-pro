@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnInit, inject, PLATFORM_ID } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnInit, inject, PLATFORM_ID, HostListener } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,6 +19,8 @@ import { CITIES_BY_COUNTRIES, GCC_COUNTRIES } from '../../models/gcc-locations';
   styleUrls: ['./car-wizard.component.scss']
 })
 export class CarWizardComponent {
+  private readonly draftStorageKey = 'wizard_draft_v1';
+  private suppressHistoryPush = false;
   @Input() enabled = true;
 
   @Input() bodyIcons: Record<string, string> = {};
@@ -103,6 +105,16 @@ export class CarWizardComponent {
       //   if (this.currentStep >= 7) this.getCarYears(make, body, model);
       // }
     });
+
+    // Persist wizard progress so browser back restores state instead of resetting.
+    this.stepMake.controls['makes'].valueChanges.subscribe(() => this.saveDraft());
+    this.stepTypes.controls['types'].valueChanges.subscribe(() => this.saveDraft());
+    this.stepModels.controls['models'].valueChanges.subscribe(() => this.saveDraft());
+    this.stepYears.controls['years'].valueChanges.subscribe(() => this.saveDraft());
+    this.stepMake.controls['q'].valueChanges.subscribe(() => this.saveDraft());
+
+    this.restoreDraft();
+    this.syncBrowserState(true);
   }
 
   get makesValue(): string[] { return this.stepMake.controls['makes'].value ?? []; }
@@ -130,6 +142,9 @@ export class CarWizardComponent {
   private invalidate(reason?: string) {
     this.makesLoaded = false;
     this.make = undefined;
+
+    // City must be re-selected when upstream context changes (country/role/category).
+    this.selectedCities = [];
 
     this.bodyTypesApi = [];
     this.modelsTypeApi = [];
@@ -307,6 +322,8 @@ export class CarWizardComponent {
     }
 
     this.lastCtxKey = key;
+    this.saveDraft();
+    this.syncBrowserState();
   }
 
   toggleMakeApi(m: Make): void {
@@ -488,6 +505,7 @@ export class CarWizardComponent {
 
     this.maxUnlocked = Math.max(this.maxUnlocked, 8);
     this.next();
+    this.saveDraft();
   }
 
   toggleYear(y: string | number) {
@@ -499,15 +517,17 @@ export class CarWizardComponent {
       current.push(y);
     }
     this.stepYears.controls['years'].setValue([...current]);
+    this.saveDraft();
   }
 
-  confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); }
+  confirmCountry() { if (!this.selectedCountry) return; this.countryConfirmed = true; this.maxUnlocked = Math.max(this.maxUnlocked, 3); this.next(); this.saveDraft(); }
 
   selectRole(r: Role) {
     this.role = r;
     this.invalidate('role changed');
     this.maxUnlocked = Math.max(this.maxUnlocked, 2);
     this.next();
+    this.saveDraft();
   }
 
   selectCountry(code: CountryCode) {
@@ -516,13 +536,15 @@ export class CarWizardComponent {
     this.invalidate('country changed');
     this.maxUnlocked = Math.max(this.maxUnlocked, 3);
     this.next();
+    this.saveDraft();
   }
 
   toggleCity(c: string) {
-    this.selectedCities = [c];
     this.invalidate('city changed');
+    this.selectedCities = [c];
     this.maxUnlocked = Math.max(this.maxUnlocked, 4);
     this.next();
+    this.saveDraft();
   }
 
   pickCars() {
@@ -530,5 +552,110 @@ export class CarWizardComponent {
     this.invalidate('category changed');
     this.maxUnlocked = Math.max(this.maxUnlocked, 4);
     this.next();
+    this.saveDraft();
+  }
+
+  private saveDraft(): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    const draft = {
+      currentStep: this.currentStep,
+      maxUnlocked: this.maxUnlocked,
+      role: this.role,
+      countryConfirmed: this.countryConfirmed,
+      selectedCountryCode: this.selectedCountryCode,
+      category: this.category,
+      selectedCities: this.selectedCities,
+      q: this.stepMake.controls['q'].value ?? '',
+      makes: this.makesValue,
+      types: this.typesValue,
+      models: this.modelsValue,
+      years: this.yearsValue,
+    };
+    sessionStorage.setItem(this.draftStorageKey, JSON.stringify(draft));
+  }
+
+  private restoreDraft(): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    try {
+      const raw = sessionStorage.getItem(this.draftStorageKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      this.role = draft?.role ?? null;
+      this.countryConfirmed = !!draft?.countryConfirmed;
+      this.selectedCountryCode = draft?.selectedCountryCode ?? null;
+      this.category = draft?.category ?? null;
+      this.selectedCities = Array.isArray(draft?.selectedCities) ? draft.selectedCities : [];
+      this.currentStep = Number.isFinite(draft?.currentStep) ? Math.min(8, Math.max(1, draft.currentStep)) : 1;
+      this.maxUnlocked = Number.isFinite(draft?.maxUnlocked) ? Math.min(8, Math.max(1, draft.maxUnlocked)) : this.currentStep;
+
+      this.stepMake.controls['q'].setValue(draft?.q ?? '', { emitEvent: false });
+      this.stepMake.controls['makes'].setValue(Array.isArray(draft?.makes) ? draft.makes : [], { emitEvent: false });
+      this.stepTypes.controls['types'].setValue(Array.isArray(draft?.types) ? draft.types : [], { emitEvent: false });
+      this.stepModels.controls['models'].setValue(Array.isArray(draft?.models) ? draft.models : [], { emitEvent: false });
+      this.stepYears.controls['years'].setValue(Array.isArray(draft?.years) ? draft.years : [], { emitEvent: false });
+
+      // Rehydrate dependent data for the restored step.
+      this.suppressHistoryPush = true;
+      this.handleStepChange(this.currentStep);
+      this.suppressHistoryPush = false;
+    } catch {
+      // Ignore malformed drafts to avoid blocking the wizard.
+    }
+  }
+
+  @HostListener('window:popstate', ['$event'])
+  onPopState(event: PopStateEvent): void {
+    if (!isPlatformBrowser(this._platformId)) return;
+    const st = event.state;
+    if (!st || st.flow !== 'wizard' || !st.wizardDraft) return;
+    this.suppressHistoryPush = true;
+    this.applyDraft(st.wizardDraft);
+    this.suppressHistoryPush = false;
+  }
+
+  private applyDraft(draft: any): void {
+    this.role = draft?.role ?? null;
+    this.countryConfirmed = !!draft?.countryConfirmed;
+    this.selectedCountryCode = draft?.selectedCountryCode ?? null;
+    this.category = draft?.category ?? null;
+    this.selectedCities = Array.isArray(draft?.selectedCities) ? draft.selectedCities : [];
+    this.currentStep = Number.isFinite(draft?.currentStep) ? Math.min(8, Math.max(1, draft.currentStep)) : 1;
+    this.maxUnlocked = Number.isFinite(draft?.maxUnlocked) ? Math.min(8, Math.max(1, draft.maxUnlocked)) : this.currentStep;
+
+    this.stepMake.controls['q'].setValue(draft?.q ?? '', { emitEvent: false });
+    this.stepMake.controls['makes'].setValue(Array.isArray(draft?.makes) ? draft.makes : [], { emitEvent: false });
+    this.stepTypes.controls['types'].setValue(Array.isArray(draft?.types) ? draft.types : [], { emitEvent: false });
+    this.stepModels.controls['models'].setValue(Array.isArray(draft?.models) ? draft.models : [], { emitEvent: false });
+    this.stepYears.controls['years'].setValue(Array.isArray(draft?.years) ? draft.years : [], { emitEvent: false });
+
+    this.handleStepChange(this.currentStep);
+  }
+
+  private syncBrowserState(replace = false): void {
+    if (!isPlatformBrowser(this._platformId) || this.suppressHistoryPush) return;
+
+    const state = {
+      flow: 'wizard',
+      wizardDraft: {
+        currentStep: this.currentStep,
+        maxUnlocked: this.maxUnlocked,
+        role: this.role,
+        countryConfirmed: this.countryConfirmed,
+        selectedCountryCode: this.selectedCountryCode,
+        category: this.category,
+        selectedCities: this.selectedCities,
+        q: this.stepMake.controls['q'].value ?? '',
+        makes: this.makesValue,
+        types: this.typesValue,
+        models: this.modelsValue,
+        years: this.yearsValue,
+      }
+    };
+
+    if (replace) {
+      window.history.replaceState(state, '');
+    } else {
+      window.history.pushState(state, '');
+    }
   }
 }

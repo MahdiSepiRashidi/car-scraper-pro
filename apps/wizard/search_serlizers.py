@@ -17,6 +17,8 @@ class Past3MonthsStatsSerializer(serializers.Serializer):
     average_price = serializers.FloatField()
     price_range = RangeStatsSerializer()
     mileage_range = RangeStatsSerializer()
+    avg_time_to_removed_days = serializers.FloatField(required=False, allow_null=True)
+    avg_time_to_removed_text = serializers.CharField(required=False, allow_blank=True)
 
 
 
@@ -74,7 +76,7 @@ class CarLandingResponseSerializer(serializers.ModelSerializer):
 
     def get_price(self, obj):
         return {
-            "amount": float(obj.price) if obj.price else 0,
+            "amount": int(round(float(obj.price) / 100) * 100) if obj.price else 0,
             "currency": obj.currency or ""
         }
 
@@ -141,6 +143,5 @@ class SearchAnalysisResponseSerializer(serializers.Serializer):
     past_3_months_stats = Past3MonthsStatsSerializer()
     total_active_ads = serializers.IntegerField()
     cars = CarLandingResponseSerializer(many=True)
-
 
 
