@@ -1,0 +1,22 @@
+flowchart TB
+    subgraph Sources["Data Sources"]
+        D["Dubizzle"]
+        O["OpenSooq"]
+        S["SooqCars"]
+    end
+
+    D --> SC["Scraper (per platform)\nretry + rate limiting"]
+    O --> SC
+    S --> SC
+
+    SC --> RAW[(Raw staging data)]
+    RAW --> PROC["Processing + dedupe\nnormalize brands/models"]
+    PROC --> DB[(PostgreSQL catalog)]
+    VALID["Scheduled validator\nruns every few hours"] --> DB
+    DB --> APP["Django API + Angular UI"]
+    APP --> USERS(["Live users\nboomdeal.net"])
+
+    subgraph CI["CI/CD (GitHub Actions)"]
+        PUSH["git push"] --> BUILD["Build Docker image"] --> PUSHIMG["Publish to registry"] --> DEPLOY["Auto-deploy"]
+    end
+    DEPLOY --> APP

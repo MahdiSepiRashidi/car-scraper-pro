@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant U as Buyer
+    participant API as Django API
+    participant AI as LLM
+    participant DB as PostgreSQL
+    participant R as Redis
+
+    U->>API: "I want a Toyota Camry 2020"
+    API->>R: Load conversation state
+    API->>AI: Understand message (returns structured intent)
+    AI-->>API: brand Toyota, model Camry, year 2020
+    API->>API: Deterministic guards
+    Note over API: brand-change, reset, shorthand,<br/>required-field checks
+    API->>DB: Resolve brand/model + run real search
+    DB-->>API: Real listings, counts, price ranges
+    alt No exact results
+        API->>DB: Find nearby years / similar models
+        DB-->>API: Real alternatives with counts
+        API-->>U: "No 2013, but 2015/2017/2021 available - show those?"
+    else Results found
+        API-->>U: Matching cars + market analysis
+    end
+    API->>R: Save updated conversation state

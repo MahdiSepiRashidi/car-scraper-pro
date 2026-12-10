@@ -1,0 +1,13 @@
+flowchart LR
+    Buyer(["Buyer\n(Web Browser)"]) --> UI["Angular 19 Web App\n(responsive + SSR)"]
+    UI --> API["Django REST API"]
+    API --> SEARCH["Search Engine\n(shared logic)"]
+    SEARCH --> DB[(PostgreSQL\n~49k listings)]
+    API <--> AI["AI Assistant\n(LLM)"]
+    API <--> CACHE[(Redis\nsession cache)]
+
+    subgraph Background["Automated Background Jobs (Celery)"]
+        SCRAPE["Scrapers\nDubizzle / OpenSooq / SooqCars"] --> PIPE["Clean + Dedupe"]
+        PIPE --> DB
+        VALIDATE["Listing validator\n(hide sold/expired)"] --> DB
+    end
