@@ -1,192 +1,179 @@
 <div align="center">
 
-# BoomDeal — Car Scraper Pro
+# BoomDeal — AI Car Marketplace Aggregator
 
-**An AI-powered used-car aggregator that unifies listings from multiple marketplaces and turns natural-language search into live, inventory-grounded matches.**
+### A live, AI-powered web app that searches thousands of used-car listings across multiple marketplaces and answers buyers' questions in plain English.
 
-[![Live](https://img.shields.io/badge/live-boomdeal.net-2ea44f?style=flat-square)](https://boomdeal.net)
-[![Django](https://img.shields.io/badge/Django-4.2-092E20?style=flat-square&logo=django)](https://www.djangoproject.com/)
-[![Angular](https://img.shields.io/badge/Angular-19-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=flat-square&logo=postgresql)](https://www.postgresql.org/)
-[![Celery](https://img.shields.io/badge/Celery-Redis-37814A?style=flat-square&logo=celery)](https://docs.celeryq.dev/)
-[![License](https://img.shields.io/badge/license-Proprietary-blue?style=flat-square)](#license)
+[![Live Site](https://img.shields.io/badge/🚗_Live_Site-boomdeal.net-2ea44f?style=for-the-badge)](https://boomdeal.net)
+[![Status](https://img.shields.io/badge/Status-Live_%26_in_production-blue?style=for-the-badge)](#)
+[![License](https://img.shields.io/badge/License-Proprietary-lightgrey?style=for-the-badge)](#license)
 
 </div>
 
 ---
 
-## Overview
+## The Problem
 
-BoomDeal aggregates used-car inventory from multiple Omani marketplaces into a single, normalized
-catalog and exposes it through two first-class search experiences:
+Used-car buyers in Oman face a frustrating reality: the good listings are scattered across
+**three different websites** (Dubizzle, OpenSooq, and SooqCars). Buyers have to open each site,
+search separately, manually compare results, and re-run the same search across every platform.
 
-- **Manual Wizard** — a guided, step-by-step filter flow (make → body type → model → year).
-- **Conversational Agent** — a chat interface where buyers ask for cars in plain language
-  (e.g. _"Show me a Toyota Camry 2020 under 8,000 OMR"_) and the agent resolves intent against
-  **live inventory**, not against hard-coded suggestions.
+On top of that, searching is clunky — buyers think in natural language
+(_"a family SUV under 8,000 OMR from 2021 or newer"_), but the websites only accept rigid
+dropdown filters, and many listings are stale or already sold.
 
-Every answer the agent gives is grounded in the database: counts, available models, and available
-years are queried in real time, so the product never recommends cars that do not exist.
+## The Solution
 
-> The production site is live at **[boomdeal.net](https://boomdeal.net)**.
+**BoomDeal** is a single, unified portal that does the hard work for the buyer:
 
-## Highlights
+1. **Collects** listings from all the major marketplaces automatically and continuously.
+2. **Cleans and merges** them into one consistent, deduplicated catalog (~49,000 live listings).
+3. **Lets buyers search the way they actually talk**, via an AI chat assistant that understands
+   plain-English requests and returns real, available cars — not generic suggestions.
+4. **Keeps the catalog fresh** by automatically detecting and hiding expired or sold listings.
 
-- **Inventory-grounded AI agent.** A single, deterministic LLM turn produces structured JSON
-  (extracted filters + reply), then the backend validates intent and runs a real database search.
-  Counts and suggestions are never hallucinated — they come from the catalog.
-- **Fuzzy model resolution.** Noisy input such as `"BWM M4"`, `"rav 4"`, `"c class"`, or shorthand
-  `"S"` / `"S400"` is normalized and resolved against real `Brand`/`CarModel` rows, with a
-  similarity-scored fallback that proposes nearby models with live counts.
-- **Graceful "no results" handling.** When an exact year or trim is missing, the agent proposes
-  the closest available year or similar model families and continues the conversation instead of
-  looping on empty results.
-- **Multi-platform scraping pipeline.** Pluggable scrapers per source with retry/backoff, rate
-  limiting, raw-data staging, and a normalization/processing stage that deduplicates records.
-- **Automatic inventory hygiene.** Scheduled Celery tasks validate listing URLs and deprecate
-  stale listings by hiding them (`is_available=False`) rather than deleting history.
-- **Production-grade delivery.** Multi-stage Docker builds, Nginx, PostgreSQL + Redis, scheduled
-  Celery workers, and GitHub Actions CI/CD with GHCR image publishing.
+The result is a faster, simpler buying experience — one place to search everything, or just
+ask a question and get an answer.
 
-## Architecture at a glance
+> **Live and in production:** [boomdeal.net](https://boomdeal.net)
 
-```mermaid
-flowchart LR
-    subgraph Sources["Marketplaces"]
-        D[Dubizzle]
-        O[OpenSooq]
-        S[SooqCars]
-    end
+---
 
-    subgraph Pipeline["Scraping & Processing (Celery)"]
-        SC["Scrapers\n(per-platform)"] --> RAW[(RawCarData\nstaging)]
-        RAW --> PROC["CarDataProcessor\nnormalize + dedupe"]
-    end
+## What Makes It Different
 
-    subgraph Core["Django + DRF"]
-        PROC --> DB[(PostgreSQL\nCatalog)]
-        DB --> REPO["Repository seams\ninventory_query\nname_matching\nmodel_resolution"]
-        REPO --> WIZ["Manual Wizard API"]
-        REPO --> AGENT["Agent Chat API"]
-        AGENT <--> LLM["OpenRouter LLM\ngrounded JSON"]
-        AGENT <--> REDIS[(Redis\nsession cache)]
-    end
+### 💬 An AI assistant that never makes things up
+Most AI chatbots "hallucinate" — they confidently invent cars, prices, and options that don't
+exist. BoomDeal's assistant is built so that **every answer comes from the real, current
+inventory in the database.**
 
-    subgraph Edge["Delivery"]
-        WIZ --> NGINX["Nginx"]
-        AGENT --> NGINX
-        NGINX --> ANG["Angular 19\nSSR client"]
-    end
+When a buyer asks for "a Toyota Camry 2020," the AI's job is only to *understand* the request.
+The actual cars, prices, and counts are then pulled straight from the live catalog. If a car
+doesn't exist, it won't appear — full stop.
 
-    D --> SC
-    O --> SC
-    S --> SC
+### 🔍 It understands messy, real-world input
+Real buyers don't type perfectly. They write:
+- **Typos:** `"BWM M4"` → BMW M4
+- **Voice-to-text errors:** `"rav 4"` → RAV4, `"cr v"` → CR-V
+- **Shorthand:** just `"S400"` or `"X5"` and the assistant knows what they mean
+- **Weird spacing:** `"c class"` → C-Class
+
+The assistant normalizes all of this and still finds the right cars.
+
+### 🧠 Smart when results are empty
+If a buyer asks for a "Camry 2013" and none are available, the app doesn't just say
+"no results." It knows that's unhelpful — instead it offers what's *actually* available,
+like _"I don't have a Camry 2013, but I have 2015, 2017, and 2021 models — want to see those?"_
+That keeps the conversation moving instead of dead-ending.
+
+### 🔄 Always up to date
+Listings vanish when a car is sold. BoomDeal runs automated background jobs that
+regularly check every listing and hide the ones that no longer exist, so buyers don't
+waste time on cars that are gone.
+
+### 🧭 Two ways to search, one catalog
+- **Chat mode** — ask in plain English, get a conversational answer.
+- **Guided wizard** — a simple step-by-step filter flow for buyers who prefer to click.
+  Both draw from the exact same live catalog, so results are always consistent.
+
+---
+
+## At a Glance
+
+| What | Detail |
+| ---- | ------ |
+| **Live product** | [boomdeal.net](https://boomdeal.net) — in production, used by real customers |
+| **Listings aggregated** | ~49,000 live used-car listings |
+| **Data sources** | Dubizzle, OpenSooq, SooqCars |
+| **Core experiences** | AI chat search + guided filter wizard |
+| **Automatic data hygiene** | Scheduled listing validation and expiry detection |
+| **Platform** | Full-stack web app, cloud-hosted, with automated deployment |
+
+---
+
+## A Look at the Flow
+
+Here's what a typical buyer session looks like:
+
+```
+Buyer:   "I'm looking for a Toyota Camry 2020"
+BoomDeal: "Got it — Toyota Camry 2020. Here are 14 matching cars in Muscat."
+          [ live listings, prices, and market analysis appear ]
+
+Buyer:   "Actually show me a BMW X5 instead"
+BoomDeal: [understands the brand change, ignores the old Camry context]
+          "BMW X5 in Muscat. I found 23 listings — want to narrow by year?"
+
+Buyer:   "any year is fine"
+BoomDeal: [returns all available BMW X5 listings, newest first]
 ```
 
-The full breakdown — endpoints, background tasks, deprecation logic, and CI/CD — lives in
-**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+No dropdowns, no re-typing, no dead ends.
 
-## Tech stack
+---
 
-| Layer | Technology |
-| ----- | ---------- |
-| Frontend | Angular 19 (standalone + SSR), TailwindCSS, Angular Material |
-| Backend | Django 4.2, Django REST Framework, `drf-spectacular` (OpenAPI) |
-| Database | PostgreSQL 15 |
-| Task queue | Celery 5 + Redis, `django-celery-beat` (DB scheduler) |
-| AI | OpenRouter chat completions with a structured-JSON agent contract |
-| Infra | Docker multi-stage builds, Nginx, GitHub Actions → GHCR |
+## Why the Code Is Built This Way (for the technically curious)
 
-## How the agent stays trustworthy
+The app is deliberately engineered to be reliable and trustworthy, not just to "work once":
 
-The conversational flow is deliberately split so the LLM never invents inventory:
+- **The AI understands, the database decides.** The language model only extracts what the buyer
+  wants; a separate, deterministic layer runs the real search and formats the answer. This
+  separation is why the assistant can be clever *and* accurate at the same time.
+- **Shared search logic.** The chat assistant and the filter wizard use the same centralized
+  search engine, so they can never disagree or drift apart over time.
+- **Built to grow.** Adding a new website to aggregate, a new search filter, or a new
+  conversational behavior doesn't require rewriting the core — it slots into a clean,
+  well-defined structure.
+- **Tested where it matters.** The most important logic — the conversation handling and the
+  fuzzy matching that catches typos — has automated tests that run fast and guard against
+  regressions.
 
-1. **One structured LLM turn.** The model receives the user message plus prior conversation state
-   and returns JSON: `user_role`, `ready_to_query`, extracted `fields`, and a natural `message`.
-2. **Deterministic guards.** The backend enforces required fields, detects brand changes, handles
-   resets and meta questions, and applies shorthand-model rules — independent of the model.
-3. **Grounded search.** Extracted fields are normalized against real `Brand`/`CarModel` rows, then
-   a database query returns counts, price ranges, and listings. If nothing matches, the agent asks
-   the user to pick from **real** nearby models or years.
+More detail for reviewers is available in the architecture notes and design decisions:
+- [Architecture & API overview](docs/ARCHITECTURE.md)
+- [Design decisions (ADRs)](docs/adr/)
 
-Design rationale is captured in the ADRs:
+---
 
-- [ADR-0001 — Consolidate inventory query & matching seams](docs/adr/ADR-0001-shared-inventory-seams.md)
-- [ADR-0002 — Low-internet & safe-operations policy](docs/adr/ADR-0002-low-internet-safe-ops.md)
-- [ADR-0003 — Inventory-grounded conversational agent](docs/adr/ADR-0003-inventory-grounded-agent.md)
+## Technology Stack
+
+A modern, industry-standard stack chosen for reliability and maintainability:
+
+| Area | Tools used |
+| ---- | ---------- |
+| **Frontend** | Angular 19, TailwindCSS, Angular Material |
+| **Backend** | Python · Django · Django REST Framework |
+| **Database** | PostgreSQL 15 |
+| **Background jobs** | Celery + Redis (scheduled scraping & cleanup) |
+| **AI** | OpenRouter (LLM chat completions) |
+| **Hosting & deploy** | Docker, Nginx, GitHub Actions (automated CI/CD) |
 
 ## Screenshots
 
-| Conversational search | Manual wizard |
-| --------------------- | ------------- |
-| _(add `docs/screenshots/chat.png`)_ | _(add `docs/screenshots/wizard.png`)_ |
+| AI chat search | Guided filter wizard |
+| -------------- | -------------------- |
+| _(screenshot coming soon)_ | _(screenshot coming soon)_ |
 
-> Drop real UI captures into `docs/screenshots/` and replace the placeholders above — good
-> screenshots are the single biggest credibility boost for a portfolio repo.
+---
 
-## Project layout
+## About This Project
 
-```
-car-scraper-pro/
-├── apps/
-│   ├── api/          # REST API, agent contract, chat + search views
-│   ├── cars/         # Catalog models, processing, repositories, tasks
-│   ├── scrapers/     # Per-platform scrapers, raw data, job tracking
-│   ├── wizard/       # Guided filter flow
-│   └── common/       # Shared models, validators, utilities
-├── client/           # Angular 19 frontend (SSR)
-├── deployment/       # Deployment scripts and local setup docs
-├── docs/             # Architecture, operations, security, ADRs
-├── carscraperpro/    # Django project settings
-├── docker-compose.yaml
-└── Dockerfile
-```
+This is a real, production web application — not a tutorial or a demo. It was designed, built,
+and shipped end to end: from the automated data collection pipeline and database, through the
+full-stack web application and AI assistant, to the deployment, monitoring, and upkeep of the
+live site.
 
-## Local development
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    |    macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
-```
-
-Frontend (separate terminal):
-
-```bash
-cd client
-npm install
-npm start
-```
-
-See **[deployment/LOCAL_SETUP.md](deployment/LOCAL_SETUP.md)** for the full local setup, and
-**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for environment variables and services.
-
-## Testing
-
-```bash
-# Fast, CI-safe unit tests for the agent chat flow (mocked LLM + DB-free)
-python manage.py test apps.api.tests
-```
-
-The test suite covers pending-alternative handling (year and model options), flexible
-confirmations, model-list intent, and similarity scoring for shorthand families.
-
-## Documentation
-
-- **[Architecture & API](docs/ARCHITECTURE.md)** — system overview, endpoints, background tasks, CI/CD
-- **[Local Setup](deployment/LOCAL_SETUP.md)** — get started locally
-- **[Operations](docs/OPERATIONS.md)** — deploy, restart, and rollback procedures
-- **[Security](docs/SECURITY.md)** — credential management
-- **[Architecture Decision Records](docs/adr/)** — key design decisions and their trade-offs
+It demonstrates:
+- **End-to-end full-stack ownership** — data pipeline → API → UI → deployment.
+- **Practical, responsible AI integration** — an assistant that is genuinely useful because it's
+  grounded in real data, not flashy-but-unreliable.
+- **Production discipline** — automated testing, safe deployments, and clean, maintainable code.
 
 ## License
 
-Proprietary. All rights reserved. See [LICENSE](LICENSE).
+Proprietary. All rights reserved. The code in this repository is shared for evaluation and
+portfolio review only. See [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
-<sub>Built for the Omani used-car market · Django · Angular · Celery · OpenRouter</sub>
+<sub>Django · Angular · PostgreSQL · Celery · OpenRouter — built for the Omani used-car market</sub>
 </div>
