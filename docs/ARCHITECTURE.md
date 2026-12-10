@@ -7,9 +7,10 @@ Two user flows:
 1. **Manual Wizard**: Step-by-step filter selection (`/api/v1/landing/wizard/...`)
 2. **Agent Chat**: Conversational AI search (`/api/v1/agent-chat/message/`)
 
-## Current Refactor State (Live)
+## Shared Inventory & Matching Seams
 
-The codebase now includes shared inventory/name-matching seams used to reduce duplicated logic while preserving API contracts:
+Wizard, search analysis, and agent chat all route inventory filtering and name matching through
+shared repository seams, which reduces duplicated logic while preserving API contracts:
 
 - `apps/cars/repositories/inventory_query.py`
   - `normalize_platforms(...)`
@@ -35,11 +36,11 @@ These are already wired into wizard/analysis and agent-chat paths with compatibi
 ## Server
 | | Details |
 |---|---|
-| IP | `79.133.51.185` |
-| SSH | `ssh root@79.133.51.185` (port 22) |
 | Prod URL | https://boomdeal.net |
-| Prod path | `/root/boomdeal-prod` |
 | Compose | `docker-compose.yaml` |
+
+> Host/IP and SSH access details are operational secrets and are intentionally kept out of the
+> public repository. Store them in a private secrets manager.
 
 ## Containers (Production)
 | Name | Role |
@@ -125,17 +126,11 @@ Cars are NEVER deleted. `is_available=False` hides them from users.
 
 **NEVER use `docker-compose down -v`** — it deletes database volumes.
 
-## Operational Guardrails (Mandatory)
+## Operational Guardrails
 
 ### Git Safety
 
-- Do **not** use `git add -A` in this repository.
-- Stage only explicit files:
-
-```bash
-git add path/to/file1 path/to/file2
-```
-
+- Stage explicit file paths (never `git add -A`), keep commits scoped and reversible.
 - Create checkpoint tags before risky changes:
 
 ```bash
@@ -148,26 +143,13 @@ git tag checkpoint-YYYYMMDD-HHMM
 git reset --hard checkpoint-YYYYMMDD-HHMM
 ```
 
-### Low-Internet Mode
+### Deployment Safety
 
-This project is operated under expensive/limited internet constraints.
+- Prefer service recreation over destructive teardown.
+- Validate with code-level checks (`python -m compileall`, `manage.py check`) before live probes.
+- Keep API contracts unchanged per change and deploy in small, reversible slices.
 
-- Prefer local-first workflows and avoid unnecessary external calls.
-- Batch remote checks to the minimum required for deploy confidence.
-- Avoid repeated health probes and repeated LLM/API calls during refactors.
-- Prefer code-level smoke checks (`python -m compileall`, `manage.py check`) before live calls.
-- Avoid dependency churn unless explicitly required.
-
-### Test Environment Constraint
-
-There is currently no dedicated isolated test environment.
-
-- Use small, reversible refactor slices.
-- Keep API contracts unchanged per slice.
-- Validate live with minimal probes only after checkpointing.
-- If regression appears, roll back immediately to the latest checkpoint tag.
-
-### Post-Deploy Checks (Agent)
+### Post-Deploy Checks
 
 Run after any deploy:
 

@@ -50,16 +50,14 @@ Build time reduced from 3.8 hours to ~10 minutes:
 
 ## Server Access
 
-**SSH:** `ssh -p 2222 root@54.38.212.94`
-
-**Paths:**
-- Test: `/root/boomdeal-test`
-- Prod: `/root/boomdeal-prod`
+Host/IP and SSH details are operational secrets kept out of the public repo — store them in a
+private secrets manager. The server uses a `boomdeal-test` and `boomdeal-prod` checkout per
+environment.
 
 ## Branch Strategy
 
 - `master` → Production (https://boomdeal.net)
-- `test-env` → Test server (http://test.boomdeal.net:8080)
+- `test-env` → Test server (test.boomdeal.net)
 - `feature/*` → Local development
 
 ## Environment Configuration

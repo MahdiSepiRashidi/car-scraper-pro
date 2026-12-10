@@ -7,11 +7,10 @@ Canonical reference: `docs/OPERATIONS.md`
 ### Production Rollback
 
 ```bash
-# SSH to server
-ssh -p 2222 root@54.38.212.94
+# Connect to the production host using credentials from your secret manager
 
 # Navigate to deployment
-cd /root/boomdeal-prod
+cd /path/to/boomdeal-prod
 
 # Option 1: Rollback to previous commit
 git log --oneline -5  # Find the commit to rollback to
@@ -27,8 +26,7 @@ docker compose up -d --force-recreate web celery_worker celery_beat
 ### Test Environment Rollback
 
 ```bash
-ssh -p 2222 root@54.38.212.94
-cd /root/boomdeal-test
+cd /path/to/boomdeal-test
 
 git log --oneline -5
 git checkout <previous-commit-hash>

@@ -50,9 +50,9 @@ ufw status verbose
 
 Test deployments write the server `.env` from GitHub Secrets:
 
-- `ENV_FILE_TEST` for `/root/boomdeal-test/.env`
+- `ENV_FILE_TEST` for the test server `.env` file
 
-Production deployments do NOT overwrite `/root/boomdeal-prod/.env` by default. If you decide to manage prod `.env` via GitHub Secrets, ensure `ENV_FILE_PROD` is kept in sync with any server-side rotations (especially `DB_PASSWORD`).
+Production deployments do NOT overwrite the server-side `.env` by default. If you decide to manage prod `.env` via GitHub Secrets, ensure `ENV_FILE_PROD` is kept in sync with any server-side rotations (especially `DB_PASSWORD`).
 
 ## Credential Management
 

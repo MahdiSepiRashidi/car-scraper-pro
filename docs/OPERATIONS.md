@@ -12,12 +12,13 @@ This is the authoritative operations guide for deploy, restart, rollback, and sa
 
 ## 2) Environment Map
 
+> Host, IP, and SSH details are operational secrets kept out of the public repo — store them in a
+> private secrets manager.
+
 - Production:
-  - Path: `/root/boomdeal-prod`
   - URL: `https://boomdeal.net`
   - Branch: `master`
 - Test:
-  - Path: `/root/boomdeal-test`
   - URL: `http://test.boomdeal.net:8080`
   - Branch: `test-env`
 
@@ -53,8 +54,8 @@ docker compose up -d --force-recreate celery_worker celery_beat
 ## 4) Standard Production Flow
 
 ```bash
-ssh -p 2222 root@54.38.212.94
-cd /root/boomdeal-prod
+# Connect to the production host using credentials from your secret manager
+cd /path/to/boomdeal-prod
 git fetch origin
 git checkout master
 git pull --ff-only origin master
@@ -79,7 +80,7 @@ curl -fsS 'https://boomdeal.net/api/v1/landing/wizard/makes?city=Muscat' | head 
 Rollback code safely without deleting volumes:
 
 ```bash
-cd /root/boomdeal-prod
+cd /path/to/boomdeal-prod
 git log --oneline -10
 git checkout <known-good-commit>
 docker compose up -d --force-recreate web celery_worker celery_beat
